@@ -1,0 +1,182 @@
+@@ 1
+<span class="eyebrow">1968 · Hart, Nilsson &amp; Raphael · IEEE Trans. Systems Science and Cybernetics 4(2)</span>
+@@ 2
+A Formal Basis for the Heuristic Determination of Minimum Cost Paths
+@@ 3
+Rank every candidate node by the cost so far plus an optimistic guess of the cost to go, and you get the cheapest path while expanding as few nodes as any method with that guarantee can.
+@@ 4
+A* always expands the open node with the smallest f = g + h, the cost of the best route found to it so far plus an estimate of the cost still to go: if h never overestimates, the path it returns is optimal, and if h also obeys a triangle inequality, no algorithm with the same knowledge and the same guarantee expands fewer nodes. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 5
+You are driving to grandma's with a road map. For every junction you could try next, you add two numbers: how far you have already driven to get there, and how far it still is to grandma's in a straight line, the way a bird would fly. You always try the junction with the smallest total. A bird never flies farther than the road, so the straight-line guess can make a junction look better than it is but never worse. That is why the first route you finish is the shortest one.
+@@ 6
+In 1968 there were two ways to find a route through a graph, and the paper names both. The "mathematical approach" had algorithms guaranteed to find a minimum-cost path in any graph, but it cared more about reaching a solution than about how much computation it took. The "heuristic approach" used knowledge of the problem to search far less, but such procedures "generally have not been able to guarantee that minimum cost solution paths will always be found". Between them, the abstract says, "there has been no underlying theory to guide the development of efficient search procedures". <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 7
+The authors needed both at once. They worked in the Artificial Intelligence Group at Stanford Research Institute, where Shakey, a mobile robot built from 1966 to 1972, had to plan its own routes with the computers of the day. <a class="src" href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">Computer History Museum</a> The grid in <a href="#d11">Day 11</a> shows the gap in numbers: uninformed search expands 250 of 254 free cells to find a 27-step path, while a search that only chases the goal expands 98 and returns a 29-step path.
+@@ 8 attr
+A start city s, a goal city t and two open cities n and m. The road found so far from s to n costs 7 and the straight-line distance from n to t is 5, so f of n is 12. The road from s to m costs 4 and the straight-line distance from m to t is 9, so f of m is 13. The search expands n next.
+@@ 9
+Rank each open node by f = g + h
+@@ 10
+roads not explored yet
+@@ 11
+<tspan font-weight="700">f(n) = 7 + 5 = 12</tspan>: the smallest total, so n is expanded next
+@@ 12
+f(m) = 4 + 9 = 13: nearer the start, but it leads away from the goal
+@@ 13
+The paper's roads-and-cities example with made-up numbers. Solid: the cheapest road found so far from the start s, with cost g. Dashed: the straight-line ("airline") distance to the goal t, which no road can beat, used as the guess h.
+@@ 14
+The paper's contribution is to put the heuristic inside the mathematics. Every node n gets a score f(n) = g(n) + h(n). The first term, g, is the cost of the cheapest path found so far from the start to n; the algorithm knows it exactly. The second, h, is an estimate of the cost from n to the goal, and it is where knowledge of the problem enters. For cities joined by roads the authors suggest the airline distance, because "the shortest road route between any pair of cities cannot be less than the airline distance between them". <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 15
+With h = 0 everywhere the score is just g, and the search spreads evenly in all directions, like Dijkstra's algorithm. A good h bends the search toward the goal. The paper's question is how far h can be trusted before the guarantee of a cheapest path is lost, and its answer is short: as long as h is a lower bound on the true remaining cost.
+@@ 16
+The algorithm, as the paper states it in four steps. A node is <strong>open</strong> when it has been reached but not yet expanded, and <strong>closed</strong> once it has been expanded, meaning its successors have been generated.
+@@ 17
+Mark the start s open and compute f(s).
+@@ 18
+Select the open node n whose f is smallest. Break ties any way you like, but always in favour of a goal node.
+@@ 19
+If n is a goal, mark it closed and stop. Follow the stored pointers back to s to read off the path.
+@@ 20
+Otherwise mark n closed and generate its successors. For each one, compute f and store a pointer back to n if this route is the cheapest found so far; mark it open if it is not already closed. Re-open a closed successor whose f has just become smaller. Go to step 2.
+@@ 21
+<strong>Why the first goal popped is optimal (Theorem 1).</strong> Suppose h never overestimates. The paper's Lemma 1 and its corollary show that, until the search stops, the open list always contains some node n′ that lies on an optimal path and whose g is already optimal. For that node, f(n′) is at most the optimal cost C*, since g is exact and h is not above the truth. A goal reached by a worse path has f greater than C* (at a goal h = 0, so f = g). The algorithm takes the smallest f, so it takes n′ first. A worse goal can never be popped while a better route is still open. <a href="#d11">Day 11</a>'s derivation stepper walks through this argument.
+@@ 22
+<strong>Consistency.</strong> The second assumption is a triangle inequality between any two nodes m and n, where c(m, n) is the cheapest cost between them:
+@@ 23
+It says the guess cannot drop by more than the distance travelled. Airline distance satisfies it. The paper's Figure 2 shows what goes wrong when it fails:
+@@ 24 attr
+Four nodes. From s an arc of cost 6 leads to n2 and an arc of cost 3 leads to n3. The true remaining cost to the goal t is 7 from n2 and 5 from n3. The estimates are 8 at s, 1 at n2 and 5 at n3. A star computes f of n2 as 7 and f of n3 as 8 and expands n2 first, although the cheaper route, 8 against 13, runs through n3.
+@@ 25
+h = 1: too small
+@@ 26
+f(n₂) = 6 + 1 = 7: expanded first
+@@ 27
+true cost: 13 through n₂, 8 through n₃
+@@ 28
+consistency needs h(s) ≤ c(s, n₂) + h(n₂), but 8 ≤ 6 + 1 is false
+@@ 29
+Redrawn from the paper's Figure 2. Solid arcs are the two moves from s with their costs; dashed lines are the true remaining costs, which the search does not know. The estimate at n₂ throws away what the estimate at s already knew, that no route costs less than 8, so the search looks in the wrong place first. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Fig. 2, Hart, Nilsson &amp; Raphael 1968</a>
+@@ 30
+With a consistent h three things follow. Every closed node already has its optimal g (Lemma 2), so the re-opening clause in step 4 never fires and the paper notes it "may be eliminated". The f values of the nodes closed never decrease from one to the next (Lemma 3). And A* is optimal in a second sense (Theorems 2 and 3): any other algorithm that is guaranteed to find a cheapest path, and knows no more about the problem than h, must expand every node A* expands, apart from ties at exactly the optimal cost. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 31
+Try it: run each of the four searches with ▶ Play and compare the shaded cells. Then tap cells to add walls across A*'s route and run it again.
+@@ 32
+Notice: on this grid Dijkstra expands 250 of the 254 free cells before the goal is popped, A* with the Manhattan distance 165, A* with the Euclidean distance 211 and greedy best-first 98. The first three return the optimal 27 steps; greedy returns 29. With Manhattan distance the last node popped is the goal (17, 7) with g 27 + h 0 = f 27.
+@@ 33 attr
+A scale of heuristic sizes for the roads-and-cities example, from left to right: h equal to zero, which uses no information; x plus y over two, cheap to compute; the airline distance, square root of x squared plus y squared; then the true remaining cost; and beyond it x plus y, which can exceed the road distance. Everything up to the true cost is admissible and guarantees an optimal path; the larger the admissible guess, the fewer nodes are expanded.
+@@ 34
+How big may the guess be? The paper's four choices for the road map
+@@ 35
+admissible: h at most the true cost, optimal path guaranteed
+@@ 36
+no guarantee
+@@ 37
+true cost
+@@ 38
+knows
+@@ 39
+nothing
+@@ 40
+cheaper
+@@ 41
+to compute
+@@ 42
+airline
+@@ 43
+distance
+@@ 44
+can exceed
+@@ 45
+the road
+@@ 46
+more informed: fewer nodes expanded, same optimal path
+@@ 47
+x and y are the east–west and north–south offsets between a city and the goal. The paper notes that the cheaper guess (x + y)/2 is still a lower bound but may expand "a few extra nodes", and that x + y, which is no lower bound for roads, "will usually, but not always" give an optimal path, often with fewer nodes expanded. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 48
+The results are theorems, not benchmarks; the paper contains no experiment and no robot. What it proves is summarised above: admissibility with a lower-bound h (Theorem 1), no re-opening with a consistent h (Lemma 2), and the fewest expansions among equally informed methods that carry the guarantee (Theorems 2 and 3). The closing discussion turns the theorems into a design rule. A* is "actually a family of algorithms", one per choice of h, and that single function lets you trade the guarantee, the number of nodes expanded and the cost of computing the guess against each other. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 49
+The widget shows that rule at work. Its robot moves in four directions, so |Δx| + |Δy| (Manhattan distance) is a true lower bound there, and a larger one than the straight-line distance: 165 expansions against 211, both optimal. Greedy best-first drops g altogether, expands only 98 cells and pays with a path two steps too long.
+@@ 50
+A* is the standard way to search a graph when a sensible lower bound exists: grid planners for mobile robots, puzzle and game search, route finders. Peter Hart later described it as "the way of computing the shortest route between A and B". <a class="src" href="https://spectrum.ieee.org/sri-shakey-robot-honored-as-ieee-milestone">IEEE Spectrum 2017</a> The work first appeared as a 24-page SRI technical report in June 1967, now catalogued by the Computer History Museum; the journal manuscript was received in November 1967. <a class="src" href="https://www.computerhistory.org/collections/catalog/102742637">Computer History Museum</a> Shakey itself was named an IEEE Milestone in 2017. <a class="src" href="https://spectrum.ieee.org/sri-shakey-robot-honored-as-ieee-milestone">IEEE Spectrum 2017</a>
+@@ 51
+In this course A* appears in <a href="#d11">Day 11</a> as the grid planner, and it is one of the graph searches that can answer a query once a <a href="#p-prm">probabilistic roadmap</a> has turned a continuous space into a graph. <a href="#d1">Day 1</a> tells the Shakey story.
+@@ 52
+<strong>Memory.</strong> Every node reached is kept, open or closed, with its cost and pointer. On large graphs the open list, not the time, is what runs out first.
+@@ 53
+<strong>The guarantee is conditional.</strong> Optimality needs a lower-bound h, and no re-opening needs a consistent one. An h that sometimes overestimates gives a faster search and a path that may not be the cheapest.
+@@ 54
+<strong>"Optimal" counts expansions, not seconds.</strong> The authors point out that computing a sharper h at every node may cost more than the expansions it saves. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 55
+<strong>It needs a graph.</strong> A robot's configuration space is continuous. A grid makes it discrete, but the number of cells explodes with the number of joints: at 1° per joint, two joints give 129,600 cells and seven give 360⁷ ≈ 7.8 × 10¹⁷. That is why arms are planned by sampling (<a href="#p-prm">PRM</a>, <a href="#p-rrt">RRT</a>).
+@@ 56
+<strong>A correction exists.</strong> The same authors published a short correction note in 1972. We could not read it, so we do not describe its contents.
+@@ 57
+The journal version is behind IEEE's paywall; a scan is hosted by a university course page, and that is the copy we read. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a> It is eight pages (100–107) and clearly written. A route:
+@@ 58
+Section I-A, for the two approaches and the cities example.
+@@ 59
+Section II-A and II-B: the four-step algorithm and f = g + h. Then the statement of Theorem 1.
+@@ 60
+Section III-B: the consistency assumption and Figure 2. Then the statements of Lemma 2 and Theorem 2.
+@@ 61
+Section IV-B, "The Heuristic Power of the Estimate": one page, and the most useful one for practice.
+@@ 62
+Leave the proofs and the index-set formalism of Section III-A for a second pass.
+@@ 63
+Notation traps. The paper puts a hat on every estimate, ĝ, ĥ and the f built from them, and uses plain g, h and f for the true optimal costs. Modern texts, and this page, do the opposite: plain h is the guess and h* the truth. "Admissible" in the paper is a property of an algorithm (it always finds an optimal path), where today the word is usually applied to the heuristic. A "δ graph" is one whose arc costs are all at least some δ &gt; 0. And h(m, n) with two arguments is the true cheapest cost between two nodes, written c(m, n) above.
+@@ 64
+Q1. A* with a lower-bound heuristic pops a goal node. Why can a cheaper path not still be hiding in the open list?
+@@ 65
+Some open node on an optimal path always has f at most the optimal cost, so it would have been popped before a costlier goal
+@@ 66
+Because every node of the graph has been expanded by then
+@@ 67
+Because the heuristic is exact at every node
+@@ 68
+Because A* never puts two routes to the same node in the open list
+@@ 69
+This is Lemma 1 and its corollary. It needs only that h never overestimates; the heuristic may be far from exact, and most of the graph may never be touched (165 of 254 cells in the widget).
+@@ 70
+Q2. From s, an arc of cost 6 leads to n₂ and an arc of cost 3 leads to n₃. The estimates are h(n₂) = 1 and h(n₃) = 5. Which node does A* expand next, and with what f?
+@@ 71
+n₃, with f = 3
+@@ 72
+n₃, with f = 8
+@@ 73
+n₂, with f = 7
+@@ 74
+n₂, with f = 1
+@@ 75
+f(n₂) = 6 + 1 = 7 beats f(n₃) = 3 + 5 = 8. This is the paper's Figure 2: the estimate at n₂ is inconsistent with h(s) = 8, and it sends the search the wrong way first. Ranking by g alone (3) or h alone (1) are different algorithms.
+@@ 76
+Q3. On the widget's four-direction grid, A* expands 165 cells with Manhattan distance and 211 with Euclidean distance, and both find the 27-step path. Why?
+@@ 77
+Euclidean distance overestimates on a grid, so it wastes expansions
+@@ 78
+Manhattan distance is not a lower bound, so it searches less and was lucky to find 27
+@@ 79
+The two break ties differently; otherwise they are the same
+@@ 80
+Both are lower bounds, and Manhattan distance is the larger one, so it rules out more cells
+@@ 81
+With four-direction moves, no route is shorter than |Δx| + |Δy|, and the straight line is shorter still. Both guarantee the optimum; the better-informed one expands fewer nodes. For the paper's road map, x + y would not be a lower bound, because roads can run diagonally.
+@@ 82
+Q4. Set h = 0 at every node. What does A* become?
+@@ 83
+Greedy best-first search: fast, not optimal
+@@ 84
+A search that expands nodes in order of g, as Dijkstra's algorithm does: still optimal, with the most expansions
+@@ 85
+Depth-first search
+@@ 86
+It no longer terminates
+@@ 87
+Zero is a lower bound and it is consistent, so every guarantee still holds; it just carries no information. Greedy best-first is the opposite extreme: it keeps h and drops g, and loses the guarantee.
+@@ 88
+P. E. Hart, N. J. Nilsson &amp; B. Raphael (1968). A Formal Basis for the Heuristic Determination of Minimum Cost Paths. <em>IEEE Transactions on Systems Science and Cybernetics</em> SSC-4(2):100–107. <a href="https://doi.org/10.1109/TSSC.1968.300136">doi:10.1109/TSSC.1968.300136</a> (paywalled). Read in a <a href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">course-hosted scan</a> (accessed 2026-11-09).
+@@ 89
+Computer History Museum. Catalog record 102742637: the June 1967 SRI technical report (24 pp.). <a href="https://www.computerhistory.org/collections/catalog/102742637">computerhistory.org</a> (accessed 2026-10-26).
+@@ 90
+Computer History Museum. Shakey. <a href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">computerhistory.org</a> (accessed 2026-10-26).
+@@ 91
+IEEE Spectrum (2017). SRI's Pioneering Mobile Robot Shakey Honored as IEEE Milestone. <a href="https://spectrum.ieee.org/sri-shakey-robot-honored-as-ieee-milestone">spectrum.ieee.org</a> (accessed 2026-10-26).

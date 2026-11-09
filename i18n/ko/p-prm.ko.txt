@@ -1,0 +1,170 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+충돌 없는 pose를 무작위로 흩뿌리고, 단순한 planner가 이을 수 있는 이웃끼리 연결한 뒤, 그 그래프를 보관합니다. 그 뒤로 들어오는 path 요청은 모두 빠른 그래프 탐색이 됩니다.
+@@ 4
+learning phase 동안 충돌 없는 configuration을 무작위로 sampling하고, 가까운 것들을 빠른 local planner로 이어 그래프, 곧 <strong>roadmap</strong>을 만듭니다. 그다음에는 어떤 query든 시작과 목표를 이 그래프에 연결하고 그래프를 탐색해서 답합니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki 1996</a>
+@@ 5
+지도 없이 낯선 도시에 도착했어요. 오전 동안 친구들을 아무 데나 한 명씩 내려 줘요. 친구들은 저마다 주위를 둘러보고, 벽에 부딪히지 않고 곧장 걸어갈 수 있는 가까운 친구가 있으면 둘이서 밧줄을 팽팽하게 이어요. 오후가 되면, A에서 B로 가고 싶은 사람은 가장 가까운 밧줄까지 걸어간 다음 밧줄만 따라가면 돼요. 벽을 그린 사람은 아무도 없어요. 어디로 걸어갈 수 있는지만 알아냈을 뿐인데, 여행자에게는 그거면 충분해요.
+@@ 6
+로봇 팔의 계획은 joint마다 축이 하나씩 있는 <strong>configuration space</strong>에서 이루어집니다(<a href="#d11">Day 11</a>). joint가 둘이면 금지 영역을 그냥 계산할 수 있습니다. 아래 위젯은 1도 간격의 칸 360 × 360 = 129,600개를 모두 검사합니다. 7-joint 팔에 같은 격자를 쓰면 칸이 360⁷ ≈ 7.8 × 10¹⁷개가 됩니다. 이런 로봇에서는 free space의 모양을 식으로 적을 수 없습니다. 감당할 수 있는 일은 configuration을 하나씩 골라 충돌하는지 검사하는 것뿐입니다.
+@@ 7
+이 논문 이전에 joint가 많은 로봇에 실제로 쓰이던 planner는 대부분 potential field 방법이었습니다. 로봇을 목표 쪽 내리막으로 미끄러뜨리는 방식이라 field의 local minimum에 갇힐 수 있고, 논문도 선행 연구를 검토하면서 이 점을 다룹니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a> 게다가 로봇과 workspace가 지난번 이후로 바뀌지 않았어도 query는 매번 아무것도 없는 상태에서 다시 시작했습니다.
+@@ 8 attr
+회색 장애물 세 개가 있는 작은 세계를 두 번 그린 그림. 왼쪽은 learning phase: 무작위 sample 60개 가운데 11개는 장애물 안에 떨어져 가위표로 표시되고, 49개는 node로 남아 충돌 없는 edge 48개로 이어져 하나의 tree를 이룹니다. 오른쪽은 query phase: 시작과 목표가 각각 가까운 node에 연결되고, 둘 사이를 roadmap을 따라 잇는 path가 강조되어 있습니다. 이 path는 직선 path보다 많이 돌아갑니다.
+@@ 9
+Learning phase: 장면마다 한 번
+@@ 10
+Query phase: 요청마다
+@@ 11
+× 충돌한 sample, 버림
+@@ 12
+시작(초록)과 목표(주황)를 연결
+@@ 13
+논문의 construction loop로 이 페이지를 위해 실제로 계산한 아주 작은 roadmap입니다. 무작위 sample 60개 가운데 11개는 충돌로 버렸고 49개가 node로 남았으며, edge는 48개, collision check는 모두 558번이었습니다. 오른쪽 query에는 check가 10번 더 들었고, edge 17개로 된 21.9 m짜리 path가 나왔습니다. 직선에 가까운 path라면 약 12 m였을 것입니다. 회색 상자의 모양은 한 번도 계산하지 않았습니다. "이 점은 비어 있는가?"라고 물었을 뿐입니다.
+@@ 14
+논문은 계획을 두 phase로 나눕니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki 1996</a>
+@@ 15
+<strong>Learning phase</strong>는 주어진 로봇과 workspace에 대해 한 번 실행됩니다. 충돌 없는 configuration을 node로, 그 사이의 짧은 path를 edge로 하는 그래프를 만듭니다. edge는 "단순하고 빠른 local planner"가 찾습니다.
+@@ 16
+<strong>Query phase</strong>는 요청이 올 때마다 실행됩니다. 시작과 목표를 그래프의 node 두 개에 연결하고, 그래프에서 둘 사이의 path를 탐색합니다.
+@@ 17
+이 그래프는 격자를 계산해서 얻으려던 것, 곧 어느 곳이 어느 곳과 이어지는지를 담고 있습니다. 그러면서도 장애물은 한 번도 표현하지 않습니다. 그래프의 크기는 joint 수가 아니라 free space가 얼마나 얽혀 있는지에 달려 있습니다. 여기서 "learning"은 roadmap을 만든다는 뜻입니다. 훈련되는 것은 아무것도 없습니다.
+@@ 18
+Learning phase에는 두 step이 있습니다. <strong>construction step</strong>은 다음 loop이고, 논문에 실린 개요를 그대로 옮긴 것입니다.
+@@ 19
+<strong>Sample.</strong> 각 joint 값을 그 범위 안에서 무작위로 뽑습니다. 그 configuration에서 로봇이 아무것에도 부딪히지 않을 때만 남깁니다.
+@@ 20
+<strong>이웃 고르기.</strong> 후보는 거리 maxdist 안에 있는 기존 node입니다. 실험에서는 폭이 1 단위인 workspace에서 maxdist = 0.4를 쓰고, node 하나당 local planner를 최대 30번 호출합니다.
+@@ 21
+<strong>연결 시도.</strong> Δ(c, n)이 <strong>local planner</strong>입니다. 일반 버전에서는 joint space에서 두 configuration을 잇는 직선 선분이며, 촘촘한 간격의 점들에서 충돌을 검사합니다.
+@@ 22
+<strong>이미 이어진 것은 건너뛰기.</strong> edge는 그래프의 서로 떨어진 두 조각을 이을 때만 추가합니다. 그래서 roadmap은 loop가 없는 tree들의 모음이 됩니다. 덕분에 roadmap은 작게 유지되지만 path는 돌아가게 됩니다.
+@@ 23
+두 번째 step은 <strong>expansion step</strong>입니다. free space가 좁은 틈을 비집고 지나가는 곳에는 균일한 sample이 좀처럼 떨어지지 않아서, 그래프가 틈 양쪽에서 조각난 채로 남습니다. 그래서 planner는 어려운 영역에 있는 듯한 node, 예를 들어 이웃이 적거나 연결 실패가 많은 node를 골라 그 주변에 새 sample을 더합니다. 실험에서는 시간을 2 대 1로 나누었습니다. construction에 T<sub>C</sub>, expansion에 T<sub>E</sub> = T<sub>C</sub>/2입니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 24 attr
+link 네 개로 된 평면 로봇을 짙은 회색에서 흰색까지 십여 개의 겹친 pose로 그린 그림. 상자의 천장에 매달리고 바닥에서 솟은 검은 가시 세 개 사이를 빠져나갑니다
+@@ 25
+<a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Figure 9, Kavraki 1996 (preprint)</a> 4-joint 로봇(revolute joint 셋과 미끄럼 joint 하나)에 대해 일반 planner가 찾은 path 하나를, 짙은 회색의 시작에서 흰색의 목표까지 이어지는 pose들로 그렸습니다. pose 하나하나가 configuration 하나, 곧 roadmap이 놓인 공간의 점 하나입니다. 이 점들을 joint space의 직선 선분이 잇습니다.
+@@ 26
+query는 같은 local planner로 시작과 목표를 roadmap에 연결합니다. 이것이 실패하면, 맞춤형 planner는 그 configuration에서 짧은 random walk를 해 보고 그 끝점을 연결합니다. 그다음 그래프를 탐색합니다. 논문은 단순한 breadth-first search를 쓰는데, <a href="#p-astar">A*</a>를 써도 됩니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 27
+직접 해 보기: 이 위젯은 PRM이 피하는 일을 합니다. 2-joint 팔의 configuration space 전체를 칸 하나하나 계산해서, roadmap이 담아내야 하는 공간을 눈으로 보여 줍니다. 원판을 드래그하면서 금지 영역의 모양이 바뀌는 것을 보세요. 그다음 목표를 (−150°, −30°)로 바꿔 보세요.
+@@ 28
+눈여겨볼 점: 129,600칸 가운데 27.08%가 충돌 상태이고(O1 5.26%, O2 11.72%, O3 10.09%), 비어 있는 칸은 49,457칸과 45,043칸짜리의 서로 떨어진 2개 component로 나뉩니다. 시작 (−30°, 60°)에서 목표 (90°, 0°)까지는 1도짜리 step 282번으로 닿습니다. 이 공간의 roadmap도 두 조각으로 나올 것입니다. 그리고 목표 (−150°, −30°)는 비어 있지만 다른 조각에 있으므로, 이 목표로 가는 query는 그저 연결에 실패할 것입니다.
+@@ 29 attr
+C1부터 C8까지 이름이 붙은 패널 여덟 개. 모두 같은 장면으로, T자 모양의 검은 장애물 세 개가 한 줄로 놓여 있고 그 아래에 끊어진 검은 벽이 있습니다. 가늘게 꺾인 선이 7-joint 로봇인데, 위쪽 가까이의 점에 고정된 채 패널마다 다른 틈을 빠져나갑니다
+@@ 30
+<a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Figure 2, Kavraki 1996 (preprint)</a> 주된 실험 장면입니다. 가늘게 꺾인 선은 revolute joint 일곱 개로 된 로봇이고, 점에 고정되어 있습니다. C<sub>1</sub>부터 C<sub>8</sub>까지는 손으로 고른 configuration 여덟 개입니다. 무작위 sample이 좀처럼 떨어지지 않는 좁은 관문에 놓여 있어서 골랐습니다. 실험은 새로 만든 roadmap에 이 configuration 각각에서 얼마나 자주 닿을 수 있는지를 묻습니다.
+@@ 31
+저자들은 learning 시간마다 독립적인 roadmap 30개를 만들고, 여덟 configuration 각각을 각 roadmap에 2.5초 안에 연결해 보았습니다. expansion step을 쓰면 20초 learning에서 성공률이 configuration에 따라 36.7%에서 100% 사이였고, 60초 뒤에는 여덟 개 모두가 roadmap 30개 전부에 연결되었습니다. 이때의 roadmap은 node가 평균 3,284개였고, 만드는 데 collision check가 약 1.6 million번(160만 번) 들었습니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 32 attr
+configuration C4의 성공률을 20초부터 80초까지의 learning 시간에 따라 그린 꺾은선 그래프. expansion step 포함: 36.7, 66.7, 90.0, 96.7, 100, 96.7, 100퍼센트. construction만: 10.0, 46.7, 80.0, 90.0, 90.0, 96.7, 100퍼센트.
+@@ 33
+Configuration C₄: query가 2.5 s 안에 연결되는 비율
+@@ 34
+learning 시간 (s)
+@@ 35
+20 s 후: expansion 포함 36.7%, 없으면 10.0%
+@@ 36
+60 s 후: 100% 대 90.0%
+@@ 37
+expansion step 포함
+@@ 38
+construction만
+@@ 39
+논문 결과 표(preprint의 Figure 3과 4)의 한 열을 우리가 그래프로 그린 것입니다. 점 하나가 roadmap 30개이므로 실패 한 번이 3.3%입니다. learning 시간의 3분의 1을 어려운 영역에 쓰는 것은 시간이 부족할 때 가장 큰 도움이 됩니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 40
+Learning 시간
+@@ 41
+Node 수
+@@ 42
+Collision check 수
+@@ 43
+최저 성공률, expansion 포함
+@@ 44
+expansion 없이
+@@ 45
+"최저 성공률"은 여덟 configuration 가운데 가장 낮은 성공률입니다. node 수는 각 roadmap에서 가장 큰 연결 조각의 평균이고, 두 수 모두 expansion을 쓴 실행의 값입니다. 로봇에 맞춘 조정이 전혀 없는 일반 planner는 7.5초 learning 뒤에 Figure 9의 4-joint query를 30번의 실행 모두에서 풀었습니다. 하지만 저자들은 7-joint 장면을 충분히 learning하는 데는 약 25분이 필요했다고 보고합니다. roadmap이 일단 있으면 query는 쌉니다. configuration 하나를 연결하는 데 collision check가 보통 "수십 번에서 수백 번" 들었습니다. 초록의 요약은 이렇습니다. 계획은 "비교적 짧은 시간(수십 초) 동안 learning한 뒤에는 당시의 workstation(≈ 150 MIPS)에서 1초도 안 되는 시간에 끝낼 수 있다". <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 46
+PRM은 multi-query sampling planner의 시초이고, 그 두 가지 아이디어는 이 분야의 기본값이 되었습니다. 하나는 collision checker를 black box로 다루는 것입니다. 다른 하나는 <strong>probabilistic completeness</strong>에 만족하는 것으로, path가 존재한다면 sampling을 계속할수록 그것을 찾을 확률이 1에 가까워진다는 뜻입니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> 오늘날 PRM은 MoveIt의 기본 planning 라이브러리인 OMPL에 들어 있습니다. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt docs</a> 2년 뒤에는 단순한 local planner로는 연결할 수 없는 로봇을 위해 <a href="#p-rrt">RRT</a>가 PRM과 대비되는 방법으로 정의되었습니다. 2011년에는 <a href="#p-rrtstar">Karaman과 Frazzoli</a>가 roadmap의 path가 최적에 다가가려면 연결 반경이 어떻게 줄어들어야 하는지를 보였습니다(PRM*).
+@@ 47
+<a href="#d11">Day 11</a>은 PRM을 여러 planner 사이에 자리매김합니다. 고정된 cell 안의 팔처럼 장면이 그대로 있고 query가 많이 이어질 때 쓰라는 것입니다.
+@@ 48
+<strong>Narrow passage.</strong> 공간에서 아주 작은 몫을 차지하는 틈에는 sample도 아주 작은 몫만 떨어집니다. expansion step은 땜질이고, 위 표의 20초 행은 얼마나 많은 것이 운에 맡겨져 있는지 보여 줍니다.
+@@ 49
+<strong>파라미터가 장면에 따라 달라집니다.</strong> 초록이 스스로 그렇게 말합니다. 이 방법은 "장면에 따라 값이 달라지는 몇몇 파라미터(예: learning phase의 길이)를 골라야 한다"는 것입니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 50
+<strong>정적인 workspace에서만 됩니다.</strong> 장애물 하나를 옮기면 저장해 둔 edge가 이제는 충돌할 수 있습니다. roadmap을 다시 검사하거나 다시 만들어야 합니다.
+@@ 51
+<strong>path는 실행 가능할 뿐, 짧지는 않습니다.</strong> loop가 없는 roadmap은 돌아가는 path를 내놓으므로 smoothing이 필요하고, 원래의 PRM은 asymptotically optimal하지 않습니다. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 52
+<strong>"불가능하다"고는 말하지 못합니다.</strong> query가 실패했다면 path가 없거나, roadmap이 아직 찾지 못한 것입니다. 둘 중 어느 쪽인지는 알 수 없습니다.
+@@ 53
+<strong>local planner가 필요합니다.</strong> 두 configuration을 직선 선분으로 잇는 방법은 어느 방향으로든 움직일 수 있는 로봇(논문의 표현으로는 "holonomic")에 통합니다. 자동차나 dynamics가 있는 시스템에서는 주어진 두 state를 정확히 잇는 일 자체가 어려운 문제입니다.
+@@ 54
+학술지 판은 유료입니다. 저자들의 40쪽짜리 preprint는 Kavraki Lab 사이트에 무료로 올라와 있고, 이 페이지는 그것을 보고 썼습니다. 텍스트 레이어를 기계가 읽을 수 없어서 검색과 복사가 되지 않으니 화면으로 읽으세요. 여기의 Figure 번호는 preprint의 번호입니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 55
+초록과 Section 1: 두 phase를 파악합니다.
+@@ 56
+Section 3, "The general method"(줄 간격 두 배로 약 열 쪽): construction loop, expansion step, query. 이것이 알고리즘입니다.
+@@ 57
+Figure 2부터 5까지와 그 주변 본문: 실험 장면과 표 세 개.
+@@ 58
+처음 읽을 때 Section 4는 건너뛰세요. 평면 다관절 로봇에 맞게 방법을 조정하는 내용인데, 조정하지 않은 버전도 통한다는 것을 Section 6이 보여 줍니다.
+@@ 59
+표기법의 함정. "node"나 "configuration"은 방 안의 한 점이 아니라 로봇의 pose 전체입니다. Figure 2의 꺾인 선 하나하나가 node 하나입니다. "local planner"는 연결기이지 보통 말하는 planner가 아닙니다. "learning"은 roadmap 만들기입니다. 그리고 표의 T<sub>L</sub>, T<sub>C</sub>, T<sub>E</sub>는 1990년대 workstation에서 잰 learning, construction, expansion의 초 단위 시간이므로, 시간 자체가 아니라 추세를 비교하세요.
+@@ 60
+Q1. Learning phase는 무엇을 저장합니까?
+@@ 61
+configuration space의 모든 칸을 비어 있음 또는 막힘으로 표시한 격자
+@@ 62
+workspace에 있는 장애물의 지도
+@@ 63
+그래프: 충돌 없는 configuration이 node이고, 충돌이 없다고 검사된 local path가 edge
+@@ 64
+예상되는 query들의 답
+@@ 65
+roadmap은 어느 free configuration이 어느 것과 이어지는지를 기록합니다. 장애물이나 공간 전체를 표현하는 일은 없습니다. 격자는 이 방법이 피하려고 만들어진 바로 그것입니다.
+@@ 66
+Q2. 위젯은 2-joint 팔에 대해 360 × 360 = 129,600칸을 검사합니다. 논문의 7-joint 로봇에 같은 1도 격자를 쓰면 칸은 몇 개입니까?
+@@ 67
+약 7.8 × 10¹⁷
+@@ 68
+약 4.7 × 10⁷
+@@ 69
+칸 수는 곱해집니다: 360⁷ ≈ 7.8 × 10¹⁷. 곱하지 않고 더하거나(360 × 7 = 2,520) 2-joint의 칸 수에 7을 곱하면(907,200) 지수적 증가를 놓칩니다. 4.7 × 10⁷은 360³입니다. 논문에서 이 로봇의 roadmap은 node가 수천 개였습니다.
+@@ 70
+Q3. 20 s learning 뒤에 configuration C₄는 expansion step을 쓰면 36.7%, 쓰지 않으면 10.0%의 비율로 연결됩니다. expansion step은 무엇을 합니까?
+@@ 71
+모든 edge의 충돌을 한 번 더 검사합니다
+@@ 72
+local planner가 더 긴 step을 내딛게 합니다
+@@ 73
+이웃이 너무 많은 node를 제거합니다
+@@ 74
+그래프가 조각나 있는 좁은 틈처럼 어려운 영역에 있는 듯한 node 주변에 sample을 더합니다
+@@ 75
+균일한 sampling에서는 narrow passage에 sample이 모자랍니다. expansion step은 learning 시간의 3분의 1을 들여, 연결이 적거나 연결에 실패한 node 근처를 다시 sampling합니다. 빠진 연결 고리가 있는 곳이 바로 거기입니다.
+@@ 76
+Q4. query가 실패했습니다. roadmap을 통해 시작을 목표에 이을 수 없습니다. 무엇을 결론 내릴 수 있습니까?
+@@ 77
+충돌 없는 path가 존재하지 않는다
+@@ 78
+확실한 것은 없다: path가 없거나, roadmap이 아직 그것을 담아내지 못했다
+@@ 79
+시작이나 목표가 충돌 상태다
+@@ 80
+local planner에 버그가 있다
+@@ 81
+probabilistic completeness는 path가 존재하고 sample이 충분할 때 성공한다는 약속입니다. path가 없다는 것을 증명할 방법은 주지 않습니다. 위젯에서 목표 (−150°, −30°)는 정말로 닿을 수 없고, 전체 격자는 그것을 보여 줄 수 있습니다. roadmap은 그럴 수 없습니다.
+@@ 82
+L. E. Kavraki, P. Švestka, J.-C. Latombe &amp; M. H. Overmars (1996). Probabilistic Roadmaps for Path Planning in High-Dimensional Configuration Spaces. <em>IEEE Transactions on Robotics and Automation</em> 12(4):566–580. <a href="https://doi.org/10.1109/70.508439">doi:10.1109/70.508439</a>. 저자들의 <a href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">preprint</a>로 읽음 (2026-11-09 접속); <a href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">초록 페이지</a>.
+@@ 83
+=
+@@ 84
+=
+@@ 85
+MoveIt 문서. OMPL Planner. <a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">moveit.picknik.ai</a> (2026-10-26 접속).

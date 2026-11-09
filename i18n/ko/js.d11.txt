@@ -1,0 +1,524 @@
+@@ cspace
+"Left: a two-link arm and three discs. Right: its configuration space, a 360 by 360 grid of joint angles with the colliding cells coloured by disc."
+==
+"왼쪽: 2-link 팔과 원판 세 개. 오른쪽: 그 configuration space. 360 × 360 joint 각도 grid이며, 충돌하는 cell은 원판별로 색칠했습니다."
+@@ cspace
+"Workspace (drag a disc or the tip)"
+==
+"Workspace (원판이나 끝을 드래그)"
+@@ cspace
+"C-space: θ₁ →, θ₂ ↑ (tap to pose)"
+==
+"C-space: θ₁ →, θ₂ ↑ (탭해서 pose 지정)"
+@@ cspace
+"arrows: matching edges are glued, so C-space is a torus"
+==
+"화살표: 같은 변끼리 붙어 있어 C-space는 torus"
+@@ cspace
+"dashed rings: reach 0.2–1.8 m"
+==
+"점선 원: 도달 범위 0.2–1.8 m"
+@@ cspace
+"C-obstacle of "+s
+==
+s+"의 C-obstacle"
+@@ cspace
+"free cells the start can reach"
+==
+"시작에서 닿을 수 있는 free cell"
+@@ cspace
+"shortest path"
+==
+"최단 path"
+@@ cspace
+"link 1 hits O"+(k+1)
+==
+"link 1이 O"+(k+1)+"에 충돌"
+@@ cspace
+"link 2 hits O"+(k+1)
+==
+"link 2가 O"+(k+1)+"에 충돌"
+@@ cspace
+"start in collision"
+==
+"시작이 충돌"
+@@ cspace
+"drag the disc off S"
+==
+"원판을 S에서 치우세요"
+@@ cspace
+"goal in collision"
+==
+"목표가 충돌"
+@@ cspace
+"drag the disc off G"
+==
+"원판을 G에서 치우세요"
+@@ cspace
+" steps"
+==
+" step"
+@@ cspace
+"shortest 4-connected path of 1° steps (BFS)"
+==
+"1° step의 4-connected 최단 path (BFS)"
+@@ cspace
+"no path"
+==
+"path 없음"
+@@ cspace
+"the goal is free, but in another component"
+==
+"목표는 free지만 다른 component에 있음"
+@@ cspace
+"In collision"
+==
+"충돌"
+@@ cspace
+(100*(tot-free)/tot).toFixed(2)+"% of C-space"
+==
+"C-space의 "+(100*(tot-free)/tot).toFixed(2)+"%"
+@@ cspace
+" and "
+==
+" 및 "
+@@ cspace
+"Free components"
+==
+"Free component"
+@@ cspace
+comps+" free cells"
+==
+"free cell "+comps
+@@ cspace
+"Start → goal"
+==
+"시작 → 목표"
+@@ cspace
+"This pose"
+==
+"현재 pose"
+@@ cspace
+"collision-free"
+==
+"충돌 없음"
+@@ cspace
+select("Goal",
+==
+select("목표",
+@@ cspace
+select("Disc",
+==
+select("원판",
+@@ cspace
+"Workspace and C-space of a 2-link arm"
+==
+"2-link 팔의 workspace와 C-space"
+@@ cspace
+"L₁ = 1.0 m, L₂ = 0.8 m, three discs. Every one of the 360 × 360 joint-angle cells (1° grid) is tested by forward kinematics and a segment–disc distance. ▶ Play moves the arm along the shortest path from S to G."
+==
+"L₁ = 1.0 m, L₂ = 0.8 m, 원판 세 개. Joint 각도 cell 360 × 360개(1° grid)를 하나씩 forward kinematics와 선분–원판 거리로 검사합니다. ▶ 재생을 누르면 팔이 S에서 G까지 최단 path를 따라 움직입니다."
+@@ astar
+"Greedy best-first (h only)"
+==
+"Greedy best-first (h만)"
+@@ astar
+"A 20 by 14 grid with walls, start S and goal G. Expanded cells are shaded by expansion order; the frontier is outlined; the final path is drawn as a line."
+==
+"벽이 있는 20 × 14 grid와 시작 S, 목표 G. 확장한 cell은 확장 순서에 따라 음영으로, frontier는 테두리로, 최종 path는 선으로 표시합니다."
+@@ astar
+" (g ignored)"
+==
+" (g 무시)"
+@@ astar
+"Expanded"
+==
+"확장"
+@@ astar
+k+" of "+E
+==
+E+"개 중 "+k+"개"
+@@ astar
+"goal popped: search stops"
+==
+"목표 pop: 탐색 종료"
+@@ astar
+"no path: frontier ran empty"
+==
+"path 없음: frontier가 비었음"
+@@ astar
+"press ▶ Play or Step"
+==
+"▶ 재생 또는 한 step을 누르세요"
+@@ astar
+String(open)+" cells"
+==
+"cell "+String(open)+"개"
+@@ astar
+"outlined amber"
+==
+"주황색 테두리"
+@@ astar
+"Path length"
+==
+"Path 길이"
+@@ astar
+" steps"
+==
+" step"
+@@ astar
+"optimal (= Dijkstra)"
+==
+"최적 (= Dijkstra)"
+@@ astar
+"Dijkstra finds "+(res.dij.path.length-1)
+==
+"Dijkstra는 "+(res.dij.path.length-1)+" step"
+@@ astar
+"shown once the goal is popped"
+==
+"목표가 pop되면 표시"
+@@ astar
+"Last popped"
+==
+"마지막 pop"
+@@ astar
+" exp. · "
+==
+" 확장 · "
+@@ astar
+"no path"
+==
+"path 없음"
+@@ astar
+select("Search",
+==
+select("탐색",
+@@ astar
+"Step"
+==
+"한 step"
+@@ astar
+"Grid search: who expands what"
+==
+"Grid search: 누가 무엇을 확장하는가"
+@@ astar
+"20 × 14 cells, 4-connected, every step costs 1. Shading darkens with expansion order (early = dark); amber outline = frontier; red box = the node just popped. Tap a cell to add or remove a wall."
+==
+"20 × 14 cell, 4-connected, 모든 step의 cost는 1입니다. 음영은 확장 순서를 나타냅니다(일찍 확장 = 진함). 주황 테두리 = frontier, 빨간 상자 = 방금 pop한 node입니다. Cell을 탭하면 벽을 놓거나 지울 수 있습니다."
+@@ astar
+"All four on this grid (expansions until the goal is popped, path length):"
+==
+"이 grid에서 네 방법 모두 (목표가 pop될 때까지의 확장 수, path 길이):"
+@@ rrt
+"Two copies of a 10 by 10 metre world with two walls: RRT on the left, RRT* on the right, grown from the same random samples, each with its best path to the goal disc."
+==
+"벽 두 개가 있는 10 × 10 m 세계 두 벌. 왼쪽은 RRT, 오른쪽은 RRT*이며 같은 random sample로 키웠고, 각각 목표 원판까지의 최선 path를 그렸습니다."
+@@ rrt
+"RRT* (same samples, rewired)"
+==
+"RRT* (같은 sample, rewire 적용)"
+@@ rrt
+"start"
+==
+"시작"
+@@ rrt
+"goal"
+==
+"목표"
+@@ rrt
+"Press “Run 30 seeds” to grow 30 more trees (seeds 1–30) in your browser and take medians."
+==
+"“30개 seed 실행”을 누르면 브라우저에서 tree 30개를 더 키워(seed 1–30) 중앙값을 냅니다."
+@@ rrt
+d11_n(n)+" vertices in each tree"
+==
+"각 tree의 vertex "+d11_n(n)+"개"
+@@ rrt
+"Best cost now"
+==
+"현재 최선 cost"
+@@ rrt
+"no path yet"
+==
+"아직 path 없음"
+@@ rrt
+" of the 18.15 m optimum"
+==
+" (최적값 18.15 m 대비)"
+@@ rrt
+"goal disc not reached"
+==
+"목표 원판에 못 닿음"
+@@ rrt
+"RRT* radius"
+==
+"RRT* 반경"
+@@ rrt
+"First solution"
+==
+"첫 해"
+@@ rrt
+"none in "+d11_n(NIT)
+==
+d11_n(NIT)+"회 안에 없음"
+@@ rrt
+"both trees at once: same samples, same vertices"
+==
+"두 tree 동시: 같은 sample, 같은 vertex"
+@@ rrt
+"try more goal bias or another seed"
+==
+"goal bias를 높이거나 다른 seed를 써 보세요"
+@@ rrt
+"First path"
+==
+"첫 path"
+@@ rrt
+"After "+d11_n(NIT)
+==
+d11_n(NIT)+"회 후"
+@@ rrt
+"Best path cost against iterations for RRT and RRT*, with the optimum"
+==
+"RRT와 RRT*의 iteration별 최선 path cost와 최적값"
+@@ rrt
+"iterations (samples drawn)"
+==
+"iteration (뽑은 sample 수)"
+@@ rrt
+"best cost (m)"
+==
+"최선 cost (m)"
+@@ rrt
+"optimum 18.15 m"
+==
+"최적값 18.15 m"
+@@ rrt
+"Run 30 seeds"
+==
+"30개 seed 실행"
+@@ rrt
+"Growing seed "+s+" of 30…"
+==
+"seed "+s+" / 30 키우는 중…"
+@@ rrt
+"Seeds 1–30 (goal bias "+pg.toFixed(2)+", η = "+eta.toFixed(2)+" m): "+fs.length+"/30 solved. Median first solution at iteration "+d11_n(Math.round(d11_med(fs)))+", first path "+d11_med(ra).toFixed(2)+"× optimal for RRT ("+d11_med(rb).toFixed(2)+"× for RRT*). RRT* median: "+d11_med(fin(b1)).toFixed(2)+"× at 1,000, "+d11_med(fin(b2)).toFixed(3)+"× at 2,000, "+d11_med(fin(b3)).toFixed(3)+"× at 3,000 iterations."
+==
+"Seed 1–30 (goal bias "+pg.toFixed(2)+", η = "+eta.toFixed(2)+" m): "+fs.length+"/30 성공. 첫 해의 중앙값은 iteration "+d11_n(Math.round(d11_med(fs)))+", 첫 path는 RRT가 최적의 "+d11_med(ra).toFixed(2)+"×, RRT*가 "+d11_med(rb).toFixed(2)+"×. RRT* 중앙값: 1,000에서 "+d11_med(fin(b1)).toFixed(2)+"×, 2,000에서 "+d11_med(fin(b2)).toFixed(3)+"×, 3,000 iteration에서 "+d11_med(fin(b3)).toFixed(3)+"×."
+@@ rrt
+"No seed reached the goal."
+==
+"목표에 닿은 seed가 없습니다."
+@@ rrt
+"RRT vs RRT*, grown from the same samples"
+==
+"같은 sample로 키운 RRT vs RRT*"
+@@ rrt
+"Each iteration draws one sample (the goal centre with probability = goal bias), extends the nearest vertex by at most η, and keeps the edge if it misses both walls. RRT* also picks the cheapest parent within the violet circle r(n) and rewires; the dashed circle is γ√(ln n/n) before the cap η."
+==
+"Iteration마다 sample을 하나 뽑고(goal bias의 확률로 목표 중심), 가장 가까운 vertex를 최대 η만큼 뻗어, 두 벽을 모두 피하면 그 edge를 남깁니다. RRT*는 보라색 원 r(n) 안에서 가장 싼 parent를 고르고 rewire도 합니다. 점선 원은 상한 η를 적용하기 전의 γ√(ln n/n)입니다."
+@@ trajopt
+"A path of 30 waypoints from (0,0) to (10,0) pushed around a disc obstacle; arrows show the direction of the next update."
+==
+"(0,0)에서 (10,0)까지 waypoint 30개로 된 path가 원판 장애물을 돌아가도록 밀리는 모습. 화살표는 다음 update의 방향입니다."
+@@ trajopt
+"disc, R = 1.5 m"
+==
+"원판, R = 1.5 m"
+@@ trajopt
+"ε = 0.5 m band"
+==
+"ε = 0.5 m 띠"
+@@ trajopt
+"x₀ fixed"
+==
+"x₀ 고정"
+@@ trajopt
+"x₃₁ fixed"
+==
+"x₃₁ 고정"
+@@ trajopt
+"Cost U against iteration on log–log axes for plain gradient descent and the covariant update"
+==
+"Plain gradient descent와 covariant update의 iteration별 cost U (log–log 축)"
+@@ trajopt
+"iteration (log scale)"
+==
+"iteration (log 눈금)"
+@@ trajopt
+"arrows: next step × "+d11_fx(s,0)+" (hidden when tiny)"
+==
+"화살표: 다음 step × "+d11_fx(s,0)+" (아주 작으면 숨김)"
+@@ trajopt
+", all of it obstacle cost"
+==
+", 전부 장애물 cost"
+@@ trajopt
+"inside by "
+==
+"안쪽 "
+@@ trajopt
+"closest waypoint to the disc surface; peak height "
+==
+"원판 표면에 가장 가까운 waypoint 기준 · 최고 높이 "
+@@ trajopt
+"Other update now"
+==
+"같은 시점의 다른 update"
+@@ trajopt
+"plain gradient at the same iteration"
+==
+"같은 iteration의 plain gradient"
+@@ trajopt
+"covariant at the same iteration"
+==
+"같은 iteration의 covariant"
+@@ trajopt
+" at 20"
+==
+" (iteration 20)"
+@@ trajopt
+"collision-free from iteration "+C.freeAt+"; at 2,000: U = "+C.U[IT].toFixed(4)+", clearance "+C.clr[IT].toFixed(3)+" m, peak "+C.peak[IT].toFixed(3)+" m"
+==
+"iteration "+C.freeAt+"부터 충돌 없음; 2,000에서: U = "+C.U[IT].toFixed(4)+", clearance "+C.clr[IT].toFixed(3)+" m, 최고 높이 "+C.peak[IT].toFixed(3)+" m"
+@@ trajopt
+"collision-free from iteration "+P.freeAt+"; at 2,000: U = "+P.U[IT].toFixed(4)+", "+(P.U[IT]/C.U[IT]).toFixed(1)+"× the covariant result"
+==
+"iteration "+P.freeAt+"부터 충돌 없음; 2,000에서: U = "+P.U[IT].toFixed(4)+", covariant 결과의 "+(P.U[IT]/C.U[IT]).toFixed(1)+"×"
+@@ trajopt
+"CHOMP-style trajectory optimisation"
+==
+"CHOMP 방식의 trajectory optimisation"
+@@ trajopt
+"Cost U = smoothness (squared second differences) + a hinge obstacle cost on each of 30 waypoints. Both updates start from the straight line through the disc; switch between them and scrub the iteration (log scale)."
+==
+"Cost U = smoothness(second difference의 제곱) + waypoint 30개 각각의 hinge 장애물 cost. 두 update 모두 원판을 지나는 직선에서 시작합니다. 둘을 바꿔 가며 iteration을 움직여 보세요(log 눈금)."
+@@ trajopt
+"A small graph from start s to goal t used in the A* optimality argument"
+==
+"A* 최적성 논증에 쓰는, 시작 s에서 목표 t까지의 작은 graph"
+@@ trajopt
+"h(n′) = 3: a guess of the rest"
+==
+"h(n′) = 3: 나머지 추측"
+@@ trajopt
+"dashed: h(n′) = 3 ≤ h*(n′)"
+==
+"점선: h(n′) = 3 ≤ h*(n′)"
+@@ trajopt
+"g(n′) = 4: cost so far"
+==
+"g(n′) = 4: 지금까지 cost"
+@@ trajopt
+"n′: first node of P* not yet closed"
+==
+"n′: P*에서 아직 안 닫힌 첫 node"
+@@ trajopt
+"so g(n′) = g*(n′) = 4"
+==
+"따라서 g(n′) = g*(n′) = 4"
+@@ trajopt
+"f(n′) = 7 < 10, so n′ is popped first"
+==
+"f(n′) = 7 < 10이므로 n′이 먼저 pop"
+@@ trajopt
+"c(m, n): one edge"
+==
+"c(m, n): edge 하나"
+@@ trajopt
+"Manhattan h to the goal (amber):"
+==
+"목표(주황)까지의 Manhattan h:"
+@@ trajopt
+"neighbours differ by exactly 1"
+==
+"이웃끼리 정확히 1 차이"
+@@ trajopt
+"h(a) = 5, but the true cost-to-go is 1"
+==
+"h(a) = 5이지만 실제 cost-to-go는 1"
+@@ trajopt
+"pops: s, b (f = 2),"
+==
+"pop: s, b (f = 2),"
+@@ trajopt
+"a waits at f = 6;"
+==
+"a는 f = 6에서 대기;"
+@@ trajopt
+"the optimum is 2"
+==
+"최적은 2"
+@@ d11derive
+"The rule"
+==
+"규칙"
+@@ d11derive
+"A* keeps an <em>open list</em> of discovered nodes. It always pops the one with the smallest f. Here g(n′) = 4 is the cheapest cost found so far, and h(n′) = 3 is the heuristic's guess of the rest. Call h <em>admissible</em> if it never overestimates the true cost-to-go h*."
+==
+"A*는 발견한 node의 <em>open list</em>를 유지하고, 그중 f가 가장 작은 node를 항상 pop합니다. 여기서 g(n′) = 4는 지금까지 찾은 가장 싼 cost이고, h(n′) = 3은 나머지에 대한 heuristic의 추측입니다. h가 실제 cost-to-go h*를 절대 과대평가하지 않으면 h를 <em>admissible</em>이라고 부릅니다."
+@@ d11derive
+"admissible: h(n) ≤ h*(n) for every n, so h(t) = 0"
+==
+"admissible: 모든 n에 대해 h(n) ≤ h*(n), 따라서 h(t) = 0"
+@@ d11derive
+"An open node on P*"
+==
+"P* 위의 open node"
+@@ d11derive
+"Let P* be an optimal path, with cost C*. Until the goal is popped, walk along P* from s and stop at the first node n′ that is not closed. Its predecessor is closed, and expanding it gave n′ its optimal cost. So some open node always sits on P* with the right g."
+==
+"P*를 최적 path, 그 cost를 C*라고 합시다. 목표가 pop되기 전까지, s에서 P*를 따라 걷다가 아직 closed가 아닌 첫 node n′에서 멈춥니다. n′의 predecessor는 closed이고, 그것을 확장할 때 n′은 최적 cost를 얻었습니다. 따라서 P* 위에는 항상 올바른 g를 가진 open node가 있습니다."
+@@ d11derive
+"n′ ∈ open list, n′ on P*, g(n′) = g*(n′)"
+==
+"n′ ∈ open list, n′은 P* 위, g(n′) = g*(n′)"
+@@ d11derive
+"Its f is at most C*"
+==
+"그 f는 C* 이하"
+@@ d11derive
+"Now use admissibility once. The guess h(n′) is no larger than the true rest of the path along P*, so f(n′) can't exceed the cost of P*."
+==
+"이제 admissibility를 한 번 씁니다. 추측 h(n′)는 P*를 따라 남은 실제 path보다 크지 않으므로, f(n′)는 P*의 cost를 넘을 수 없습니다."
+@@ d11derive
+"here: 4 + 3 = 7 ≤ 4 + 4 = 8"
+==
+"여기서는: 4 + 3 = 7 ≤ 4 + 4 = 8"
+@@ d11derive
+"The goal waits"
+==
+"목표는 기다린다"
+@@ d11derive
+"Suppose the goal t is already open with a worse cost, g(t) = 10, via c. Because h(t) = 0, its key is just that cost. n′ has the smaller key, so A* pops n′ first. The same holds after every pop, so t comes off the list only when g(t) = C*."
+==
+"목표 t가 이미 c를 거쳐 더 나쁜 cost g(t) = 10으로 open에 있다고 합시다. h(t) = 0이므로 t의 key는 그 cost 자체입니다. n′의 key가 더 작으므로 A*는 n′을 먼저 pop합니다. Pop할 때마다 같은 논리가 성립하므로, t는 g(t) = C*일 때에야 list에서 나옵니다."
+@@ d11derive
+"⇒ t is popped with g(t) = C* = 8"
+==
+"⇒ t는 g(t) = C* = 8로 pop됨"
+@@ d11derive
+"A stronger condition is a triangle inequality on every edge. Then f never decreases along a path, so A* pops nodes in nondecreasing f, and the first time it pops a node its g is final: nothing is ever reopened (Hart, Nilsson and Raphael call the reopening step vacuous). Consistent implies admissible."
+==
+"더 강한 조건은 모든 edge에서의 삼각 부등식입니다. 그러면 path를 따라 f가 절대 줄지 않으므로, A*는 node를 f의 비감소 순서로 pop하고, 어떤 node를 처음 pop할 때 그 g는 이미 최종값입니다. 다시 여는 일은 없습니다(Hart, Nilsson, Raphael은 다시 여는 단계가 vacuous하다고 부릅니다). Consistent이면 admissible입니다."
+@@ d11derive
+"When it breaks"
+==
+"깨지는 경우"
+@@ d11derive
+"If h overestimates, step 3 fails. Below, h(a) = 5 although a is 1 from the goal, so A* never looks at a before popping t through b. Greedy best-first fails the same way for a different reason: it ranks by h alone, and on the widget grid it returns 29 steps where 27 is optimal."
+==
+"h가 과대평가하면 step 3이 실패합니다. 아래에서 a는 목표에서 1 떨어져 있는데도 h(a) = 5이므로, A*는 b를 거쳐 t를 pop하기 전에 a를 보지 않습니다. Greedy best-first도 같은 방식으로 실패하지만 이유는 다릅니다. h만으로 순위를 매기기 때문이며, 위젯의 grid에서 최적은 27 step인데 29 step을 돌려줍니다."
+@@ d11derive
+"A* returns s b t (cost 3); optimum s a t (cost 2)"
+==
+"A*는 s b t (cost 3)를 반환; 최적은 s a t (cost 2)"
+@@ d11derive
+"Why an admissible heuristic keeps A* optimal"
+==
+"Admissible heuristic이 A*를 최적으로 유지하는 이유"
+@@ d11derive
+"Six steps on a tiny graph. Closed nodes are blue; the open node on the optimal path is ringed amber."
+==
+"작은 graph에서 보는 여섯 단계. Closed node는 파란색, 최적 path 위의 open node는 주황색 고리로 표시합니다."

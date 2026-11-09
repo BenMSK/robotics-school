@@ -1,0 +1,138 @@
+@@ 1
+Robotics School
+@@ 2 attr
+A two-week, plain-English course on robotics: frames and kinematics, dynamics and control, grasping, estimation, perception, SLAM, planning, locomotion, robot learning and foundation models. Interactive 3-D models, widgets, quizzes and sources.
+@@ 3
+Robotics School needs JavaScript for navigation, quizzes, and the interactive widgets.
+@@ 4
+Robots from the math to the frontier, in two weeks · <span class="ver">v1.1 (2026-11-09)</span>
+@@ 5
+<a class="btn" id="lang" href="ko.html" aria-label="한국어 / English">KR</a>
+@@ 6 attr
+Switch color theme
+@@ 7
+<span class="em">☾</span><span class="lbl">Dark</span>
+@@ 8 attr
+Sections
+@@ 9
+Course · 14 days
+@@ 10
+Papers
+@@ 11
+Glossary
+@@ 12 attr
+Days
+@@ 13
+<span class="eyebrow">A two-week course</span>
+@@ 14
+Understand robots, from the math to the frontier.
+@@ 15
+14 lessons of about 60–90 minutes: how robots describe space, move their joints, push on the world, sense it, map it, plan through it, and learn. Every idea starts with a figure or a model you can move. The theory is derived step by step, with real numbers and sources you can check.
+@@ 16
+Start Day 1
+@@ 17
+Lessons
+@@ 18
+14 days
+@@ 19
+Widgets
+@@ 20
+64 interactive
+@@ 21
+3-D viewers
+@@ 22
+10 models
+@@ 23
+Diagrams
+@@ 24
+259 figures
+@@ 25
+18 explained
+@@ 26
+140 terms
+@@ 27
+How to use this course
+@@ 28
+<strong>One day per sitting.</strong> Each lesson builds on the ones before. The line under each title says which days it needs.
+@@ 29
+<strong>Look first, then read.</strong> Every section opens with a figure or a widget. The caption under it says what to notice. Drag, slide and press Play before reading the text.
+@@ 30
+<strong>3-D viewers:</strong> drag to turn the model (on a phone, swipe sideways; scrolling still works), tap <em>Iso / Front / Side / Top</em>, or focus the model and use the arrow keys.
+@@ 31
+<strong>Derivation steppers</strong> walk through a formula one step at a time, highlighting the part of the figure each step uses.
+@@ 32
+<strong>"Try it in Python" boxes</strong> are short NumPy programs. The printed output under each one is what it really printed when run.
+@@ 33
+<strong>Take the quiz, then mark the day done.</strong> Progress is saved on this device only.
+@@ 34
+<strong>Open the sources.</strong> The small chips after sentences (like this one <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>) link to the original.
+@@ 35
+The map
+@@ 36
+Notation
+@@ 37
+The same symbols are used all course long. Units are SI (m, s, rad, N, N·m). Widgets show angles in degrees; formulas use radians unless they say otherwise.
+@@ 38
+Symbol
+@@ 39
+Meaning
+@@ 40
+Example
+@@ 41
+The joint vector, and one joint's angle
+@@ 42
+q = (θ<sub>1</sub>, …, θ<sub>6</sub>) for a six-joint arm
+@@ 43
+The pose of frame B as seen from frame A, a 4×4 matrix
+@@ 44
+<sup>world</sup>T<sub>tool</sub>
+@@ 45
+The rotation (3×3) and position (3×1) inside a pose
+@@ 46
+The Jacobian: joint speeds → tool speed
+@@ 47
+Joint torques (N·m) and a force at the tool (N)
+@@ 48
+The mass (inertia) matrix
+@@ 49
+State, control input, measurement
+@@ 50
+Kalman filter, Day 8
+@@ 51
+First and second time derivatives
+@@ 52
+velocity, acceleration
+@@ 53
+What the colored boxes mean
+@@ 54
+The one thing to remember.
+@@ 55
+The same idea with no jargon.
+@@ 56
+A picture to hang the idea on.
+@@ 57
+Misunderstandings &amp; safety
+@@ 58
+Myths, why they are wrong, and what can hurt people.
+@@ 59
+Going deeper · Try it in Python
+@@ 60
+Optional detail and runnable code.
+@@ 61
+Recap
+@@ 62
+The things to remember.
+@@ 63
+About the sources
+@@ 64
+Every lesson was checked against primary sources (textbooks, original papers, official documentation and data sheets) on 2026-10-26, and the Paper Bible on 2026-11-09. Fast-moving facts are marked "as of Oct 2026". Widgets are small real computations: the numbers quoted in a caption are what that widget prints in its default state. The Python boxes were run with Python 3.13 and NumPy 2.5.
+@@ 65
+Sister courses in the same style: <a href="https://benmsk.github.io/rl-school/">RL School</a> (reinforcement learning, which Day 13 builds on) and <a href="https://benmsk.github.io/convexopt-school/">Convex Optimization School</a> (MPC and trajectory optimization, which Days 11 and 12 point to).
+@@ 66
+<span class="eyebrow">Paper Bible</span>
+@@ 67
+18 papers that built robotics, explained.
+@@ 68
+From the 1955 notation every robot arm still uses to the 2024 vision-language-action models. Each paper is explained three ways: in one sentence, for a 10-year-old, and step by step, with its figures and an interactive model where one fits.
+@@ 69
+Robotics School · <span class="ver">v1.1 (2026-11-09)</span> · <a href="https://github.com/BenMSK/robotics-school">source</a> · Progress is saved on this device only.

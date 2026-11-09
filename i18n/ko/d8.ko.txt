@@ -1,0 +1,580 @@
+@@ 1
+<span class="eyebrow">2주차 · Day 8</span>
+@@ 2
+State estimation
+@@ 3
+오늘을 마치면 Bayes filter를 손으로 돌리고, 두 Gaussian에서 1-D Kalman update를 유도하고, 언제 EKF, UKF, particle filter로 넘어가야 하는지 설명할 수 있습니다.
+@@ 4
+약 90분 · Day 2, Day 7 필요 (필요한 확률은 여기서 가르칩니다)
+@@ 5
+로봇은 자기가 어디 있는지 정확히 알 수 없습니다. 그래서 belief를 들고 다닙니다. 있을 수 있는 모든 state에 매긴 확률입니다. time step마다 두 가지 동작을 합니다. Predict(예측)는 belief를 motion model에 통과시켜 흐리게 만듭니다. Update(갱신)는 Bayes' rule로 sensor model을 곱해 선명하게 만듭니다. Histogram filter, Kalman filter, particle filter는 모두 이 loop 하나를 돌립니다. 다른 점은 belief를 저장하는 방식뿐입니다. 각각 grid, Gaussian, sample 구름으로 저장합니다.
+@@ 6
+1. 조금씩 거짓말하는 센서
+@@ 7 attr
+60초 주행을 위에서 본 그림. 실제 path는 완만한 언덕 모양입니다. Dead reckoning은 점점 벗어나 8.9 m 떨어진 곳에서 끝납니다. GPS 측정값은 drift 없이 참값 주변에 흩어집니다. Kalman filter의 path는 참값 가까이에 머뭅니다.
+@@ 8
+=
+@@ 9
+참값
+@@ 10
+=
+@@ 11
+GPS 측정값, 1초에 1번
+@@ 12
+1 m/s로 60 s 동안 달린 시뮬레이션입니다. Dead reckoning(gyro bias 0.3°/s)은 8.9 m 벗어난 채 끝나고, 그 뒤로도 계속 drift합니다. GPS와 비슷한 측정값(축마다 σ = 2 m, 따라서 95%가 4.9 m 안에 들어옴)은 평균 2.5 m 벗어나지만 drift는 전혀 없습니다. Dead reckoning으로 predict하고 측정값이 올 때마다 보정하는 Kalman filter는 평균 1.05 m 벗어납니다.
+@@ 13
+로봇이 자기 위치에 대해 가진 증거는 두 종류이고, 둘 다 결함이 있습니다. 바퀴 encoder나 관성 센서로 자기 움직임을 세어 나가는 방법이 <strong>dead reckoning</strong>(추측 항법)입니다. 매끄럽고 빠르지만, 작은 오차 하나하나가 앞선 오차 위에 쌓여서 추정값이 한없이 drift합니다. GPS나 벽까지 거리를 재는 레이저 같은 절대 센서는 drift하지 않습니다. 하지만 측정값마다 noise가 있고, 들어오는 속도도 더 느립니다.
+@@ 14
+<strong>State estimation</strong>(상태 추정)은 이 둘을 합쳐 로봇의 <strong>state</strong>(상태)를 가장 그럴듯하게 추정합니다. State는 지금 이 순간의 로봇을 기술하는 숫자들로, <a href="#d2">Day 2</a>의 pose (x, y, θ)와 속도 같은 것입니다. 답은 결코 확실하지 않으므로 로봇은 <strong>belief</strong>(믿음) bel(x)를 유지합니다. 지금까지 받은 모든 명령과 measurement가 주어졌을 때, 있을 수 있는 모든 state에 대한 확률 분포입니다. 제어기(<a href="#d6">Day 6</a>), model predictive controller(<a href="https://benmsk.github.io/convexopt-school/#d17">ConvexOpt School, Day 17</a>), planner(<a href="#d11">Day 11</a>)는 모두 이 belief를 바탕으로 행동합니다.
+@@ 15
+눈을 감고 복도를 걸어 보세요. 걸음 수를 세지만, 조금 지나면 내가 어디 있는지 자신이 없어져요. 걸음 길이가 매번 똑같지는 않으니까요. 그때 손이 문틀에 닿으면 이렇게 생각하죠. "여기엔 문이 몇 개밖에 없으니까, 나는 그중 하나 옆에 있겠구나." 걸음을 세는 것이 예측이고, 문틀을 만지는 것이 갱신이에요. 로봇은 이 두 가지를 1초에도 여러 번씩 해요.
+@@ 16
+2. Bayes' rule: 측정값 하나가 알려 주는 것
+@@ 17 attr
+100번 방문을 나눈 나무 그림: 문 앞 20번, 벽 앞 80번. 75퍼센트 맞는 센서는 문 20번 중 15번, 벽 80번 중 20번에서 문이라고 말합니다. 그래서 문이라는 측정값 35번 중 진짜는 15번뿐입니다: 0.4286.
+@@ 18
+cell 20개, 문 4개: P(문) = 4/20 = 0.2
+@@ 19
+무작위 cell 100번 방문
+@@ 20
+문 앞 20번
+@@ 21
+벽 앞 80번
+@@ 22
+“문” 15번
+@@ 23
+“벽” 5번
+@@ 24
+“문” 20번
+@@ 25
+“벽” 60번
+@@ 26
+75% 맞음
+@@ 27
+25% 틀림
+@@ 28
+센서는 “문”을 15 + 20 = 35번 말하고, 그중 진짜 문은 15번뿐입니다.
+@@ 29
+P(문 | “문”) = 0.2·0.75 / (0.2·0.75 + 0.8·0.25) = 0.15 / 0.35 = 0.4286
+@@ 30
+같은 규칙을 확률 대신 100번의 방문으로 센 그림입니다. 75% 맞는 센서는 "문"을 35번 말하는데, 그중 진짜 문에서 나온 것은 15번뿐입니다. 벽이 문보다 네 배 흔하기 때문입니다.
+@@ 31
+확률은 0에서 1 사이의 수이고, 가능한 모든 결과의 확률을 더하면 1입니다. <strong>조건부 확률</strong>(conditional probability) P(A | B)는 B가 참임을 알 때 A의 확률입니다. 오늘 내용 전체가 다음 세 규칙 위에 서 있습니다:
+@@ 32
+product rule(곱셈 규칙): P(x, z) = P(z | x) · P(x)
+@@ 33
+total probability(전체 확률): P(z) = Σ<sub>x</sub> P(z | x) · P(x)
+@@ 34
+x가 주어졌을 때의 독립: P(z<sub>1</sub>, z<sub>2</sub> | x) = P(z<sub>1</sub> | x) · P(z<sub>2</sub> | x)
+@@ 35
+product rule을 양쪽 방향으로 쓰면 P(z | x)·P(x) = P(x | z)·P(z)입니다. 이를 P(z)로 나누면 <strong>Bayes' rule</strong>이 됩니다:
+@@ 36
+<strong>prior</strong>(사전 확률) P(x)는 측정값을 받기 전의 belief입니다. <strong>likelihood</strong>(가능도) P(z | x)는 각 state에서 그 측정값이 나올 확률이 얼마인지 말해 줍니다. 곧 센서의 모델입니다. <strong>posterior</strong>(사후 확률) P(x | z)는 측정값을 받은 뒤의 belief이고, η = 1/P(z)는 합이 1이 되도록 크기를 맞춥니다. <a class="src" href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Burgard et al. 2009</a>
+@@ 37
+그림에서는 total probability에 따라 P(z = 문) = 0.75·0.2 + 0.25·0.8 = 0.35입니다. 그래서 "문" 측정값 하나는 P(문)을 0.2에서 0.4286으로 올립니다. 0.75가 아닙니다. 독립인 두 번째 "문" 측정값은 이를 0.6923으로 올립니다. 중요한 것은 likelihood의 비율뿐입니다. 0.75와 0.25 대신 0.6과 0.2를 weight로 써도 똑같이 0.4286이 나옵니다. 어차피 η가 크기를 다시 맞추기 때문입니다.
+@@ 38
+3. Bayes filter: predict한 다음 update
+@@ 39 attr
+복도 belief로 그린 Bayes filter loop. Predict는 움직임에 따라 belief를 옮기고 흐리게 합니다. Update는 sensor model을 곱하고 정규화해서 belief를 선명하게 합니다. 그리고 loop가 반복됩니다.
+@@ 40
+bel(x), 시각 t − 1
+@@ 41
+문 3, 6, 14에서 peak .118
+@@ 42
+bel⁻(x): predict 후
+@@ 43
+더 납작: 7에서 peak .103
+@@ 44
+bel(x), 시각 t
+@@ 45
+더 뾰족: 7에서 peak .207
+@@ 46
+=
+@@ 47
+u: +1 이동
+@@ 48
+=
+@@ 49
+z: “문”
+@@ 50
+Predict: 옮기고 흐리게
+@@ 51
+=
+@@ 52
+불확실성 증가
+@@ 53
+Update: 곱하고 정규화
+@@ 54
+=
+@@ 55
+불확실성 감소
+@@ 56
+time step마다 반복: t ← t + 1
+@@ 57
+아래 복도 위젯에서 가져온 세 장면입니다(문은 주황색 눈금). "+1 이동"을 predict하면 높이가 같은 세 peak가 오른쪽으로 한 cell 옮겨지고 납작해집니다. 다음에 오는 "문" 측정값은 문 6에서 출발해 지금 문 7에 있는 로봇에만 들어맞습니다. 그래서 cell 7이 0.207로 올라갑니다.
+@@ 58
+Bayes' rule은 측정값 하나를 처리합니다. 그런데 로봇에게는 명령 u<sub>1</sub>, u<sub>2</sub>, …와 measurement z<sub>1</sub>, z<sub>2</sub>, …가 줄줄이 들어옵니다. <strong>Bayes filter</strong>는 step마다 두 가지 동작으로 이 흐름을 belief로 바꿉니다. <em>Predict</em>는 belief를 <strong>motion model</strong> p(x | u, x′)에 통과시킵니다. x′에서 명령 u를 받은 뒤 x에 도착할 확률입니다. <em>Update</em>는 <strong>sensor model</strong> p(z | x)를 곱하고 정규화합니다. 유도는 네 단계입니다: <a class="src" href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Burgard et al. 2009, slide 5</a>
+@@ 59
+=
+@@ 60
+=
+@@ 61
+=
+@@ 62
+=
+@@ 63
+=
+@@ 64
+<strong>Markov assumption</strong>(Markov 가정)은 현재 state가 과거를 요약한다는 가정입니다. x<sub>t</sub>를 알고 나면, 그보다 오래된 데이터는 z<sub>t</sub>에 대해 더 알려 주는 것이 없습니다. 합이 predict step이고, p(z | x)와의 곱이 update입니다. <strong>histogram filter</strong>는 이 재귀식을 grid 위에서 돌립니다. cell마다 확률을 하나씩 둡니다. 우리 복도에서 "한 cell 이동"은 0.8의 확률로 정확히 도착하고, 제자리에 머물 확률과 한 cell 더 갈 확률이 각각 0.1입니다. 첫 "벽" 측정값을 받으면 벽 cell 16개는 각각 0.6/10.4 = 0.0577, 문은 각각 0.2/10.4 = 0.0192가 됩니다.
+@@ 65
+직접 해 보기: 처음부터를 누른 다음 이동 →(로봇이 cell 6의 문 앞으로 굴러갑니다)과 “문” 감지를 누르세요. 이제 문 막대 네 개의 합이 0.4286, 곧 2절에서 본 숫자입니다. 기본 실행을 누르고 되돌리기로 일곱 step을 거슬러 올라가 보세요. 그다음 센서 정답률 0.90이나 정확히 이동 1.00을 시험해 보세요.
+@@ 66
+눈여겨볼 점: 기본 실행(“벽” 감지, 이동, “문” 감지, 이동, “문” 감지, 이동, “벽” 감지. 로봇은 실제로 cell 5, 6, 7, 8에 있음)이 끝나면 최선의 추측은 실제 위치인 cell 8에 놓이고 p = 0.2057입니다. 그다음은 0.1029인 cell 4와 15입니다. 문이 하나만 있는 곳에서 한 cell 지난 자리, 곧 거의 들어맞는 곳들입니다. 마지막 측정값의 P(z)는 0.6507이었습니다. 정답률 90%인 센서는 peak를 0.4538로, 미끄러짐 없는 이동은 0.2774로, 둘을 함께 쓰면 0.6355로 올립니다.
+@@ 67
+첫 두 줄에 cell 19, 18, 17이 나오는 것은 벽 cell 16개가 모두 0.0577로 동률이기 때문일 뿐입니다.
+@@ 68
+4. 두 Gaussian이 만드는 Kalman filter
+@@ 69 attr
+4 m에서 18 m까지의 위치 축 위에 놓인 종 모양 곡선 세 개: 10 m가 중심인 넓은 prior, 12 m가 중심인 더 좁은 센서 likelihood, 그리고 11.6 m가 중심이고 둘보다 좁고 높은 posterior.
+@@ 70
+위치 x (m)
+@@ 71
+=
+@@ 72
+센서 N(12, 1²)
+@@ 73
+=
+@@ 74
+precision은 더해짐: 1/0.8 = 1/4 + 1/1
+@@ 75
+posterior는 둘보다 좁음
+@@ 76
+update 한 번을 그림으로 본 것입니다. 10 m에 놓인 넓은 prior에 12 m에 놓인 더 좁은 측정값을 곱하면 11.6 m에 posterior가 생기고, 이것은 두 입력 어느 쪽보다도 좁습니다. 평균은 측정값 쪽으로 80%만큼 이동합니다. 측정값이 네 배 더 정밀하기 때문입니다.
+@@ 77
+cell 20개짜리 grid는 값쌉니다. 하지만 자동차의 위치, 속도, heading을 축마다 1,000 cell로 나눈 grid에는 cell이 10억 개 필요합니다. Kalman filter의 요령은 belief의 모양을 <strong>Gaussian</strong>, 곧 종 모양 곡선으로 고정하는 것입니다. Gaussian은 숫자 두 개로 기술됩니다:
+@@ 78
+=
+@@ 79
+μ는 평균이고 σ²는 <strong>분산</strong>(variance)입니다. σ는 표준편차, 1/σ²는 <strong>precision</strong>(정밀도)입니다. Gaussian은 두 동작을 모두 거쳐도 Gaussian으로 남습니다. Gaussian prior에 Gaussian likelihood를 곱하면 Gaussian이고(아래 단계별 유도 위젯이 증명합니다), noise가 있는 이동으로 옮겨진 Gaussian은 분산이 더해진 Gaussian입니다. 그래서 histogram 대신 숫자 두 개가 loop를 돕니다:
+@@ 80
+<strong>Kalman gain</strong> K는 예상과 어긋난 정도 z − μ<sub>p</sub> 가운데 받아들이는 비율입니다. μ<sub>p</sub> = 10 m, σ<sub>p</sub>² = 4 m², z = 12 m, σ<sub>z</sub>² = 1 m²이면 K = 0.8, μ = 11.6 m, σ² = 0.8 m²(σ = 0.894 m)입니다. 이어서 자체 분산이 0.5 m²인 +1 m 이동을 predict하면 μ = 12.6 m, σ² = 1.3 m²가 됩니다. Predict는 분산을 더하고, update는 분산을 줄입니다.
+@@ 81
+공이 어디 떨어졌는지 두 사람이 봤어요. 한 사람은 뿌연 안경을 쓰고 있었고(σ = 2 m) 10 m라고 말해요. 다른 사람은 또렷하게 봤고(σ = 1 m) 12 m라고 말해요. 이럴 때 딱 중간을 고르지는 않아요. 각자의 말에 얼마나 정밀한지만큼, 곧 1/4과 1/1만큼 무게를 실어서 (10·0.25 + 12·1)/1.25 = 11.6 m를 얻어요. Kalman gain이 바로 이 무게 싣기예요. 그리고 이렇게 합친 답은 두 사람 중 누구 혼자의 말보다도 더 확실해요.
+@@ 82
+직접 해 보기: 종 모양 곡선 두 개에서 gain까지, 유도를 한 단계씩 따라가 보세요. 식 한 줄 한 줄이 어느 곡선을 바꾸는지 보세요.
+@@ 83
+눈여겨볼 점: 1단계는 prior N(10, 2²)과 σ<sub>z</sub>² = 1 m²인 측정값 z = 12 m에서 출발합니다. 2단계의 정규화하지 않은 곱은 넓이가 P(z) = 0.1196이므로 η = 1/0.1196입니다. log 공간(3단계)에서는 Gaussian 하나하나가 포물선이고 곡률이 더해집니다: 1/4 + 1 = 1.25 = 1/0.8. 5단계가 결과에 이름을 붙입니다: K = 0.8, μ = 11.6 m, σ² = 0.8 m².
+@@ 84
+5. 행렬 형태의 Kalman filter
+@@ 85 attr
+행렬 Kalman filter. Predict 상자에는 x⁻ = Fx + Bu와 P⁻ = FPFᵀ + Q가 있고, update 상자에는 gain, state, covariance의 update 식이 있습니다. 제어 입력 u와 measurement z가 각 상자로 들어가고, 화살표가 다시 처음으로 돌아갑니다. 아래에서는 위치와 속도의 불확실성 타원이 predict 뒤에 커지고 기울며, update 뒤에는 위치 방향으로 좁아집니다. 범례가 x, P, F, B u, Q, H, R, K를 설명합니다.
+@@ 86
+=
+@@ 87
+=
+@@ 88
+제어 u
+@@ 89
+=
+@@ 90
+x, P: 다음 step
+@@ 91
+이전: P = diag(1, 4)
+@@ 92
+P⁻ = FPFᵀ + Q: 기울고 커짐
+@@ 93
+update 후: p 방향으로 좁아짐
+@@ 94
+state [p, v]: 위치, 속도
+@@ 95
+covariance: x가 불확실한 정도
+@@ 96
+전이: p ← p + Δt·v
+@@ 97
+제어 입력 (여기서는 0)
+@@ 98
+=
+@@ 99
+measurement: [1 0], p만 봄
+@@ 100
+센서 noise: σz² = 1 m²
+@@ 101
+gain: innovation 중 쓰는 몫
+@@ 102
+행렬 Kalman filter의 모든 기호를 위젯의 카트에 맞춰 그렸습니다. 타원은 위젯의 첫 step 동안 (p, v)의 표준편차 1배 범위를 보여 줍니다. Predict는 타원을 기울이고 넓힙니다. 이어서 위치 측정값이 타원을 p 방향으로만 눌러 줍니다(σ<sub>p</sub> 1.02 → 0.71 m). H = [1 0]이 속도가 아니라 위치만 보기 때문입니다.
+@@ 103
+실제 로봇은 여러 숫자를 한꺼번에 추적하고, 그 오차들은 서로 얽혀 있습니다. 행렬 <strong>Kalman filter</strong>는 평균 벡터 x와 <strong>covariance matrix</strong>(공분산 행렬) P를 유지합니다. P의 대각 성분은 분산이고, 비대각 성분은 오차들이 어떻게 함께 움직이는지 말해 줍니다. 4절의 1-D filter는 F = H = 1인 경우입니다. 직선 위를 움직이는 카트를 위치 센서가 Δt = 0.1 s마다 잰다고 하면, constant-velocity 모델은 다음과 같습니다:
+@@ 104
+<strong>Process noise</strong> Q는 모델이 step마다 얼마나 틀릴 수 있는지 말합니다. 여기서는 σ<sub>a</sub> = 0.5 m/s²인 알 수 없는 무작위 가속도입니다. <strong>Measurement noise</strong> R은 센서의 분산입니다. z − Hx⁻는 <strong>innovation</strong>으로, 측정값 가운데 예측이 예상하지 못한 부분입니다. P = diag(1, 4)에서 출발하면 첫 gain은 K = [0.510, 0.196]입니다. 몇 초 안에 K<sub>∞</sub> = [0.0952, 0.0476 s⁻¹]로 수렴하므로, 측정값 하나는 위치 추정값을 innovation의 9.5%만큼 움직입니다. Steady-state posterior σ는 0.3085 m(update 직전에는 0.324 m)로, 센서 측정값 그대로보다 3.2배 좁습니다.
+@@ 105
+직접 해 보기: 재생을 누르고 커서가 달리는 것을 보세요. 주황색 고리는 예측값 x⁻이고, 거기서 뻗은 점선이 innovation입니다. 그다음 슬라이더를 한 번에 하나씩 움직여 보세요. σa를 0.01까지 내리거나 σz를 10까지 올립니다. 띠와 U자 곡선을 보세요. 새 noise는 새로운 세계를 뽑습니다.
+@@ 106
+눈여겨볼 점: 기본값에서는 noise가 어떻게 뽑히든 gain은 K<sub>∞</sub> = [0.0952, 0.0476]으로, 띠는 ±0.617 m(σ<sub>∞</sub> = 0.3085 m)로 수렴합니다. 이 seed에서는 측정값 그대로의 RMSE가 1.003 m, filter의 RMSE가 0.278 m로 출력되고, 200 step 중 197 step에서 참값이 띠 안에 있습니다. seed 1000개에 걸친 전형적인 값은 측정값 그대로 ≈ 1.00 m, filter ≈ 0.33 m이고, 5–95% 범위는 0.24–0.43 m입니다.
+@@ 107
+Q와 R은 세계에 대한 주장이고, filter는 그것을 그대로 믿습니다. 이 seed에서 σ<sub>a</sub> = 0.01로 두면 gain이 [0.0140, 0.0010]으로 줄어듭니다. Filter가 고집스러워져서 띠가 참값을 덮는 것은 200 step 중 134 step뿐이고, RMSE는 0.332 m로 오릅니다. σ<sub>a</sub> = 50이면 filter가 측정값마다 흔들려 RMSE가 0.690 m입니다. 우리 테스트에서 seed 300개에 걸쳐 보면 σ<sub>a</sub>와 σ<sub>z</sub>가 참값과 맞을 때 오차가 가장 작고, σ<sub>a</sub> = 0.01은 오차를 거의 두 배로 만듭니다(0.33 m가 0.64 m로). seed 하나만 보면 최솟값이 한 칸 옆에 놓일 수 있습니다. 여기서는 σ<sub>z</sub> = 2가 그렇습니다.
+@@ 108
+이 filter의 이름은 R. E. Kalman에게서 왔습니다. 그의 1960년 논문은 최적 추정을 컴퓨터가 한 step씩 돌릴 수 있는 재귀식으로 썼습니다(<a href="#p-kalman">Paper Bible 논문 리뷰</a> 참고). <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a> 1960년 가을 그는 NASA Ames의 Stanley Schmidt를 찾아갔습니다. Apollo 항법 연구를 하던 Ames는 현재의 최선 추정값 근처에서 선형화하는 방법으로 이 filter를 비선형 문제에 맞게 고쳤고, time update와 measurement update로 나누었습니다. 그 결과는 MIT Instrumentation Laboratory로 전해졌고, 그곳에서 Potter는 Battin과 함께 일하며 "최초의 square-root filter 구현을 고안했고, 이것이 Apollo 시스템에 쓰였습니다". <a class="src" href="https://ntrs.nasa.gov/citations/19860003843">McGee &amp; Schmidt 1985</a>
+@@ 109
+NumPy의 난수는 위젯의 난수와 달라서 RMSE가 조금 다릅니다(여기서는 0.279 m, 위젯에서는 0.278 m). Gain은 데이터에 전혀 의존하지 않으므로 똑같습니다.
+@@ 110
+6. 휘어진 모델: EKF와 UKF
+@@ 111 attr
+원점에서 x 방향을 향한 로봇과 (4, 3)에 있는 landmark: range 5 m, bearing 36.87도, 그리고 Delta x와 Delta y 변. 오른쪽에는 measurement 함수 h와 그 2 x 3 Jacobian H가 있고, 값은 −0.8, −0.6, 0과 0.12, −0.16, −1입니다.
+@@ 112
+로봇 (0, 0), heading θ = 0°
+@@ 113
+=
+@@ 114
+=
+@@ 115
+H = ∂h / ∂(x, y, θ), q = Δx² + Δy² = 25일 때:
+@@ 116
+1행: 로봇이 움직일 때 range의 변화
+@@ 117
+2행: bearing의 변화 (θ는 −1로 들어감)
+@@ 118
+range-bearing 센서(landmark를 골라내는 레이저나 카메라)는 거리와 방향을 잽니다. 그 Jacobian H는 로봇이 조금 움직일 때 두 측정값이 어떻게 변하는지 filter에 알려 줍니다. 각도 규약은 <a href="#d2">Day 2</a>의 것을 따릅니다.
+@@ 119
+로봇 모델은 대부분 휘어 있습니다. 바퀴 로봇의 heading은 sin θ와 cos θ를 거쳐 움직임에 들어가고, 위의 센서는 h(x) = [r, φ]를 잽니다. <strong>extended Kalman filter (EKF)</strong>는 선형화합니다. 현재 추정값에서 motion 함수 f와 measurement 함수 h를 각각의 Jacobian(<a href="#d4">Day 4</a>) F<sub>k</sub> = ∂f/∂x와 H<sub>k</sub> = ∂h/∂x로 바꾸고, 평소의 식을 그대로 돌립니다. 평균 자체는 여전히 원래의 f와 h를 통과합니다:
+@@ 120
+pose (0, 0, 0°)에서 본 (4, 3)의 landmark라면 r = 5.000 m, φ = 36.87°, H = [[−0.8, −0.6, 0], [0.12, −0.16, −1]]입니다. 유한 차분으로 구한 값과 소수 넷째 자리까지 일치합니다. −1은 로봇을 왼쪽으로 1° 돌리면 landmark의 bearing이 오른쪽으로 1° 움직인다는 뜻입니다.
+@@ 121 attr
+range 1 m, bearing noise 30도인 점의 sample들은 호 위에 놓입니다. 실제 평균은 호 안쪽 0.872에 있습니다. EKF는 평균을 호 위의 1.0에 두고, x 분산이 0인 납작한 covariance를 냅니다. 호 위에 놓인 UKF의 sigma point 세 개는 평균 0.872와 실제에 가까운 covariance를 되찾습니다. 표가 숫자를 비교합니다.
+@@ 122
+=
+@@ 123
+sample 500개: 덩어리가 아닌 호
+@@ 124
+실제 평균 (0.872, 0)과 2σ 타원
+@@ 125
+EKF: 평균 (1, 0), 납작: var x = 0
+@@ 126
+UKF: sigma point 3개, 0°, ±52°
+@@ 127
+실제
+@@ 128
+=
+@@ 129
+=
+@@ 130
+평균 x
+@@ 131
+=
+@@ 132
+=
+@@ 133
+σθ = 5°에서는 셋이 일치 (0.996); 60°에서 EKF는
+@@ 134
+1.000, 실제는 0.578 (UKF 0.587)
+@@ 135
+선형화가 깨지는 곳입니다. 30°의 bearing noise는 landmark가 있을 수 있는 위치의 구름을 호 모양으로 휘게 합니다. 실제 평균은 호 안쪽에 있습니다. EKF의 접선은 이 휨을 보지 못해서 평균을 호 위에, 15% 더 먼 곳에 둡니다. UKF의 sigma point 세 개는 호 위에 놓이고, 실제 평균과 0.0002 이내로 맞습니다.
+@@ 136
+선형화는 belief가 퍼진 범위 전체에서 함수가 직선일 때만 정확합니다. range 1 m에 bearing noise가 30°이면 EKF는 평균이 (1, 0)이라고 말합니다. 15% 더 멀고, x 방향 퍼짐은 0입니다. 5°에서는 오차가 사라집니다. 60°에서도 EKF는 여전히 1.000이라고 하지만 실제는 0.578입니다. 더 나쁜 실패가 둘 있습니다. 첫 추측이 나쁘면 EKF가 엉뚱한 곳에서 선형화해서 발산할 수 있습니다. 그리고 Gaussian 하나로는 똑같이 생긴 복도 두 개처럼 가설 두 개를 담을 수 없습니다. <strong>unscented Kalman filter (UKF)</strong>에는 Jacobian이 필요 없습니다. 결정적으로 고른 <strong>sigma points</strong> 몇 개를 실제 비선형 함수에 통과시킨 다음, 평균과 covariance를 다시 맞춥니다. EKF가 1차인 데 비해 UKF는 3차까지 정확하고, 비용은 같은 차수입니다. <a class="src" href="https://groups.seas.harvard.edu/courses/cs281/papers/unscented.pdf">Wan &amp; van der Merwe 2000</a>
+@@ 137
+더 깊이 (선택): sigma point 세 개
+@@ 138
+L차원 state에 대한 표준 선택은 sigma point 2L + 1개입니다. 평균 하나, 그리고 평균 ± √(L + κ) 곱하기 P의 제곱근 행렬의 각 열입니다. 점마다 weight가 붙습니다. 위의 bearing에서는 L = 1, κ = 2입니다. 점은 0과 ±√3 · 30° = ±51.96°에 놓이고 weight는 2/3, 1/6, 1/6입니다. 이 점들을 (cos θ, sin θ)에 통과시켜 평균을 냅니다: 평균 x = 2/3 · 1 + 1/3 · cos 51.96° = 0.8721(실제 0.8719), var y = 1/3 · sin² 51.96° = 0.207(실제 0.211). EKF의 선형화는 1.000과 0.274를 줍니다. 이 3점 예제는 이 레슨이 직접 계산한 것이고, 논문은 일반적인 방법을 제시합니다.
+@@ 139
+7. Particle filter와 Monte Carlo localization
+@@ 140 attr
+particle filter 한 cycle을 보여 주는 패널 네 개. A: 위치는 알지만 heading은 모르는 particle 200개. B: 1 m 이동한 뒤 고리 모양이 됨. C: 0.5 m 떨어져 보이는 landmark가, 고리와 landmark 둘레 0.5 m 원이 만나는 곳의 particle에 큰 weight를 줌. D: resampling 뒤 덩어리 두 개가 남음.
+@@ 141
+A  시작
+@@ 142
+heading 모름
+@@ 143
+=
+@@ 144
+1 m 이동: 고리
+@@ 145
+=
+@@ 146
+★ 0.6 m 거리에서 봄
+@@ 147
+=
+@@ 148
+덩어리 두 개 남음
+@@ 149
+particle 200개 · resampling 전 ESS 15.1 · resampling 뒤 서로 다른 particle 27개 생존
+@@ 150
+Dellaert et al. 1999의 Fig. 1을 본떠 한 cycle을 우리 숫자로 다시 그렸습니다. 로봇은 어디서 출발했는지는 알지만 어느 쪽을 향했는지는 모릅니다. 그래서 1 m를 움직이면 particle이 고리 모양으로 퍼집니다. landmark(★)까지의 range 측정값 하나로는 들어맞는 곳이 두 군데 남고, resampling 뒤에도 둘 다 살아남습니다. 봉우리가 두 개인 belief이고, Gaussian 하나로는 담을 수 없는 모양입니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert et al. 1999</a>
+@@ 151
+Belief에 봉우리가 여러 개일 수 있다면 모양을 억지로 정하지 말고 sample을 쓰면 됩니다. <strong>particle filter</strong>는 belief를 N개의 <strong>particles</strong>(입자)로 저장하며, particle 하나하나가 state 전체에 대한 추측입니다. Predict는 noise까지 포함해 motion model에서 sampling하여 모든 particle을 옮깁니다. Update는 particle i에 <strong>importance weight</strong>(중요도 가중치) w<sub>i</sub> ∝ p(z | x<sub>i</sub>)를 주고, 합이 1이 되도록 정규화합니다. 이어서 <strong>Resampling</strong>이 확률 w<sub>i</sub>로 새 particle N개를 뽑으므로, 좋은 추측은 늘어나고 나쁜 추측은 사라집니다. <a class="src" href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Burgard et al. 2009, slide 17</a> 통계 용어로는 importance sampling입니다. motion model이 제안하고, likelihood가 posterior 쪽으로 바로잡습니다.
+@@ 152
+실제로 일하는 particle은 몇 개일까요? <strong>effective sample size</strong>(유효 표본 크기)는 particle 하나가 weight를 모두 가질 때의 1부터 weight가 모두 같을 때의 N까지 값을 가집니다. 흔히 쓰는 규칙은 ESS &lt; N/2일 때 resampling하는 것입니다. <a class="src" href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">Doucet &amp; Johansen 2008</a>
+@@ 153
+ESS = 1 / Σ<sub>i</sub> w<sub>i</sub>²,   weight (0.7, 0.1, 0.1, 0.1): ESS = 1/(0.49 + 0.03) = 1.92 (4개 중)
+@@ 154 attr
+Systematic resampling. 왼쪽: weight 0.1, 0.2, 0.6, 0.1 크기의 조각으로 나뉜 바퀴와 90도 간격의 포인터 네 개. 오른쪽: 같은 내용을 0에서 1까지의 누적 weight 위에 빗 모양으로 그린 것으로, 0.20, 0.45, 0.70, 0.95의 포인터가 particle 2, 3, 3, 4를 고름.
+@@ 155
+포인터 4개, 90° 간격
+@@ 156
+무작위 offset u = 0.20 하나, 이후 1/N = 0.25 간격
+@@ 157
+particle 2, 3, 3, 4 선택
+@@ 158
+복사 0, 1, 2, 1; 기댓값 N·w = 0.4, 0.8, 2.4, 0.4
+@@ 159
+weight를 한 번 훑음: O(N), 낮은 분산
+@@ 160
+Systematic resampling: 바퀴를 한 번 돌린 다음, 일정한 간격의 포인터 N개를 읽습니다. Weight의 60%를 가진 particle 3은 복사본 두 개를 얻고, particle 1은 하나도 얻지 못합니다.
+@@ 161
+<strong>Systematic resampling</strong>은 low-variance resampling이라고도 합니다. 무작위 값 u ~ U(0, 1/N)을 하나 뽑은 뒤, 일정 간격의 포인터 N개 u, u + 1/N, …을 누적 weight에 대조해 읽습니다. 한 번 훑으면 끝나는 O(N)이고, 독립적으로 N번 뽑는 것보다 무작위성이 적습니다. 가장 널리 쓰이는 방식입니다. <a class="src" href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">Doucet &amp; Johansen 2008</a>
+@@ 162
+Resampling에는 대가가 있습니다. 매번 좋은 particle을 복사하고 나머지를 버리므로 다양성이 빠져나갑니다. 로봇을 들어서 다른 곳에 내려놓는 <strong>kidnapped robot problem</strong>(납치된 로봇 문제)에서는 새 pose 근처에 particle이 하나도 남아 있지 않을 수 있고, resampling은 이미 있는 것만 복사할 수 있습니다. 이 <strong>particle deprivation</strong> 때문에 plain MCL은 "kidnapped robot problem에 부적합"하며, 센서가 지나치게 정확하면 weight가 particle 한두 개에 몰려 문제가 더 심해집니다. 해결책은 이렇습니다. step마다 무작위 particle을 몇 개 주입하거나, 센서 측정값에서 뽑은 sample을 섞거나(Mixture-MCL은 sample 50개만으로도 작동했습니다), likelihood를 완화합니다. <a class="src" href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Thrun et al. 2001</a>
+@@ 163
+직접 해 보기: 다음 단계를 몇 번 눌러 보세요. Predict는 구름을 퍼뜨리고, weight는 주황색 particle 몇 개를 밝히고, resample은 구름을 그 particle들로 모읍니다. 그다음 재생을 누르고 로봇 kidnap을 누른 뒤, injection을 껐을 때와 켰을 때를 비교해 보세요. 50 seed 실행은 현재 설정의 성공률을 측정합니다.
+@@ 164
+눈여겨볼 점: 시작할 때 particle 1000개가 빈 바닥을 덮고 있습니다. 평균 위치는 로봇에서 4.48 m 떨어져 있고, 0.5 m 안에 있는 particle은 13개뿐입니다. 다음 단계를 세 번 누르면 첫 scan 뒤 ESS는 1000 중 2.9이고, resampling에서 살아남는 서로 다른 particle은 22개뿐입니다. 50 seed 실행을 누르면 N = 1000일 때 5 step 뒤 0.5 m 이내에 든 run이 50회 중 44회(88%)로 나오지만, N = 200에서는 18회(36%)뿐입니다. step 30에서 kidnap하면 plain MCL이 step 60에 0.5 m 이내로 돌아온 run은 50회 중 0회이고, 2% injection을 쓰면 42회(84%) 회복합니다.
+@@ 165
+알려진 지도 안에서 로봇의 pose에 적용한 particle filter가 <strong>Monte Carlo localization (MCL)</strong>입니다. <a href="#p-mcl">Paper Bible 논문 리뷰</a>를 참고하세요. 1999년 논문들은 지도 전체에 뿌린 sample로 pose를 처음부터 찾아내는 <strong>global localization</strong>(전역 위치 추정)을 보여 주었습니다. Kalman 계열 방법은 "모호함을 표현할 수 없어서" 이것을 해내지 못합니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox et al. 1999</a> National Museum of American History에서 관람객 안내 로봇 MINERVA는 sample 5,000개로 75분 동안 2,200 m 넘게, 최대 1.6 m/s로 움직이며 pose를 추적했고 한 번도 놓치지 않았습니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert et al. 1999</a> <a href="#d10">Day 10</a>에서는 로봇이 지도까지 만들면서 같은 장치를 돌립니다.
+@@ 166
+8. Sensor fusion: IMU, GPS, complementary filter
+@@ 167 attr
+60초 동안의 위치 오차. accelerometer bias가 0.01 m/s²인 dead reckoning의 오차는 b t 제곱의 2분의 1로 커짐: 10 s에 0.5 m, 30 s에 4.5 m, 60 s에 18 m이고 31 s에 GPS 한계 4.9 m를 넘음. 개별 GPS fix는 약 5 m 아래에 흩어지며 커지지 않음. Kalman으로 융합한 추정값은 1 m 근처에 머묾.
+@@ 168
+위치 오차 (m)
+@@ 169
+30 s에 4.5 m
+@@ 170
+60 s에 18 m
+@@ 171
+31 s: IMU 오차가 GPS 한계 초과
+@@ 172
+스마트폰 GPS: 4.9 m 이내 (95%)
+@@ 173
+IMU만: 오차 = ½·b·t², b = 0.01 m/s²
+@@ 174
+Woodman의 실제 MEMS: 60 s에 152.67 m
+@@ 175
+=
+@@ 176
+개별 GPS fix
+@@ 177
+Kalman: IMU가 predict, GPS가 보정
+@@ 178
+1분 동안의 오차로, 로봇은 멈춰 있습니다(해석적으로 구한 ½bt² 곡선 외에는 시뮬레이션). 0.01 m/s²의 accelerometer bias를 두 번 적분하면 60 s 뒤 18 m가 되며, 31 s에 스마트폰 GPS 한계 4.9 m를 넘습니다. 개별 GPS fix는 이리저리 튀지만 커지지는 않습니다. 융합하면 IMU가 fix 사이를 메우고 GPS가 drift를 붙잡아 줍니다. 오차는 평균 0.94 m이고 2 m를 넘는 일이 없습니다.
+@@ 179
+<strong>inertial measurement unit (IMU)</strong>(관성 측정 장치)는 가속도와 회전 속도를 초당 수백 번 잽니다(다른 센서는 <a href="#d9">Day 9</a>에서 다룹니다). 위치는 가속도를 두 번 적분해서 얻으므로, 일정한 accelerometer bias b는 ½bt²로 커집니다. b = 0.01 m/s²(약 1 mg)이면 10 s 뒤 0.5 m, 30 s 뒤 4.5 m, 60 s 뒤 18 m입니다. Tilt가 있으면 더 나빠집니다. 0.05°의 오차만으로도 중력 g · sin 0.05° = 0.0086 m/s²가 옆으로 새어 나가고, 30 s 뒤면 3.85 m가 됩니다. Woodman의 관성 항법 보고서는 정지한 MEMS 유닛을 측정했습니다. 이 유닛은 60 s 동안 평균 152.67 m drift했고, 대부분은 gyro에서 생긴 tilt 오차 때문이었습니다. (보고서 자체의 tilt 예제에는 7.7 m라고 나오는데, ½을 빠뜨린 값입니다.) <a class="src" href="https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-696.pdf">Woodman 2007</a>
+@@ 180
+GPS는 정반대입니다. 스마트폰은 "개활지에서 일반적으로 반경 4.9 m(16 ft.) 이내로 정확"하고 오차가 커지지도 않습니다. 하지만 fix는 대략 1초에 한 번 들어오고, 건물, 반사, jamming 때문에 품질이 떨어집니다. 2026년 10월 기준 공식 수치입니다. 다만 해당 페이지의 가장 최근 측정은 2021년 4월 20일 자이고, 보관된 사이트에는 내용이 "2025년 2월 이후 갱신되지 않았다"고 적혀 있습니다. <a class="src" href="https://www.gps.gov/gps-accuracy">GPS.gov 2026</a> <a class="src" href="https://archive.gps.gov/systems/gps/performance/accuracy/">GPS.gov archive</a> 그러니 둘을 융합합니다. 100 Hz로 IMU를 써서 predict하고, 1 Hz로 GPS를 써서 update합니다. Fix 사이에 bias가 더하는 오차는 ½ · 0.01 · 1² = 5 mm뿐입니다.
+@@ 181 attr
+Complementary filter. gyro 각속도는 적분된 뒤 high-pass를 거치고, accelerometer tilt는 low-pass를 거치며, 둘을 더해 tilt 추정값을 얻음. 아래에서는 주파수에 대한 두 gain 곡선이 0.325 Hz에서 교차함: accelerometer 경로는 느린 변화를, gyro 경로는 빠른 변화를 통과시킴.
+@@ 182
+gyro 각속도 ω
+@@ 183
+=
+@@ 184
+=
+@@ 185
+=
+@@ 186
+=
+@@ 187
+10 ms마다 (100 Hz):
+@@ 188
+=
+@@ 189
+=
+@@ 190
+주파수 (Hz)
+@@ 191
+=
+@@ 192
+=
+@@ 193
+느린 tilt는 accelerometer를 신뢰
+@@ 194
+빠른 움직임은 gyro를 신뢰
+@@ 195
+Complementary filter는 일을 주파수로 나눕니다. 두 filter의 합은 항상 1이므로 어떤 것도 두 번 세지 않습니다. α = 0.98, 100 Hz에서 두 곡선은 0.325 Hz에서 교차합니다.
+@@ 196
+Tilt만 필요하다면 더 가벼운 도구로 충분할 때가 많습니다. 바로 <strong>complementary filter</strong>(상보 필터)입니다. Gyro는 짧은 시간에는 정밀하지만, bias가 "저주파 정보를 모두 망가뜨립니다". Accelerometer는 중력 방향을 찾아 주는데, 평균으로는 맞지만 빠르게 움직이는 동안에는 쓸모가 없습니다. 그래서 하나는 low-pass, 다른 하나는 high-pass를 거쳐 결과를 더합니다. F<sub>1</sub> = k/(s + k)와 F<sub>2</sub> = s/(s + k)의 합은 1입니다. <a class="src" href="https://skoge.folk.ntnu.no/prost/proceedings/cdc-ecc05/pdffiles/papers/1889.pdf">Mahony et al. 2005</a> 이산 형태로 쓰면 다음과 같습니다:
+@@ 197
+=
+@@ 198
+Δt = 0.01 s, α = 0.98이면 시간 상수는 αΔt/(1 − α) = 0.49 s이고, crossover는 k = 2.04 rad/s, 곧 0.325 Hz입니다. Gyro bias 0.5°/s와 accelerometer noise 2°를 생각해 봅시다. Gyro만 쓰면 1분에 30° drift합니다. Filter는 bias를 0.245°로 일정하게 유지하고, noise는 0.20°입니다.
+@@ 199
+<em>"75% 정확한 센서가 '문'이라고 하면 문일 확률은 75%다."</em> Prior가 20%면 43%입니다. Base rate가 중요합니다.
+@@ 200
+<em>"Kalman filter는 예측과 측정값을 50/50으로 평균한다."</em> 각각을 precision으로 가중합니다. K = σ<sub>p</sub>²/(σ<sub>p</sub>² + σ<sub>z</sub>²)이고, 예제에서 0.8인 이유는 prior가 네 배 덜 확실했기 때문입니다.
+@@ 201
+<em>"더 나쁜 센서를 추가하면 손해일 뿐이다."</em> 올바른 Gaussian 두 개를 융합하면 분산은 절대 늘지 않습니다(0.8 &lt; 1 &lt; 4). 해로운 것은 틀린 R이고, U자 곡선이 이를 보여 줍니다.
+@@ 202
+<em>"Particle을 늘리면 모든 것이 해결된다."</em> Kidnapping은 particle 수로 해결되지 않고, injection이 있어야 합니다. 그리고 첫 MCL 논문에서는 N이 아주 크면 정확도가 다시 떨어졌습니다. Update가 느려져 로봇이 센서 데이터를 버려야 했기 때문입니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert et al. 1999</a>
+@@ 203
+<em>"IMU 오차는 꾸준히 커진다."</em> 일정한 bias는 제곱으로 커집니다. 0.01 m/s²이면 1분 뒤 18 m입니다.
+@@ 204 attr
+치트 시트. Bayes filter의 predict와 update 식이 적힌 배너. 카드 세 장이 histogram filter, Kalman 계열, particle filter를 비교함: belief가 무엇인지, predict와 update가 어떻게 작동하는지, 강점과 약점. 아래 띠에는 sensor fusion에 관한 사실과 오늘의 핵심 숫자가 있음.
+@@ 205
+Bayes filter: predict (흐리게), update (선명하게)
+@@ 206
+=
+@@ 207
+=
+@@ 208
+=
+@@ 209
+cell별 확률
+@@ 210
+predict: 옮기고 흐리게
+@@ 211
+=
+@@ 212
++ belief 모양 제한 없음
+@@ 213
+− cell 수가 nᵈ로 증가
+@@ 214
+적합: 작은 1-D, 2-D
+@@ 215
+=
+@@ 216
+평균 x̂, covariance P
+@@ 217
+=
+@@ 218
+=
+@@ 219
++ 선형 Gaussian이면 정확
+@@ 220
+− 봉우리 하나만
+@@ 221
+EKF, UKF: 휘어진 모델
+@@ 222
+=
+@@ 223
+weight 붙은 sample N개
+@@ 224
+predict: motion sampling
+@@ 225
+=
+@@ 226
+=
+@@ 227
++ 여러 봉우리, kidnap
+@@ 228
+− particle이 많이 필요
+@@ 229
+=
+@@ 230
+오늘의 숫자
+@@ 231
+IMU: drift ½·b·t², 60 s에 18 m
+@@ 232
+GPS: ±4.9 m (95%), drift 없음
+@@ 233
+융합: IMU predict, GPS update
+@@ 234
+=
+@@ 235
+prior 0.2, 75% 센서 → 0.4286
+@@ 236
+=
+@@ 237
+오늘 하루를 그림 하나로: loop 하나, belief를 저장하는 세 가지 방법, 그리고 기억해 둘 숫자들.
+@@ 238
+Q1. cell 20개 중 4개가 문입니다. 75% 맞는 센서가 "문"이라고 말합니다. 로봇이 문 앞에 있을 확률은 얼마입니까?
+@@ 239
+0.75, 센서의 정확도입니다
+@@ 240
+0.20, 측정값은 prior를 넘어설 수 없습니다
+@@ 241
+약 0.43
+@@ 242
+0.15, 문 앞이면서 "문" 측정값이 나올 확률입니다
+@@ 243
+P(문 | "문") = 0.75·0.2 / (0.75·0.2 + 0.25·0.8) = 0.15/0.35 = 0.4286. 솔깃한 0.75는 base rate를 무시한 값입니다. 벽이 네 배 흔하므로, 벽에서 나온 거짓 "문" 측정값(20)이 진짜 문에서 나온 참 측정값(15)보다 많습니다. 0.15는 P(문, "문")이고, 여기서 P("문") = 0.35로 더 나누어야 합니다.
+@@ 244
+Q2. Prior가 N(10 m, 4 m²)이고, 측정값은 분산 1 m²로 z = 12 m라고 말합니다. Posterior는 무엇입니까?
+@@ 245
+평균 11.6 m, 분산 0.8 m²
+@@ 246
+평균 11.0 m, 분산 2.5 m²
+@@ 247
+평균 12.0 m, 분산 1 m²
+@@ 248
+평균 10.4 m, 분산 0.8 m²
+@@ 249
+K = 4/(4 + 1) = 0.8이므로 μ = 10 + 0.8·2 = 11.6 m이고 σ² = 0.2·4 = 0.8 m²입니다. 11.0은 precision을 무시한 단순 평균이고, 10.4는 gain을 거꾸로 적용한 값입니다(더 정밀한 측정값 쪽으로 20%만 이동).
+@@ 250
+Q3. Kalman 위젯에서 filter에 σz = 10 m라고 알려 주고, 실제 센서 noise는 1 m로 둡니다. 어떻게 됩니까?
+@@ 251
+Gain이 커지고 추정값이 측정값마다 따라갑니다
+@@ 252
+아무것도 바뀌지 않습니다. R은 띠에만 영향을 줍니다
+@@ 253
+Gain이 1로 뜁니다
+@@ 254
+Gain이 작아지고, 추정값이 모델에 기대며 뒤처지고, RMSE가 오릅니다
+@@ 255
+K = P⁻/(P⁻ + R): R이 크면 K는 작아집니다. σz = 10에서 steady gain은 [0.0311, 0.0049]로 떨어지고, 위젯의 RMSE는 0.278 m에서 0.520 m로 오릅니다. 띠도 넓어져서 참값은 띠 안에 머뭅니다. Filter가 과신하는 것이 아니라 조심스러워지는 것입니다.
+@@ 256
+Q4. Particle 네 개의 weight가 0.7, 0.1, 0.1, 0.1입니다. Effective sample size는 얼마입니까?
+@@ 257
+4, particle이 네 개입니다
+@@ 258
+약 1.9
+@@ 259
+0.7, 가장 큰 weight입니다
+@@ 260
+약 2.5
+@@ 261
+ESS = 1/Σw² = 1/(0.49 + 0.01 + 0.01 + 0.01) = 1/0.52 = 1.92. Weight가 모두 같을 때만 ESS = 4이고, 지배적인 particle이 하나 있으면 1 쪽으로 끌려갑니다.
+@@ 262
+Q5. Plain MCL은 particle이 1000개나 있어도 왜 kidnapped robot 테스트에 실패합니까?
+@@ 263
+첫 step 뒤로는 odometry를 무시합니다
+@@ 264
+Belief가 Gaussian 하나라고 가정합니다
+@@ 265
+수렴한 뒤에는 새 pose 근처에 particle이 남아 있지 않고, resampling은 있는 particle만 복사할 수 있습니다
+@@ 266
+Particle이 너무 많아서 제때 update하지 못합니다
+@@ 267
+Resampling은 다양성을 없앱니다. 이것이 particle deprivation입니다. 위젯에서 plain MCL은 50회 중 0회, 2% 무작위 injection은 50회 중 42회 회복합니다. MCL은 Gaussian을 가정하지 않습니다. 오히려 Gaussian 가정을 피하려는 방법입니다.
+@@ 268
+Q6. Landmark가 range 1 m에 bearing noise 30°로 있습니다. 실제 평균은 0.872인데 EKF는 왜 평균을 x = 1.000에 둡니까?
+@@ 269
+EKF의 Jacobian에 버그가 있습니다
+@@ 270
+30°는 영향을 줄 만큼 크지 않습니다
+@@ 271
+EKF는 평균은 update하지 않고 covariance만 update합니다
+@@ 272
+평균에서 선형화하므로, 가능한 위치의 호가 안쪽으로 휜 것을 보지 못합니다
+@@ 273
+1차 선형화는 cos θ를 0에서의 값을 지나는 직선으로 취급합니다. 그래서 평균은 cos 0 = 1에, x 분산은 0에 머뭅니다. 실제 점들은 호 위에 있고, 그 평균은 호 안쪽(0.872)에 있습니다. UKF의 sigma point는 이 휨을 sampling해서 0.872를 얻습니다.
+@@ 274
+Filter는 belief를 유지하며 loop를 돕니다. motion model로 predict하고(흐리게), sensor model과 Bayes' rule로 update합니다(선명하게). Base rate가 중요합니다. prior 0.2와 75% 센서는 0.43을 줍니다.
+@@ 275
+Histogram filter는 이 loop를 grid 위에서 돌립니다. 어떤 모양의 belief든 다룰 수 있지만, cell 수가 차원에 따라 폭증합니다.
+@@ 276
+Gaussian 두 개를 곱하면 Gaussian이 됩니다: K = σ<sub>p</sub>²/(σ<sub>p</sub>² + σ<sub>z</sub>²), μ = μ<sub>p</sub> + K(z − μ<sub>p</sub>), σ² = (1 − K)σ<sub>p</sub>². 행렬 Kalman filter는 F, Q, H, R, P로 같은 일을 하며, 성능은 Q와 R이 맞는 만큼만 나옵니다.
+@@ 277
+EKF는 Jacobian으로 선형화하며, 곡률이 강하거나 첫 추측이 나쁘거나 belief가 multimodal이면 실패합니다. UKF는 대신 sigma point를 씁니다.
+@@ 278
+Particle filter는 likelihood로 sample에 weight를 주고 resampling합니다. systematic 방식이면 O(N)입니다. ESS를 지켜보고, deprivation과 kidnapping에 맞서 무작위 particle을 주입하세요.
+@@ 279
+IMU는 ½bt²로 drift하고(0.01 m/s²이면 60 s에 18 m), GPS는 미터 단위로 튀지만 drift하지 않습니다. Kalman filter로, tilt만이라면 complementary filter로 융합하세요.
+@@ 280
+<a href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Probabilistic Robotics: Mobile Robot Localization</a> (강의 슬라이드), W. Burgard, C. Stachniss, G. Grisetti, M. Bennewitz, C. Plagemann, University of Freiburg, 2009 (2026-10-26 접속).
+@@ 281
+<a href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">A New Approach to Linear Filtering and Prediction Problems</a>, R. E. Kalman, Journal of Basic Engineering 82(1):35–45, 1960; J. Lukesh 전사본; <a href="https://api.crossref.org/works/10.1115/1.3662552">Crossref 기록</a> (2026-10-26 접속).
+@@ 282
+<a href="https://ntrs.nasa.gov/citations/19860003843">Discovery of the Kalman Filter as a Practical Tool for Aerospace and Industry</a>, L. A. McGee, S. F. Schmidt, NASA TM-86847, Ames Research Center, 1985 (2026-10-26 접속).
+@@ 283
+<a href="https://groups.seas.harvard.edu/courses/cs281/papers/unscented.pdf">The Unscented Kalman Filter for Nonlinear Estimation</a>, E. A. Wan, R. van der Merwe, 2000 (2026-10-26 접속).
+@@ 284
+<a href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">A Tutorial on Particle Filtering and Smoothing: Fifteen years later</a>, A. Doucet, A. M. Johansen, v1.1, 2008, 2012 수정 (2026-10-26 접속).
+@@ 285
+<a href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Monte Carlo Localization for Mobile Robots</a>, F. Dellaert, D. Fox, W. Burgard, S. Thrun, ICRA 1999, vol. 2, pp. 1322–1328 (2026-10-26 접속).
+@@ 286
+<a href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Monte Carlo Localization: Efficient Position Estimation for Mobile Robots</a>, D. Fox, W. Burgard, F. Dellaert, S. Thrun, AAAI-99, pp. 343–349 (2026-10-26 접속).
+@@ 287
+<a href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Robust Monte Carlo Localization for Mobile Robots</a>, S. Thrun, D. Fox, W. Burgard, F. Dellaert, Artificial Intelligence 128(1):99–141, 2001 (2026-10-26 접속).
+@@ 288
+<a href="https://www.gps.gov/gps-accuracy">GPS Accuracy</a>, GPS.gov, U.S. government; <a href="https://archive.gps.gov/systems/gps/performance/accuracy/">보관본</a> (2026-10-26 접속).
+@@ 289
+<a href="https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-696.pdf">An introduction to inertial navigation</a>, O. J. Woodman, University of Cambridge Computer Laboratory, UCAM-CL-TR-696, 2007 (2026-10-26 접속).
+@@ 290
+<a href="https://skoge.folk.ntnu.no/prost/proceedings/cdc-ecc05/pdffiles/papers/1889.pdf">Complementary filter design on the special orthogonal group SO(3)</a>, R. Mahony, T. Hamel, J.-M. Pflimlin, IEEE CDC-ECC 2005 (2026-10-26 접속).

@@ -1,0 +1,476 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 4</span>
+@@ 2
+Inverse kinematics &amp; the Jacobian
+@@ 3
+After today you can turn "put the hand here" into joint angles, by geometry for a two-link arm and by Jacobian iteration for any arm, and read from the Jacobian where an arm is quick, slow, strong or stuck.
+@@ 4
+About 90 min · Needs Days 2 and 3
+@@ 5
+Inverse kinematics runs <a href="#d3">Day 3</a> backwards, from a hand pose to joint angles, and a pose can have no answer, one, several or infinitely many. Every arm's IK rests on the Jacobian, the matrix of derivatives of forward kinematics: stepping with its inverse solves IK, its singular values show where the arm is quick or stuck, and its transpose turns a hand force into joint torques.
+@@ 6
+1. One hand position, several arm poses
+@@ 7 attr
+Four small panels. A two-link arm cannot reach a target outside its green ring (0 solutions), reaches a target on the outer rim only with the arm straight (1 solution), and reaches a target inside the ring with the elbow up or down (2 solutions). A three-link arm reaching a point has a continuum of poses.
+@@ 8
+outside the ring
+@@ 9
+0 solutions
+@@ 10
+on the outer rim
+@@ 11
+1 solution
+@@ 12
+inside the ring
+@@ 13
+2 solutions
+@@ 14
+redundant arm
+@@ 15
+3 joints, 2 numbers
+@@ 16
+∞ solutions
+@@ 17
+The Day 3 arm (l₁ = 1.0 m, l₂ = 0.7 m) and its reachable ring, 0.3 m to 1.7 m from the base. The count depends only on the target's distance r: none outside the ring, one on a rim, two inside. Three links reaching a point have a whole family of poses. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 219–221</a>
+@@ 18
+On <a href="#d3">Day 3</a> you computed the hand position from the joint angles. A robot is usually told the opposite: put the gripper here. Finding joint angles that place the hand at a given pose is <strong>inverse kinematics (IK)</strong>. FK always has exactly one answer; IK can have none, one, two or infinitely many. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 19
+Touch your nose with your elbow down, then with it out to the side: same fingertip, different joint angles. Inside its ring the two-link arm has the same choice, two answers that are mirror images, called <strong>elbow-up and elbow-down</strong> (or lefty and righty). On a rim they merge into one; outside, there is none.
+@@ 20
+Add a third joint but still ask only for a point, two numbers, and the arm becomes <strong>redundant</strong>: it has more joints than the task has numbers, so a continuum of poses reaches the same point. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 221</a>
+@@ 21
+2. Two links: solve it with a triangle
+@@ 22
+Try it: step through the derivation. Each step lights up the part of the drawing it uses.
+@@ 23
+Notice: step 1 already decides how many answers exist (r = 1.342 m lies inside 0.30–1.70 m), and the two answers differ only in the sign of θ₂, with θ₁ = φ ∓ β.
+@@ 24
+The whole recipe, for any target (x, y):
+@@ 25
+cos θ₂ = (x² + y² − l₁² − l₂²) / (2l₁l₂)
+@@ 26
+θ₂ = ±arccos(cos θ₂)
+@@ 27
+θ₁ = atan2(y, x) − atan2(l₂ sin θ₂, l₁ + l₂ cos θ₂)
+@@ 28
+If |cos θ₂| &gt; 1 the target is out of reach, and that single test replaces the ring picture. Use atan2, not arctan(y/x): atan2 returns angles all the way round, while arctan cannot tell (x, y) from (−x, −y). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 219</a> Which sign counts as "elbow up" depends on where the target is. With the target to the right of the base, θ₂ &lt; 0 lifts the elbow above the base–target line. The code only needs the sign.
+@@ 29
+A formula like this, exact and instant, is a <strong>closed-form IK</strong> solution (also called analytic). It exists only for arms with special geometry. Section 6 builds a method that works for every arm.
+@@ 30
+Try it: drag the target around the ring and out of it. The sliders and buttons do the same from the keyboard.
+@@ 31
+Notice: at the default target (1.2, 0.6) m the widget prints r = 1.342 m, cos θ₂ = 0.2214, the solid elbow-up answer (57.15°, −77.21°), the faint elbow-down answer (−4.02°, 77.21°) and det J = ±0.683. Past the rim the arm can only stretch toward the target.
+@@ 32
+3. The Jacobian: how joint speeds become hand speed
+@@ 33 attr
+Left: a two-link arm at 0 and 90 degrees with its two Jacobian columns drawn as tip-velocity arrows, (−0.7, 1.0) for joint 1 and (−0.7, 0) for joint 2; they point in different directions. Right: the arm stretched straight at 25 degrees; both columns point the same way, perpendicular to the arm, and no joint speed moves the tip along the arm.
+@@ 34
+θ = (0°, 90°): columns independent
+@@ 35
+only θ₁ turns
+@@ 36
+only θ₂ turns
+@@ 37
+det J = 1.0 × 0.7 × sin 90° = 0.70
+@@ 38
+θ = (25°, 0°): columns parallel
+@@ 39
+no joint speed
+@@ 40
+moves the tip
+@@ 41
+along the arm
+@@ 42
+det J = 1.0 × 0.7 × sin 0° = 0
+@@ 43
+Each column of J is the tip velocity when one joint turns at 1 rad/s and the other stays still. Left: the columns point different ways, so the tip can move in any direction. Right: with the arm straight they are parallel and det J = 0. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 172</a>
+@@ 44
+Most arms have no triangle to draw. What every arm does have is a local rule: a small joint motion makes a small hand motion. Write the Day 3 forward kinematics of the two-link arm, with c₁ = cos θ₁, s₁₂ = sin(θ₁ + θ₂) and so on:
+@@ 45
+Differentiate in time with the chain rule; every angle contributes in proportion to its speed:
+@@ 46
+Collect the θ̇₁ and θ̇₂ terms into a matrix:
+@@ 47
+That matrix of partial derivatives ∂xᵢ/∂θⱼ is the <strong>Jacobian</strong>. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 5.1</a> Column j is the hand velocity when only joint j turns, at 1 rad/s. At θ = (0°, 90°), J = <span class="mx" style="--n:2"><span>−0.7</span><span>−0.7</span><span>1.0</span><span>0</span></span>. Column 1, (−0.7, 1.0) m/s, swings the whole arm about the base. Column 2, (−0.7, 0) m/s, swings only the forearm about the elbow. Each is perpendicular to the line from its joint to the tip.
+@@ 48 attr
+A revolute joint's axis z drawn as a dashed line through the point o. The tool point p sits away from the axis; the lever p minus o is an amber arrow and the velocity v, perpendicular to both the axis and the lever, is a red arrow tangent to the dashed circle that p traces when only this joint turns. A box states the rule: linear part z cross (p minus o), angular part z.
+@@ 49
+joint i's axis
+@@ 50
+dashed circle: the path of p
+@@ 51
+when only joint i turns
+@@ 52
+Column i of J, revolute joint
+@@ 53
+linear part (tip velocity):
+@@ 54
+angular part:
+@@ 55
+prismatic joint: v = z<tspan font-size="11" dy="3">i−1</tspan><tspan dy="-3"> </tspan>, ω = 0
+@@ 56
+z<tspan font-size="11" dy="3">i−1</tspan><tspan dy="-3"> </tspan>and o<tspan font-size="11" dy="3">i−1</tspan><tspan dy="-3"> </tspan>come from FK (Day 3)
+@@ 57
+One column of the geometric Jacobian. When only joint i turns at 1 rad/s, the tool point p circles its axis with velocity z × (p − o), perpendicular to both the axis and the lever, and the tool spins with angular velocity z. <a class="src" href="https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf">Buss 2004, p. 5</a>
+@@ 58
+The same picture works in 3-D and needs no calculus. For joint i, take its axis z<sub>i−1</sub> and a point o<sub>i−1</sub> on it, both straight from the Day 3 frames. If only that joint turns at 1 rad/s, the tool point p moves with velocity z<sub>i−1</sub> × (p − o<sub>i−1</sub>) and the tool spins about z<sub>i−1</sub>. Stand these six-number columns side by side and you have the <strong>geometric Jacobian</strong>: 6 × n, three rows of linear velocity over three of angular velocity. A sliding (prismatic) joint contributes (z<sub>i−1</sub>, 0). One forward-kinematics pass gives every column, and for the planar arm the linear rows reproduce the derivative above exactly.
+@@ 59
+Going deeper (optional): space and body Jacobians
+@@ 60
+Modern Robotics builds the Jacobian from the product-of-exponentials form of Day 3. Its space Jacobian has column i equal to joint i's screw axis S<sub>i</sub>, carried to the current configuration by the joints before it: J<sub>s1</sub> = S<sub>1</sub>, and J<sub>si</sub> = Ad<sub>e<sup>[S₁]θ₁</sup>⋯e<sup>[S<sub>i−1</sub>]θ<sub>i−1</sub></sup></sub>(S<sub>i</sub>). It reports a twist, the motion of the body point that sits at the base origin, rather than the tool point's velocity. The body Jacobian expresses the same twist in the tool frame. All three versions differ only by a change of reference point or frame, so they have the same rank, and an arm's singularities do not depend on which one you use or where you put the base and tool frames. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §5.1 and pp. 192–193</a>
+@@ 61
+4. Singularities: where the arm loses a direction
+@@ 62 attr
+Top row, a two-link arm: in a regular pose its two Jacobian columns point in different directions; stretched straight or folded back, they become parallel and the tip cannot move along the line to the base. Bottom row, a UR5e drawn as a stick figure in three singular poses named as in the Universal Robots manual: wrist alignment (joint 5 at zero, so axes 4 and 6 are parallel), outer workspace limit (elbow straight) and inner workspace limit (wrist point over the base).
+@@ 63
+regular: θ₂ = −77°
+@@ 64
+det J = −0.68
+@@ 65
+stretched: θ₂ = 0°
+@@ 66
+det J = 0 · outer rim
+@@ 67
+folded: θ₂ = 180°
+@@ 68
+det J = 0 · inner rim
+@@ 69
+Wrist alignment
+@@ 70
+θ₅ = 0: axes 4 and 6 parallel
+@@ 71
+σmin = 0 (0.061 at θ₅ = 10°)
+@@ 72
+Outer workspace limit
+@@ 73
+θ₃ = 0: elbow straight
+@@ 74
+σmin = 0 (0.029 at θ₃ = 10°)
+@@ 75
+Inner workspace limit
+@@ 76
+wrist point over the base
+@@ 77
+σmin = 0 (θ₃ = -82.8°)
+@@ 78
+Top: the two-link arm is singular when stretched or folded; its Jacobian columns line up and the tip cannot move along the line to the base (red ✕). Bottom: three singular UR5e poses, named as in Universal Robots' manual. σmin, the smallest singular value of the 6 × 6 Jacobian, was computed here with UR's DH table. <a class="src" href="https://www.universal-robots.com/manuals/EN/HTML/SW10_7/Content/prod-usr-man/complianceUR5e/singularity_prevention.htm">UR5e manual, SW 10.7</a>
+@@ 79
+For the two-link arm the determinant is
+@@ 80
+det J = (−l₁s₁ − l₂s₁₂)·l₂c₁₂ + l₂s₁₂·(l₁c₁ + l₂c₁₂) = l₁l₂ sin θ₂
+@@ 81
+It vanishes at θ₂ = 0° and 180°, stretched and folded, whatever θ₁ is. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 172</a> A pose where J loses rank is a <strong>singularity</strong>: the hand has lost at least one direction of instantaneous motion. Both of the two-link arm's singular poses sit on the edge of its ring, so they are <strong>boundary singularities</strong>.
+@@ 82
+Six-joint arms also have <strong>interior singularities</strong>, deep inside their reach, for example when two revolute axes line up or four axes pass through one point. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §5.3</a> UR's manual names three for its arms: the outer workspace limit, the inner limit, where "movements are directly above or directly below the robot base", and wrist alignment (θ₅ = 0). For a UR5e at θ = (45°, −60°, 80°, −110°, θ₅, 30°) we computed σmin = 0.209 at θ₅ = 90°, 0.061 at 10°, 0.0062 at 1° and 0 at 0°. Joint speeds grow like 1/σmin, which is why UR warns that near these poses the arm "can stop moving or have very sudden and fast movements". <a class="src" href="https://www.universal-robots.com/manuals/EN/HTML/SW10_7/Content/prod-usr-man/complianceUR5e/singularity_prevention.htm">UR5e manual</a>
+@@ 83
+Stretch your arm straight out in front of you. Now try to push your hand farther forward without leaning. You can't: in that direction your arm is stuck, however hard you try. Bend your elbow a little and the hand can move forward again. Robot arms have stuck directions too. Engineers call them singularities and plan motions that stay away from them.
+@@ 84
+5. Manipulability: the shape of what the hand can do
+@@ 85 attr
+Three copies of the two-link arm with the elbow at 90, 30 and 10 degrees. At the tip of each, a blue velocity ellipse and a dashed violet force ellipse. As the elbow straightens the velocity ellipse thins to a sliver (manipulability w = 0.70, 0.35, 0.12) while the force ellipse stretches along the arm and runs off the panel.
+@@ 86
+velocity ellipse, semi-axes σ₁, σ₂
+@@ 87
+force ellipse, 1/σ₁, 1/σ₂
+@@ 88
+The velocity ellipse (blue) holds every tip velocity the joints can make with speeds of total size 1 rad/s. As the elbow straightens it thins to a sliver and its area w drops from 0.70 to 0.12. The dashed force ellipse does the opposite and runs off the panel. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 197–199</a>
+@@ 89
+Take every joint-speed vector of length 1 rad/s, the circle θ̇ᵀθ̇ = 1, and push each through J. Away from a singularity θ̇ = J⁻¹ẋ, so the hand velocities obey
+@@ 90
+θ̇ᵀθ̇ = ẋᵀ(J⁻¹)ᵀJ⁻¹ẋ = ẋᵀ(JJᵀ)⁻¹ẋ = 1
+@@ 91
+That is an ellipse, the <strong>manipulability ellipse</strong>. Its semi-axes point along the eigenvectors of JJᵀ and have lengths σᵢ = √λᵢ(JJᵀ), the <strong>singular values</strong> of J. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 5.27</a> Yoshikawa folded it into one number, the <strong>manipulability</strong> w = √det(JJᵀ) = σ₁σ₂, proportional to the ellipse's area. <a class="src" href="https://api.crossref.org/works/10.1177/027836498500400201">Yoshikawa 1985</a> For the two-link arm w = |det J| = l₁l₂|sin θ₂|, largest at θ₂ = ±90°. There σ = (1.300, 0.538); at θ₂ = 10°, σ = (1.832, 0.066). Moving the tip at 0.1 m/s along the short axis takes 0.1/0.538 = 0.186 rad/s of joint speed at 90°, but 0.1/0.0664 = 1.51 rad/s at 10°: eight times more for the same hand speed.
+@@ 92
+Try it: slide θ₂ from 90° toward 0° and watch the ellipse flatten; then switch on the force ellipse.
+@@ 93
+Notice: at the default θ₂ = 90° the widget prints w = 0.700, σ₁ = 1.300 along 134.6°, σ₂ = 0.538, μ = 2.41, and 0.186 rad/s for 0.1 m/s along the short axis. At θ₂ = 0° the short axis vanishes and that price becomes infinite.
+@@ 94
+The ratio μ = σ₁/σ₂ is 1 for a round ellipse and grows without bound near a singularity, which makes it a handy warning signal. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 198–199</a> Be careful with w across arms: it depends on units and on which hand directions matter for the task.
+@@ 95
+6. Numerical IK: step toward the target
+@@ 96 attr
+The reach r of the two-link arm plotted against the elbow angle, falling from 1.7 m at 0 degrees to 0.3 m at 180 degrees, with a dashed target line at 1.342 m. Newton's method starts at 40 degrees, follows the tangent to the target line (92.8 degrees), then again (78.2 degrees), and lands on 77.21 degrees, the law-of-cosines answer, in three steps.
+@@ 97
+elbow angle θ₂
+@@ 98
+reach r (m)
+@@ 99
+target r* = 1.342 m
+@@ 100
+k = 0: start at 40°
+@@ 101
+law of cosines: 77.207°
+@@ 102
+Newton step: θ ← θ + (r* − r(θ)) / r′(θ)
+@@ 103
+each step follows the tangent down to the target line
+@@ 104
+Newton–Raphson on one equation: find the elbow angle that gives the reach r* = 1.342 m. Each step replaces the curve by its tangent and jumps to where the tangent meets the target line. From 40° it reaches the law-of-cosines answer, 77.21°, in three steps.
+@@ 105
+Without a closed form, IK becomes root finding: solve f(θ) = x<sub>d</sub>, where f is forward kinematics and x<sub>d</sub> the desired hand position. Near the current guess θ<sub>k</sub>, f is almost linear, f(θ<sub>k</sub> + Δθ) ≈ f(θ<sub>k</sub>) + J(θ<sub>k</sub>)Δθ, so the step solves
+@@ 106
+Update θ<sub>k+1</sub> = θ<sub>k</sub> + Δθ and repeat until ‖e‖ is tiny: this is <strong>Newton–Raphson</strong> IK. It ends at the solution whose basin of attraction holds the start, and near it the error roughly squares each step (0.262 → 0.0145 → 0.0001 m in the widget below). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §6.2</a> For a wide J the <strong>pseudoinverse</strong> J<sup>†</sup> = Jᵀ(JJᵀ)<sup>−1</sup> picks the shortest step that cancels the error, and if none can, it minimises ‖JΔθ − e‖. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 229–230</a>
+@@ 107
+The <strong>Jacobian transpose method</strong> steps Δθ = αJᵀe with α = ⟨e, JJᵀe⟩ / ‖JJᵀe‖²; since ⟨JJᵀe, e⟩ = ‖Jᵀe‖² ≥ 0, a short enough step never makes the error worse. <a class="src" href="https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf">Buss 2004, §3</a> <strong>Damped least squares (DLS)</strong> minimises ‖JΔθ − e‖² + λ²‖Δθ‖², which also charges for long steps:
+@@ 108
+Δθ = Jᵀ(JJᵀ + λ²I)<sup>−1</sup> e
+@@ 109 attr
+Gain that each method applies to an error component along a direction with singular value sigma. The pseudoinverse gain 1 over sigma (red) shoots to infinity as sigma goes to zero; damped least squares (green) rises, peaks at 1 over 2 lambda (5 for lambda 0.1, 10 for lambda 0.05) at sigma equal to lambda, and falls back to zero. At sigma 0.066 the gains are 15.1 and 4.6.
+@@ 110
+singular value σ of J (m per rad)
+@@ 111
+gain applied along that direction (rad per m of error)
+@@ 112
+σ₂ at θ₂ = 10°
+@@ 113
+pseudoinverse: gain 1/σ, no limit
+@@ 114
+DLS λ = 0.1: σ/(σ² + λ²), peak 5
+@@ 115
+DLS λ = 0.05: peak 1/(2λ) = 10
+@@ 116
+Why damping matters. Along a direction with singular value σ, the pseudoinverse multiplies the error by 1/σ, which explodes as σ → 0. DLS multiplies it by σ/(σ² + λ²), which can never exceed 1/(2λ). At θ₂ = 10° (σ₂ = 0.066) the two gains are 15.1 and 4.6 rad per metre. <a class="src" href="https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf">Buss 2004, §6</a>
+@@ 117
+Split J into its singular directions and each rule acts on them one at a time. The pseudoinverse divides each error component by σ, so a nearly lost direction gets a huge step. DLS divides by σ + λ²/σ instead: for a large σ that changes little, for a tiny σ it shrinks the step toward zero. The price is speed near singularities, and DLS still cannot move along a direction that is truly lost. Wampler and Nakamura &amp; Hanafusa brought DLS to IK in 1986; <a class="src" href="https://api.crossref.org/works/10.1109/TSMC.1986.289285">Wampler 1986</a> <a class="src" href="https://api.crossref.org/works/10.1115/1.3143764">Nakamura &amp; Hanafusa 1986</a> optimisers call it Levenberg–Marquardt (<a href="https://benmsk.github.io/convexopt-school/#d16">ConvexOpt School, Day 16</a>). <a class="src" href="https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf">Buss 2004, §5</a>
+@@ 118
+Try it: press Step a few times, then try each preset. On "out of reach", raise λ until DLS settles. On "almost straight", read the pseudoinverse's largest step.
+@@ 119
+Notice: from (20°, 30°, 30°) to the target (1.0, 1.2) m the transpose rule needs 26 iterations, the pseudoinverse 4 and DLS (λ = 0.1) 4. The pseudoinverse ends 4.0×10⁻⁹ m from the target, DLS 5.1×10⁻⁶ m, and the transpose rule's largest step is only 0.19 rad.
+@@ 120
+The presets tell the rest. Near the edge, at (2.15, 0.3), the transpose rule crawls for 543 iterations while the pseudoinverse needs 5 and DLS 7 (22 with λ = 0.3). Out of reach, at (2.4, 0.5), the transpose rule settles with the arm straight, 0.252 m short; the pseudoinverse jumps about for all 1,000 iterations; DLS with λ = 0.1 keeps oscillating, but λ = 0.3 settles at the same 0.252 m. Almost straight, the pseudoinverse converges in 6 iterations, but one step turns the joints by 393 rad, more than 60 turns, while DLS also takes 6 with no step above 0.89 rad. Exactly straight, all three freeze 0.200 m short: the error points along the lost direction, so every rule returns Δθ = 0. Buss also suggests clamping each error step to about half a link length. <a class="src" href="https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf">Buss 2004, pp. 6–9</a>
+@@ 121
+The three rules on the same 3-link arm, with the transpose rule's step size α from Buss. The last two rows (pseudoinverse and DLS, out of reach) never settle, so their digits depend on rounding; the widget prints different ones.
+@@ 122
+7. Statics: the same matrix maps forces to torques
+@@ 123 attr
+Left: the arm at 0 and 90 degrees pushes with 10 newtons to the right. The force's line of action passes 0.7 metres above both joints, so each joint needs 7 newton-metres, clockwise. Right: at the same pose the velocity ellipse (blue) and the force ellipse (dashed violet) share their axes, and each axis length of one is the reciprocal of the other's.
+@@ 124
+line of action
+@@ 125
+τ = JᵀF at θ = (0°, 90°)
+@@ 126
+each joint: lever 0.7 m × 10 N, clockwise
+@@ 127
+same axes, reciprocal lengths
+@@ 128
+velocity (σᵢ)
+@@ 129
+force (1/σᵢ)
+@@ 130
+Left: a 10 N push in +x at θ = (0°, 90°) costs 7 N·m at each joint, because the force's line of action passes 0.7 m above both. Right: the velocity and force ellipses share their axes, with reciprocal lengths. The arm pushes hardest in the direction it moves slowest. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 176–177</a>
+@@ 131
+Now let the still arm push with a force F at the tip. Which joint torques τ does that take? Use power: if the joints moved slightly at speeds θ̇, the motors would put in τᵀθ̇ and the tip would deliver Fᵀẋ. With no energy stored in between, the two match for every θ̇:
+@@ 132
+τᵀθ̇ = Fᵀẋ = FᵀJθ̇  for every θ̇,  so  τ = JᵀF
+@@ 133
+The same Jacobian, transposed. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 5.3</a> At θ = (0°, 90°) a 10 N push in +x needs τ = Jᵀ(10, 0) = (−7.0, −7.0) N·m; check with moments, since the force's line runs 0.7 m above both joints. A 10 N push straight down needs (−10.0, 0) N·m, because that force passes through the elbow.
+@@ 134
+A bicycle's gears trade speed for force. In a low gear your legs spin fast and the wheel turns slowly but strongly; in a high gear it is the reverse. An arm is a gearbox whose ratio changes with its pose and with the direction you ask for. J tells you how much hand speed you get per unit of joint speed; Jᵀ tells you how much joint torque each unit of hand force costs. Whatever a direction gains in speed, it loses in strength.
+@@ 135
+No inverse appears, so τ = JᵀF holds even at a singularity. There a force along a straight arm costs no torque at all, which is why you carry a heavy suitcase with your arm hanging straight. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 177</a> Joint torques of size 1 map to the <strong>force ellipse</strong>: the velocity ellipse's axes, with lengths 1/σᵢ. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 199</a> <a href="#d5">Day 5</a> uses τ = JᵀF for the torques that hold a payload, and <a href="#d6">Day 6</a> builds impedance control on it.
+@@ 136
+Both law-of-cosines answers, the out-of-reach test, the manipulability numbers and τ = JᵀF for the two-link arm.
+@@ 137
+8. A real arm: damped least squares on a UR5e
+@@ 138 attr
+A loop of six boxes: joint angles, forward kinematics, the six-number error, the 6 by 6 Jacobian, the damped-least-squares step, and the update, repeated until the position error is below 0.1 mm and the orientation error below 0.1 degree. Bars below show the UR5e's position error falling from 376 mm to 152, 23.5, 1.45 and 0.079 mm over four iterations.
+@@ 139
+q<tspan font-size="11" dy="3">k</tspan><tspan dy="-3"> </tspan>: 6 joint angles
+@@ 140
+start: home pose
+@@ 141
+FK: pose T(q<tspan font-size="11" dy="3">k</tspan><tspan dy="-3"> </tspan>)
+@@ 142
+Day 3
+@@ 143
+error e = (Δp, Δφ)
+@@ 144
+6 numbers
+@@ 145
+columns [z × (p − o); z]
+@@ 146
+Δq = Jᵀ(JJᵀ + λ²I)⁻¹e
+@@ 147
+damped least squares
+@@ 148
+full step
+@@ 149
+Δφ = axis·angle of R<tspan font-size="11" dy="3">d</tspan><tspan dy="-3"> </tspan>Rᵀ (Day 2)
+@@ 150
+repeat until ‖Δp‖ < 0.1 mm and ‖Δφ‖ < 0.1°
+@@ 151
+UR5e to the Day 3
+@@ 152
+pose, λ = 0.05:
+@@ 153
+position error
+@@ 154
+376 mm
+@@ 155
+152 mm
+@@ 156
+23.5 mm
+@@ 157
+1.45 mm
+@@ 158
+0.079 mm
+@@ 159
+The numerical IK loop for a six-joint arm. Bars: the UR5e's position error after each iteration, from the home pose to Day 3's example pose with λ = 0.05, as computed by the widget below.
+@@ 160
+For a six-joint arm the error has six numbers: Δp = p<sub>d</sub> − p for position and, for orientation, the rotation still to go, R<sub>d</sub>Rᵀ, written as an axis–angle vector Δφ (<a href="#d2">Day 2</a>). J is the 6 × 6 geometric Jacobian from the frames of the UR5e's DH table (<a href="#d3">Day 3</a>, <a href="#p-dh">Denavit &amp; Hartenberg 1955</a>), <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots 2018</a> and each iteration solves one 6 × 6 linear system for the DLS step.
+@@ 161
+From the home pose (0°, −90°, 90°, −90°, −90°, 0°) to Day 3's pose with λ = 0.05, the position error falls 376 → 152 → 23.5 → 1.45 → 0.079 mm and the orientation error 15.0° → 0.16° → 0.040° → 0.013° → 0.00097°. After 4 iterations the arm is at (30.00°, −60.01°, 80.02°, −110.01°, −90.00°, 45.00°), within tolerance of Day 3's (30°, −60°, 80°, −110°, −90°, 45°). With λ = 0, 0.01, 0.1 and 0.2 it takes 4, 4, 6 and 11 iterations.
+@@ 162
+Try it: press Reset, then Step through the iterations. Move the target with the sliders. Try the wrist-aligned preset with λ = 0 and with λ = 0.05.
+@@ 163
+Notice: at the defaults (Day 3 pose, λ = 0.05) the widget prints "converged in 4 iterations", θ = (30.00°, −60.01°, 80.02°, −110.01°, −90.00°, 45.00°), a residual of 0.079 mm and 0.00097°, σmin = 0.205 and a largest single-joint step of 0.90 rad.
+@@ 164
+The singular presets show what λ trades. With the wrist almost aligned (θ₅ = 1°, σmin = 0.0062), plain Newton (λ = 0) converges in 6 iterations while λ = 0.05 crawls for 246: the damping throttles exactly the weak direction the arm must move along. With the elbow almost straight (θ₃ = 2°) it is 11 against 66. Out of reach, λ = 0 flails through joint steps of thousands of radians, while λ = 0.2 settles 0.436 m away with no joint moving more than 1.30 rad per step. Damping buys robustness and pays with speed and accuracy near singularities.
+@@ 165 attr
+Iterations to converge against the damping lambda for three UR5e targets, on a log scale. The Day 3 pose needs 4 iterations up to lambda 0.05 and 19 at 0.3. The elbow-almost-straight target needs 11 at small lambda, 66 at 0.05 and over 500 beyond 0.1. The wrist-almost-aligned target needs 6 without damping, 246 at 0.05 and over 500 from 0.1.
+@@ 166
+solver stops at 500
+@@ 167
+widget default λ = 0.05
+@@ 168
+damping λ
+@@ 169
+iterations to converge (log scale)
+@@ 170
+Day 3 pose
+@@ 171
+How many iterations the widget's solver needs as λ grows, for three UR5e targets. The well-conditioned Day 3 pose barely notices (4 iterations up to λ = 0.05, 19 at 0.3); targets next to a singularity slow down by orders of magnitude and soon hit the 500-iteration limit. Computed with the widget's own code.
+@@ 172
+The solver found one answer, the one whose basin holds the home pose. A general six-joint arm has up to 16, proved by Lee and Liang (1988) and by Raghavan and Roth (1990). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 236</a> <a class="src" href="https://api.crossref.org/works/10.1115/1.2919218">Raghavan &amp; Roth 1993</a> A PUMA-type arm has 4 wrist placements, each with 2 wrist flips, <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 224</a> and the ROS-Industrial analytic solver for UR arms returns up to 8, asking you to choose θ₆ when the wrist is singular. <a class="src" href="https://raw.githubusercontent.com/ros-industrial/universal_robot/melodic-devel/ur_kinematics/include/ur_kinematics/ur_kin.h">Hawkins, ur_kinematics</a> All of today's UR numbers come from the nominal DH table, so read sub-millimetre agreement as a property of the model, not of a real arm.
+@@ 173
+<em>"IK has one answer, like FK."</em> It has 0, 1, 2, … answers: up to 16 for a general six-joint arm, 8 for UR-type arms, infinitely many for a redundant one. A numerical solver returns the one its starting guess leads to.
+@@ 174
+<em>"A singularity is a place the arm cannot reach."</em> The pose is reachable; what is lost is a direction of motion there. UR's wrist alignment lies deep inside the workspace. Moving through it is the problem.
+@@ 175
+<em>"The pseudoinverse is always the best step."</em> It is the fastest when J is well conditioned (4 iterations here), but its 1/σ gain explodes near singular and unreachable targets: one step of 393 rad in the "almost straight" preset.
+@@ 176
+<em>"Damped least squares removes singularities."</em> It caps the gain at 1/(2λ) but cannot create motion in a lost direction (the exactly straight arm stays stuck), and it slows down near singularities: 246 iterations instead of 6 at θ₅ = 1°.
+@@ 177
+<em>"τ = JᵀF needs J⁻¹."</em> No inverse is involved, and it holds at singularities too, where some forces cost no torque at all.
+@@ 178 attr
+Day 4 on one page: how many IK answers exist, the two-link law-of-cosines formulas, the Jacobian and its columns, singularities, the velocity and force ellipses with tau = J transpose F, and the three numerical update rules with their iteration counts.
+@@ 179
+How many answers?
+@@ 180
+2 links: 0 outside the ring, 1 on the rim, 2 inside (two elbows)
+@@ 181
+redundant arm: infinitely many · 6R: up to 16 · UR-type: up to 8
+@@ 182
+Two-link IK, law of cosines
+@@ 183
+cos θ₂ = (x² + y² − l₁² − l₂²)/(2l₁l₂),  θ₂ = ±arccos(…)
+@@ 184
+Jacobian: ẋ = J(q) q̇
+@@ 185
+column i = hand velocity when only joint i turns at 1 rad/s
+@@ 186
+revolute: [z × (p − o); z] · two links: det J = l₁l₂ sin θ₂
+@@ 187
+Singularities: J loses rank
+@@ 188
+hand speed v along the weak direction needs ≈ v/σmin of joint speed
+@@ 189
+2 links: θ₂ = 0°, 180° · UR: elbow straight, θ₅ = 0, wrist over base
+@@ 190
+Ellipses and statics: τ = JᵀF
+@@ 191
+velocity axes σᵢ, force axes 1/σᵢ, w = √det(JJᵀ) = 0.70 at (0°, 90°)
+@@ 192
+no inverse needed: 10 N in +x at (0°, 90°) costs τ = (−7, −7) N·m
+@@ 193
+Numerical IK: e = x_d − f(q)
+@@ 194
+Jᵀ: Δq = αJᵀe (safe, slow) · Newton: Δq = J†e (fast, 1/σ explodes)
+@@ 195
+DLS: Δq = Jᵀ(JJᵀ + λ²I)⁻¹e, gain ≤ 1/(2λ) · default 26 / 4 / 4 iter.
+@@ 196
+Day 4 on one page. The numbers are the course arm's (l₁ = 1.0 m, l₂ = 0.7 m) and the defaults of today's widgets.
+@@ 197
+Q1. The Day 3 arm (l₁ = 1.0 m, l₂ = 0.7 m) must reach a point 2.0 m from its base. How many IK solutions are there?
+@@ 198
+Two: elbow up and elbow down
+@@ 199
+One, with the arm straight
+@@ 200
+None
+@@ 201
+Infinitely many
+@@ 202
+The reach is l₁ + l₂ = 1.7 m, and cos θ₂ = (4.00 − 1.49)/1.40 = 1.79 &gt; 1, so no angle exists. One solution, with the arm straight, happens only at exactly 1.7 m, on the rim.
+@@ 203
+Q2. For the two-link arm, det J = l₁l₂ sin θ₂. In which poses is it singular?
+@@ 204
+θ₂ = 0° or 180°: arm straight or folded back
+@@ 205
+θ₁ = 0° or 90°
+@@ 206
+θ₂ = 90°, where w is largest
+@@ 207
+Never: a two-link arm has no singularities
+@@ 208
+sin θ₂ = 0 makes the two columns of J parallel, so the tip cannot move along the line to the base. θ₁ does not appear in det J at all, and θ₂ = 90° is the best-conditioned pose (w = 0.70).
+@@ 209
+Q3. At θ₂ = 10° the arm's singular values are σ₁ = 1.83 and σ₂ = 0.066. Roughly what joint speed moves the tip at 0.1 m/s along the short axis of the ellipse?
+@@ 210
+0.055 rad/s
+@@ 211
+0.15 rad/s
+@@ 212
+15 rad/s
+@@ 213
+1.5 rad/s
+@@ 214
+Joint speed ≈ v/σ₂ = 0.1/0.066 ≈ 1.5 rad/s, eight times the 0.186 rad/s needed at θ₂ = 90°. 0.055 rad/s divides by σ₁ instead, which belongs to the long axis.
+@@ 215
+Q4. In the UR5e widget you raise λ from 0.05 to 0.2 for the Day 3 target. What happens?
+@@ 216
+It converges faster, because damping removes the singularity
+@@ 217
+It still converges, but in 11 iterations instead of 4, with shorter steps
+@@ 218
+It stops converging
+@@ 219
+It jumps to a different one of the arm's 8 solutions
+@@ 220
+Damping shortens every step, since each gain becomes σ/(σ² + λ²) instead of 1/σ. A well-conditioned target therefore just takes longer, 4 → 11 iterations, and it ends at the same pose because it starts from the same home configuration.
+@@ 221
+Q5. The arm at θ = (0°, 90°) pushes in +x with 10 N. Which joint torques hold it?
+@@ 222
+τ = JᵀF: the force's line of action runs 0.7 m above both joints and turns them clockwise, which is negative. (−10, 0) N·m answers a 10 N push straight down, whose line passes through the elbow.
+@@ 223
+Q6. What is the largest number of IK solutions a general six-joint revolute arm can have?
+@@ 224
+Lee and Liang (1988) and Raghavan and Roth (1990) proved at most 16. Eight is the most for PUMA- and UR-type arms with their special geometry; infinitely many needs a redundant arm, with more joints than task numbers.
+@@ 225
+IK can have 0, 1, 2, … or infinitely many answers. Inside its ring the two-link arm has two, θ₂ = ±arccos((x² + y² − l₁² − l₂²)/(2l₁l₂)); a general six-joint arm has up to 16 and UR-type arms up to 8.
+@@ 226
+The Jacobian is the matrix of derivatives of forward kinematics, ẋ = J(q)q̇. Column i is the hand velocity when only joint i moves; for a revolute joint it is [z × (p − o); z].
+@@ 227
+Where J loses rank the arm is singular: det J = l₁l₂ sin θ₂ for two links. A UR arm is singular with the elbow straight (θ₃ = 0), with the wrist over the base, and with the wrist aligned (θ₅ = 0), deep inside its workspace. Near a singularity, joint speeds grow like 1/σmin.
+@@ 228
+The singular values of J are the semi-axes of the velocity ellipse, and w = √det(JJᵀ) measures its area. Forces run the other way: τ = JᵀF, with force-ellipse axes 1/σᵢ.
+@@ 229
+Numerical IK repeats q ← q + Δq. The transpose rule is safe but slow (26 iterations), the pseudoinverse fast but explosive near singularities (4 iterations, or a 393 rad step), and DLS, Δq = Jᵀ(JJᵀ + λ²I)⁻¹e, keeps every step bounded at some cost in speed.
+@@ 230
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch and F. C. Park, Cambridge University Press, 2017; May 2017 preprint, Chapters 5–6 (accessed 2026-10-26).
+@@ 231
+<a href="https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf">Introduction to Inverse Kinematics with Jacobian Transpose, Pseudoinverse and Damped Least Squares methods</a>, S. R. Buss, University of California, San Diego, 2004, revised 2009 (accessed 2026-10-26).
+@@ 232
+<a href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">DH parameters for calculations of kinematics and dynamics</a>, Universal Robots, last updated 2018 (accessed 2026-10-26).
+@@ 233
+<a href="https://www.universal-robots.com/manuals/EN/HTML/SW10_7/Content/prod-usr-man/complianceUR5e/singularity_prevention.htm">UR5e User Manual, software 10.7: Singularity prevention</a>, Universal Robots (accessed 2026-10-26).
+@@ 234
+<a href="https://raw.githubusercontent.com/ros-industrial/universal_robot/melodic-devel/ur_kinematics/include/ur_kinematics/ur_kin.h">ur_kin.h, ur_kinematics package</a>, K. Hawkins, ROS-Industrial universal_robot repository (accessed 2026-10-26).
+@@ 235
+<a href="https://api.crossref.org/works/10.1115/1.2919218">Inverse Kinematics of the General 6R Manipulator and Related Linkages</a>, M. Raghavan and B. Roth, Journal of Mechanical Design 115(3):502–508, 1993; Crossref record (accessed 2026-10-26).
+@@ 236
+<a href="https://api.crossref.org/works/10.1177/027836498500400201">Manipulability of Robotic Mechanisms</a>, T. Yoshikawa, International Journal of Robotics Research 4(2):3–9, 1985; Crossref record (accessed 2026-10-26).
+@@ 237
+<a href="https://api.crossref.org/works/10.1109/TSMC.1986.289285">Manipulator Inverse Kinematic Solutions Based on Vector Formulations and Damped Least-Squares Methods</a>, C. Wampler, IEEE Transactions on Systems, Man, and Cybernetics 16(1):93–101, 1986; Crossref record (accessed 2026-10-26).
+@@ 238
+<a href="https://api.crossref.org/works/10.1115/1.3143764">Inverse Kinematic Solutions With Singularity Robustness for Robot Manipulator Control</a>, Y. Nakamura and H. Hanafusa, Journal of Dynamic Systems, Measurement, and Control 108(3):163–171, 1986; Crossref record (accessed 2026-10-26).

@@ -1,0 +1,164 @@
+@@ 1
+<span class="eyebrow">2023 · Brohan et al. (Google DeepMind) · arXiv</span>
+@@ 2
+RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control
+@@ 3
+Write robot actions as text tokens and fine-tune a web-trained vision-language model to "say" them, so the robot inherits what the model knows about the world.
+@@ 4
+If each robot action is written as a short string of integers, a large vision-language model can be fine-tuned to output actions as if they were words, and its web knowledge then shows up in what the robot can be asked to do.
+@@ 5
+Picture someone who has looked at every picture book in the world but has never moved their hands. RT-2 teaches that bookworm a tiny new language in which each word means "move the hand a little this way". Because it still remembers the books, you can say "move the banana to the sum of two plus one" and it puts the banana on the number 3, although nobody ever showed it that.
+@@ 6
+By 2022 Google's RT-1 could follow hundreds of instructions, after 17 months of collecting about 130,000 demonstrations with 13 robots. <a class="src" href="https://arxiv.org/abs/2212.06817">Brohan 2022</a> But a model trained only on robot data knows only what the robots saw. Asked about new objects, backgrounds or rooms, RT-1 succeeded 32% of the time in this paper's tests. Meanwhile <strong>vision-language models (VLMs)</strong> trained on web images and text could name almost anything in a photo and reason about it, but they output words, not motor commands. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 7 attr
+Left: internet question-answering data and robot action data, both written as question and answer text, the robot answer being a string of numbers. Middle: a vision transformer and a large language model are co-fine-tuned and output number tokens that are de-tokenized into a translation and rotation of the robot hand. Right: the robot carrying out new instructions
+@@ 8
+<a class="src" href="https://arxiv.org/abs/2307.15818">Figure 1, Brohan 2023</a> RT-2 in one picture. Left: web question-answering and robot data share one format, text in and text out. Look at the bottom-left example: the "answer" to a robot question is a row of integers. Middle: those integers are de-tokenized into a hand motion.
+@@ 9
+Make actions another language. Nothing is added to the model: no new layers, no action head. The robot's motion is written as integers, the integers are tokens the model already has, and training is the ordinary "predict the next token" objective. The authors call the result a <strong>vision-language-action model (VLA)</strong>, the name the field kept.
+@@ 10 attr
+A table with eight columns: end flag, delta x, delta y, delta z, delta roll, delta pitch, delta yaw and gripper. The continuous values 0, 0.02, minus 0.15, 0.30, 0.00, 0.05, minus 0.40 and 1.00 become the bins 0, 130, 108, 166, 128, 134, 76 and 255, which the model writes as a string of eight integers. Worked example: 0.30 lands in bin 166 and decodes to 0.3008.
+@@ 11
+One robot action becomes 8 integers (our worked example)
+@@ 12
+meaning
+@@ 13
+value
+@@ 14
+in [−1, 1]
+@@ 15
+bin 0–255
+@@ 16
+end
+@@ 17
+Δroll
+@@ 18
+Δpitch
+@@ 19
+Δyaw
+@@ 20
+grip
+@@ 21
+the model writes:  “0 130 108 166 128 134 76 255”
+@@ 22
+Δz = +0.30  →  (0.30 + 1) / 0.0078125 = 166.4  →  bin 166  →  decodes to +0.3008
+@@ 23
+bin width 2 / 256 = 0.0078125; worst rounding error 0.0039
+@@ 24
+Action tokenization, RT-2 style. Each continuous number is rounded into one of 256 equal bins and written as an integer; the string is then just more text for the language model to produce. The values are our example on a normalised [−1, 1] range, with decoding to the bin centre; the paper's own sample string is “1 128 91 241 5 101 127”. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 25
+<strong>Start from a VLM.</strong> Two are tried: PaLI-X (5B and 55B parameters) and PaLM-E (12B).
+@@ 26
+<strong>Discretize the action.</strong> One action is an "end the episode" flag, six numbers for the change in the hand's position and rotation, and the gripper opening. Each continuous number goes into one of 256 uniform bins, so an action is 8 integers. With equal bins over a range [x<sub>min</sub>, x<sub>max</sub>], one common convention is
+@@ 27
+bin = ⌊ 256 · (x − x<sub>min</sub>) / (x<sub>max</sub> − x<sub>min</sub>) ⌋,   x̂ = x<sub>min</sub> + (bin + 0.5) · (x<sub>max</sub> − x<sub>min</sub>) / 256
+@@ 28
+<strong>Map bins to tokens.</strong> PaLI-X already has a token for every integer up to 1000. PaLM-E does not, so its 256 least-used tokens are overwritten.
+@@ 29
+<strong>Ask a question.</strong> Robot data is formatted as visual question answering: "Q: what action should the robot take to [task]? A:", followed by the action string.
+@@ 30
+<strong>Co-fine-tune.</strong> Train on robot data and the VLM's original web data together, with the robot share at about 50% (PaLI-X) or 66% (PaLM-E). Keeping the web data in the mix is called <strong>co-fine-tuning</strong>.
+@@ 31
+<strong>Constrain the output.</strong> When the prompt is a robot question, decoding may only pick valid action tokens, so the reply always parses as an action.
+@@ 32
+<strong>Run it from the cloud.</strong> A 55B model does not fit on a robot. It runs on a multi-TPU cloud service at 1–3 Hz; the 5B model reaches about 5 Hz.
+@@ 33
+One worked number: 8 tokens per action at 3 Hz is 24 tokens per second, easy for a language model. Hold on to that figure for the limitations.
+@@ 34
+Try it: step through one control cycle with Next. At step 5 the widget shows the action head; flip it to π0 to see the design that came next.
+@@ 35
+Notice: in the default state (RT-2 head, step 1) the summary row reads 1 image + text in, PaLI-X 55B (or 5B; PaLM-E 12B), 8 tokens out per call, one action with 256 bins per number, at 1–3 Hz.
+@@ 36 attr
+Grouped bar chart of success for R3M, VC-1, RT-1, MOO and two RT-2 variants on seen tasks, unseen objects, unseen backgrounds, unseen environments and the unseen average: all strong models are near 90 percent on seen tasks, while on the unseen average the RT-2 variants reach about 62 percent against 32 for RT-1
+@@ 37
+<a class="src" href="https://arxiv.org/abs/2307.15818">Figure 4, Brohan 2023</a> Where the web knowledge helps. On seen tasks (left group) RT-1 in red and the two RT-2 bars in green and blue are level. Moving right, to unseen objects, backgrounds and environments, the RT-2 bars stay high while the others fall.
+@@ 38 attr
+Bar chart of emergent-skill success for VC-1, RT-1, RT-2 with PaLM-E 12B and RT-2 with PaLI-X 55B on symbol understanding, reasoning, human recognition and their average; the 55B model reaches about 80 percent on symbol understanding and about 60 on average, RT-1 under 20
+@@ 39
+<a class="src" href="https://arxiv.org/abs/2307.15818">Figure 6a, Brohan 2023</a> "Emergent" skills: instructions that need knowledge found only in the web data, such as symbols, simple reasoning and recognising people. The blue 55B model averages about 60%, RT-1 about 17%.
+@@ 40
+Test
+@@ 41
+RT-2
+@@ 42
+RT-1
+@@ 43
+Seen tasks
+@@ 44
+Unseen objects, backgrounds, environments (average)
+@@ 45
+Emergent skills (average)
+@@ 46
+60% (PaLI-X 55B), 40% (PaLM-E 12B)
+@@ 47
+Language-Table simulation
+@@ 48
+The paper reports about 6,000 evaluation trials in total. The ablations explain where the gain comes from. The same architecture trained from scratch on robot data averages 9% on the generalization tests; fine-tuning a pretrained VLM gives 42–52%; co-fine-tuning gives 44–63%; and the 55B model beats the 5B one. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 49
+RT-2 named and demonstrated the VLA recipe: pretrained VLM in, actions out, robot and web data mixed. <a href="#p-oxe">Open X-Embodiment</a> trained the same model on many robots' data (RT-2-X) in October 2023, and OpenVLA made an open 7B version in 2024. <a class="src" href="https://arxiv.org/abs/2406.09246">Kim 2024</a> <a href="#p-pi0">π0</a> kept the VLM and replaced the token-by-token action output. <a href="#d14">Day 14</a> walks through the whole family.
+@@ 50
+<strong>No new motions.</strong> The authors are explicit: the robot "does not acquire any ability to perform new motions". Web data teaches what a banana is, not how to peel one. Skills stay within what the robot data shows.
+@@ 51
+<strong>Slow and costly.</strong> 1–3 Hz from a cloud service is fine for pick-and-place and too slow for dexterous work.
+@@ 52
+<strong>One token per number per step does not scale.</strong> A two-armed robot with 14 numbers at 50 Hz would need 14 × 50 = 700 tokens per second, against 24 here. Later work compresses the tokens (FAST) or drops them for a continuous action head (π0). <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a>
+@@ 53
+<strong>Few models to start from.</strong> The authors note that only a small number of VLMs were available to fine-tune in this way.
+@@ 54
+Read Fig. 1, then Section 3.2 (action tokens, co-fine-tuning, the output constraint) and Section 3.3 (real-time inference). Then Fig. 4 for generalization, Fig. 6 for emergent skills and ablations, and Section 5 on limitations. Skim the instruction lists in the appendix to see what "unseen" really means.
+@@ 55
+The text says an action is 8 integers, but the sample string it prints, "1 128 91 241 5 101 127", has 7.
+@@ 56
+RT-1 scores 92% on seen tasks here and 97% in its own paper. The evaluations differ; do not mix the two.
+@@ 57
+"Emergent" means "not demonstrated in the robot data", not "a new motion".
+@@ 58
+Figure and table numbers here follow the PDF; the arXiv HTML rendering numbers some of them differently.
+@@ 59
+Q1. A value x = 0.30 on the range [−1, 1] is put into 256 equal bins. Which bin?
+@@ 60
+(0.30 + 1) / 2 × 256 = 166.4, so bin 166. 76 comes from 0.30 × 256, which forgets to shift the range; 38 from 0.30 / 2 × 256.
+@@ 61
+Q2. What is co-fine-tuning?
+@@ 62
+Fine-tuning two robots at the same time
+@@ 63
+Training on robot data and the VLM's original web data together
+@@ 64
+Freezing the VLM and training only an action head
+@@ 65
+Training from scratch on robot data only
+@@ 66
+Keeping web data in the mixture stops the model forgetting what it knew. RT-2 has no separate action head to train, and training from scratch scored 9%.
+@@ 67
+Q3. Which of these did RT-2 <em>not</em> gain from web pretraining?
+@@ 68
+The ability to perform motions absent from the robot data
+@@ 69
+Recognising objects it never handled
+@@ 70
+Understanding symbols and numbers in an instruction
+@@ 71
+Following instructions in other languages
+@@ 72
+The paper's limitations section says the robot acquires no new motions. Web knowledge changes which object the robot goes for, not how its hand moves.
+@@ 73
+Q4. Where does RT-2 beat RT-1 by the widest margin?
+@@ 74
+On seen tasks: 93% against 32%
+@@ 75
+On speed: 50 Hz against 3 Hz
+@@ 76
+On unseen objects, backgrounds and environments: 62% against 32%
+@@ 77
+Nowhere; the two are level everywhere
+@@ 78
+On seen tasks the two are level (91–93% against 92%). The gain is in generalization. RT-2 is not faster: the 55B model runs at 1–3 Hz.
+@@ 79
+A. Brohan et al. (Google DeepMind). "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control." 2023. <a href="https://arxiv.org/abs/2307.15818">arXiv 2307.15818</a> (v1; figures from the <a href="https://arxiv.org/html/2307.15818v1">HTML rendering</a>).
+@@ 80
+A. Brohan et al. (Google). "RT-1: Robotics Transformer for Real-World Control at Scale." 2022. <a href="https://arxiv.org/abs/2212.06817">arXiv 2212.06817</a>.
+@@ 81
+M. J. Kim et al. "OpenVLA: An Open-Source Vision-Language-Action Model." 2024. <a href="https://arxiv.org/abs/2406.09246">arXiv 2406.09246</a>.
+@@ 82
+K. Pertsch et al. "FAST: Efficient Action Tokenization for Vision-Language-Action Models." 2025. <a href="https://arxiv.org/abs/2501.09747">arXiv 2501.09747</a>.

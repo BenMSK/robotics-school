@@ -1,0 +1,762 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 12</span>
+@@ 2
+Wheels, legs, wings
+@@ 3
+After today you can predict where a wheeled, legged or flying robot will go from its motor commands, and explain why each needs its own kind of controller: pure pursuit or MPPI for wheels, the capture point or MPC for legs, tilted thrust for quadrotors.
+@@ 4
+About 90 min · Needs Days 3, 5 and 6
+@@ 5
+A mobile robot's controller is shaped by what its body cannot do. Wheels cannot slide sideways, so a wheeled robot moves along arcs and has to plan with them. Feet can push on the ground but never pull, so a legged robot must keep its centre of pressure under its feet, or take a step. Rotors push only along the body's own axis, so a quadrotor must tilt before it can move sideways.
+@@ 6
+1. Two wheels and a circle
+@@ 7 attr
+Top view of a differential-drive robot heading up the page. Its left wheel moves at 0.4 m/s and its right wheel at 0.6 m/s; the line through the tips of the speed arrows meets the axle line at the instantaneous centre of curvature, 0.75 m to the left. Derivation of omega, v and R on the right.
+@@ 8
+ICC
+@@ 9
+path: a circle of radius R
+@@ 10
+Each wheel circles the ICC:
+@@ 11
+= 0.2/0.30 = 0.667 rad/s
+@@ 12
+equal: straight line, R = ∞
+@@ 13
+opposite: spin, R = 0
+@@ 14
+one stopped: pivot, R = L/2
+@@ 15
+Each wheel's speed arrow grows in proportion to its distance from the ICC, so the dashed line through the two arrow tips meets the axle line exactly there. The numbers are the widget's defaults. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §13.3</a>
+@@ 16
+Picture a marching band wheeling round a corner. The marcher on the inside barely moves, the one on the outside strides, and the whole row turns about one point. A <strong>differential drive</strong> robot works the same way: two wheels on one axle, each with its own motor, plus a caster for balance. Most robot vacuums and many warehouse robots are built like this.
+@@ 17
+If neither wheel slips, the body turns at each instant about a point on the axle line, the <strong>instantaneous centre of curvature (ICC)</strong>. Put the wheels a distance L apart and the ICC a distance R from the middle of the axle. Each wheel then rides its own circle at the common turn rate ω:
+@@ 18
+Subtract the two to get ω. Add them to get v, the speed of the axle's midpoint. Divide to get R:
+@@ 19
+With v<sub>L</sub> = 0.4 m/s, v<sub>R</sub> = 0.6 m/s and L = 0.30 m, you get v = 0.5 m/s, ω = 0.667 rad/s (38.2°/s) and R = 0.75 m, to the left. Three special cases fall out at once. Equal speeds give R = ∞, a straight line. Opposite speeds give R = 0, a spin on the spot. One wheel stopped gives R = L/2, a pivot about that wheel.
+@@ 20
+Where does the robot end up? Its pose (x, y, θ) follows the <strong>unicycle model</strong>:
+@@ 21
+ẋ = v cos θ,   ẏ = v sin θ,   θ̇ = ω
+@@ 22
+With constant inputs the solution is an exact arc: x = R sin ωt, y = R(1 − cos ωt), θ = ωt. After 5 s the robot has covered 2.5 m of arc and turned 3.333 rad (191.0°), and it sits at (−0.143, 1.486) m. A full circle takes 2π/ω = 9.42 s. Mapping wheel speeds to body motion is the mobile robot's version of the forward kinematics of <a href="#d3">Day 3</a>. With wheels of radius r = 0.05 m, the motors turn at u<sub>L</sub> = v<sub>L</sub>/r = 8 rad/s and u<sub>R</sub> = 12 rad/s. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 13.15</a>
+@@ 23
+Try it: press the three presets, then slide v<sub>L</sub> towards v<sub>R</sub> and watch the ICC run away to infinity. Halve L and the same wheel speeds turn twice as tightly.
+@@ 24
+Notice: at the defaults the robot turns at 0.667 rad/s about an ICC 0.750 m to its left. After 5 s it is at (−0.143, 1.486) m with heading 191.0°, 2.50 m along its arc, and a full circle takes 9.42 s.
+@@ 25
+2. The sideways rule
+@@ 26 attr
+Left: a wheeled robot at heading theta; an arrow along the heading is allowed, a sideways arrow is crossed out; the constraint x-dot sin theta minus y-dot cos theta equals zero. Right: forward, turn, back, turn back, each of size 0.5, leaves the robot 0.24 m to the side.
+@@ 27
+rolls along θ: allowed
+@@ 28
+no sideways
+@@ 29
+slip
+@@ 30
+ẋ sin θ − ẏ cos θ = 0
+@@ 31
+zero velocity across the heading
+@@ 32
+① forward ε
+@@ 33
+② turn ε
+@@ 34
+③ back ε
+@@ 35
+④ turn back
+@@ 36
+net ≈ ε²
+@@ 37
+ε = 0.5: net (0.061, −0.240) m
+@@ 38
+ε = 0.1: net (0.0005, −0.0100) m
+@@ 39
+Lie bracket [g₁, g₂] = (0, sin θ, −cos θ)
+@@ 40
+points sideways; the shift is about ε²
+@@ 41
+Left: a wheel may roll along its heading but not slide across it. Right: four moves of size ε = 0.5 (forward, turn, back, turn back) leave the robot 0.24 m to the side, close to ε² = 0.25. The construction is Lynch &amp; Park's Example 13.5; the numbers were computed for this page. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §13.3.2</a>
+@@ 42
+Try pushing a shopping trolley sideways: its wheels skid. A wheel rolls along its heading and refuses to slide across it. For a robot facing θ, the sideways direction is (sin θ, −cos θ), and the velocity along it must be zero:
+@@ 43
+This is a <strong>nonholonomic constraint</strong>. It limits velocities, but no equation h(x, y, θ) = 0 on positions follows from it, so it does not limit which poses the robot can reach. Compare a train, whose position really is confined to its track.
+@@ 44
+So how does a car get into the parking space beside it? By wiggling. Write its two motions as directions in (θ, x, y): drive, g<sub>1</sub> = (0, cos θ, sin θ), and turn, g<sub>2</sub> = (1, 0, 0). Do g<sub>1</sub>, g<sub>2</sub>, −g<sub>1</sub>, −g<sub>2</sub>, each by a small amount ε. The moves do not cancel: what is left is ε² times the <strong>Lie bracket</strong> [g<sub>1</sub>, g<sub>2</sub>] = (0, sin θ, −cos θ), which points straight sideways. With ε = 0.5 the net shift is (0.061, −0.240) m, against the predicted (0, −0.25). Sideways motion is possible, just slow, because it is second order in ε. A car that can reverse can make the moves as small as it likes, so it reaches every nearby pose; a forward-only car still reaches every pose in an empty plane, with bigger loops. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §13.3.2</a>
+@@ 45 attr
+Top view of a car turning left about a centre of rotation 6 m away on the rear-axle line. The inner front wheel steers 25.5 degrees, the outer 20.3 degrees, and the bicycle model&#x27;s single front wheel 22.6 degrees. Wheelbase 2.5 m, track 1.5 m.
+@@ 46
+centre of rotation
+@@ 47
+δ<tspan dy="4" font-size="11">in</tspan><tspan dy="-4"> = 25.5°</tspan>
+@@ 48
+δ<tspan dy="4" font-size="11">out</tspan><tspan dy="-4"> = 20.3°</tspan>
+@@ 49
+bicycle δ = 22.6°
+@@ 50
+L<tspan dy="4" font-size="11">wb</tspan>
+@@ 51
+kinematic bicycle model:
+@@ 52
+dθ/dt = (v / L<tspan dy="4" font-size="11">wb</tspan><tspan dy="-4">) tan δ</tspan>
+@@ 53
+R = L<tspan dy="4" font-size="11">wb</tspan><tspan dy="-4"> / tan δ</tspan>
+@@ 54
+Ackermann (no tyre scrubs):
+@@ 55
+cot δ<tspan dy="4" font-size="11">out</tspan><tspan dy="-4"> − cot δ</tspan><tspan dy="4" font-size="11">in</tspan><tspan dy="-4"> = W / L</tspan><tspan dy="4" font-size="11">wb</tspan>
+@@ 56
+δ<tspan dy="4" font-size="11">max</tspan><tspan dy="-4"> = 30° gives R</tspan><tspan dy="4" font-size="11">min</tspan><tspan dy="-4"> = 4.33 m</tspan>
+@@ 57
+Ackermann geometry: every wheel's axle line passes through one centre of rotation on the rear-axle line, so no tyre is dragged sideways. The inner wheel steers more than the outer one; the bicycle model's single wheel sits in between. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Fig. 13.10</a>
+@@ 58
+A car adds one more limit: it cannot turn on the spot. Lump the two front wheels into one steered wheel and the two rear wheels into one fixed wheel. This <strong>kinematic bicycle model</strong> keeps the unicycle's ẋ and ẏ but turns at θ̇ = (v/L<sub>wb</sub>) tan δ, for wheelbase L<sub>wb</sub> and steering angle δ, so its turning radius is R = L<sub>wb</sub>/tan δ. A 2.5 m wheelbase with δ ≤ 30° cannot turn tighter than 4.33 m.
+@@ 59
+Real cars steer their two front wheels by different angles, so that all four wheels roll around the same centre. This is <strong>Ackermann steering</strong>, and it requires cot δ<sub>out</sub> − cot δ<sub>in</sub> = W/L<sub>wb</sub> for a track width W. With W = 1.5 m and R = 6 m, the inner wheel steers 25.46°, the outer one 20.32°, and the equivalent bicycle wheel 22.62°.
+@@ 60 attr
+Left: an omniwheel with rollers at 0 degrees and a mecanum wheel with rollers at 45 degrees, each with its driven direction and its free sliding direction. Right: a four-mecanum-wheel base driving forward (all wheels +10 rad/s), strafing left (-10, +10, -10, +10) and spinning (-9, +9, +9, -9).
+@@ 61
+one wheel, seen from above
+@@ 62
+omniwheel
+@@ 63
+mecanum
+@@ 64
+u = (v<tspan dy="4" font-size="11">x</tspan><tspan dy="-4"> + v</tspan><tspan dy="4" font-size="11">y</tspan><tspan dy="-4"> tan γ) / r</tspan>
+@@ 65
+dark: driven direction
+@@ 66
+blue: free to slide
+@@ 67
+forward
+@@ 68
+strafe left
+@@ 69
+spin
+@@ 70
+ω = 1 rad/s
+@@ 71
+wheel speeds in rad/s (green forward, red back)
+@@ 72
+r = 0.05 m, half-length 0.25 m, half-width 0.20 m
+@@ 73
+four wheels give a 4 × 3 matrix H(0) of rank 3:
+@@ 74
+any (ω, v<tspan dy="4" font-size="11">x</tspan><tspan dy="-4">, v</tspan><tspan dy="4" font-size="11">y</tspan><tspan dy="-4">) can be commanded</tspan>
+@@ 75
+A mecanum wheel can push only along one diagonal, because its rollers sit at 45°. With four of them, signs chosen right, the base drives in any direction or spins in place. Speeds from Lynch &amp; Park's H(0) matrix, computed for this page. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 13.10</a>
+@@ 76
+Some bases escape the sideways rule altogether. An <strong>omniwheel</strong> carries small free rollers around its rim, so it drives along its heading and slides freely across it. A <strong>mecanum wheel</strong> tilts those rollers to γ = 45°. Either way, each wheel's speed depends on the body's velocity as u = (v<sub>x</sub> + v<sub>y</sub> tan γ)/r. Four mecanum wheels give a 4 × 3 matrix H(0) from (ω, v<sub>x</sub>, v<sub>y</sub>) to wheel speeds. It has rank 3, so every body velocity is possible, including strafing at v<sub>y</sub> = 0.5 m/s with wheel speeds (−10, +10, −10, +10) rad/s. Such a base is <strong>omnidirectional</strong>: it has no velocity constraint at all. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §13.2</a>
+@@ 77
+3. Following a path: pure pursuit
+@@ 78 attr
+A car 1.4 m to the right of a curving path. Its lookahead circle of radius L_d crosses the path ahead at the goal point g; alpha is the angle between the heading and g; the commanded arc leaves the car along its heading and passes through g. The five steps of the algorithm are listed on the right, coloured like the parts of the drawing.
+@@ 79
+goal point g
+@@ 80
+rear axle
+@@ 81
+lookahead circle
+@@ 82
+radius L<tspan dy="4" font-size="11">d</tspan>
+@@ 83
+Every control tick (here 100 Hz):
+@@ 84
+find the closest path point
+@@ 85
+goal g: first point L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> ahead</tspan>
+@@ 86
+α = angle from heading to g
+@@ 87
+κ = 2 sin α / L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4">: the arc</tspan>
+@@ 88
+steer δ = atan(κ L<tspan dy="4" font-size="11">wb</tspan><tspan dy="-4">), repeat</tspan>
+@@ 89
+a P-controller on the sideways
+@@ 90
+offset of g, with gain 2/L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4">²</tspan>
+@@ 91
+One tick of pure pursuit. The goal point is where the lookahead circle crosses the path ahead. The controller commands the circle that leaves the car along its heading and passes through that point, then repeats a moment later. <a class="src" href="https://www.ri.cmu.edu/pub_files/pub3/coulter_r_craig_1992_1/coulter_r_craig_1992_1.pdf">Coulter 1992</a>
+@@ 92
+A cyclist who looks a few metres ahead rides smoothly; one who stares at the front wheel wobbles. <strong>Pure pursuit</strong> turns that habit into a controller. It picks the point on the path one <strong>lookahead distance</strong> L<sub>d</sub> ahead and steers onto the circle through it. Coulter's 1992 report, which describes it as used on CMU's Terragator and NavLab vehicles, derives the steering law from that circle. The stepper below does the same with one isosceles triangle. <a class="src" href="https://www.ri.cmu.edu/pub_files/pub3/coulter_r_craig_1992_1/coulter_r_craig_1992_1.pdf">Coulter 1992</a>
+@@ 93
+Try it: step through the derivation and watch which part of the drawing each step uses.
+@@ 94
+Notice: everything follows from two facts: the centre of the circle lies on the axle line, and a tangent–chord angle is half the central angle. Step 6 checks the result on the drawing, which is to scale.
+@@ 95
+κ = 2 sin α / L<sub>d</sub>
+@@ 96
+With L<sub>d</sub> = 5 m and α = 20°: κ = 0.1368 m⁻¹, a circle of radius 7.31 m, and for a car with a 2.5 m wheelbase a steering angle δ = atan(κL<sub>wb</sub>) = 18.88°. Because L<sub>d</sub> sin α is the goal's sideways offset, pure pursuit is just a proportional controller on the sideways error measured L<sub>d</sub> ahead, with gain 2/L<sub>d</sub>².
+@@ 97
+How long should L<sub>d</sub> be? Linearise around a straight path, with sideways error e and heading error ψ (our derivation, small angles). The goal's offset is about −e − L<sub>d</sub>ψ, so the command is κ = −2e/L<sub>d</sub>² − 2ψ/L<sub>d</sub>, while the car obeys ė = vψ and ψ̇ = vκ. Together:
+@@ 98
+That is the damped oscillator of <a href="#d6">Day 6</a>, with ω<sub>n</sub> = √2·v/L<sub>d</sub> and damping ratio ζ = 1/√2 ≈ 0.707 for every L<sub>d</sub>. With perfect steering, a short lookahead never wobbles; it only converges faster. But real steering lags. Model the steering actuator as a first-order lag τ, and the loop becomes third order:
+@@ 99
+The Routh–Hurwitz test says this is stable only if L<sub>d</sub> &gt; τv. At v = 5 m/s and τ = 0.3 s the limit is 1.5 m, and the damping is 0.074 at L<sub>d</sub> = 2 m, 0.311 at 4 m and 0.628 at 8 m. This is what Coulter saw on real vehicles: a longer lookahead "tends to act as a damping factor", but the longer it is, "the less curvy of a path that can be followed". <a class="src" href="https://www.ri.cmu.edu/pub_files/pub3/coulter_r_craig_1992_1/coulter_r_craig_1992_1.pdf">Coulter 1992, §4</a>
+@@ 100
+Try it: press Play at L<sub>d</sub> = 5 m. Then try 2 m (weaving), 8 m (cutting corners) and 1.5 m, or raise the speed. Switch the steering to ideal and 2 m suddenly works.
+@@ 101
+Notice: at L<sub>d</sub> = 5 m and 5 m/s the RMS cross-track error is 0.55 m and the run takes 15.6 s. The lag limit τv is 1.50 m, and the damping at 5 m is ζ = 0.41.
+@@ 102 attr
+Left: the L-shaped path with the three widget runs: a 2 m lookahead weaves, 5 m tracks best, 8 m cuts the corners. Right: RMS cross-track error against lookahead, with steering lag (U-shaped, best near 5 m) and with ideal steering (dashed); below 1.5 m the lagged loop is unstable.
+@@ 103
+the three runs on the widget's path
+@@ 104
+L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> = 2 m: RMS 1.86 m, weaves</tspan>
+@@ 105
+L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> = 5 m: RMS 0.55 m, best</tspan>
+@@ 106
+L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> = 8 m: RMS 0.84 m, cuts corners</tspan>
+@@ 107
+v = 5 m/s, steering lag τ = 0.3 s
+@@ 108
+lookahead L<tspan dy="3" font-size="11">d</tspan><tspan dy="-3"> (m)</tspan>
+@@ 109
+RMS cross-track error (m)
+@@ 110
+steering lag 0.3 s
+@@ 111
+ideal steering
+@@ 112
+unstable: L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> &lt; τv = 1.5 m</tspan>
+@@ 113
+Every point on the right is one full run of the widget's simulation. Short lookaheads lose to the steering lag, long ones to the corners, and with lag the best L<sub>d</sub> is about 1 s × v. With ideal steering (dashed) shorter is better, down to about 3 m.
+@@ 114
+Pure pursuit on a straight path, starting 1 m off, with the bicycle model and a 0.3 s steering lag. Below τv = 1.5 m the weave grows; at 2 m it rings; at 10 m it is slow.
+@@ 115
+4. Planning by sampling: MPC and MPPI
+@@ 116 attr
+Top: the five steps of one MPPI tick, from sampling noisy plans to averaging them by weight. Bottom: the weights of the same eight rollouts at temperature 0.1, 1 and 10; the effective sample size grows from 1.0 to 3.4 to 7.5.
+@@ 117
+1 · sample
+@@ 118
+K noisy plans
+@@ 119
+2 · roll out
+@@ 120
+through model
+@@ 121
+3 · score
+@@ 122
+cost S<tspan dy="3" font-size="11">k</tspan><tspan dy="-3"> each</tspan>
+@@ 123
+4 · weight
+@@ 124
+exp(−ΔS/λ)
+@@ 125
+5 · average
+@@ 126
+apply u₀, shift the plan one step, repeat every 0.1 s
+@@ 127
+the same 8 rollouts, extra cost ΔS = S − S<tspan dy="4" font-size="11">min</tspan><tspan dy="-4"> = 0, 0.4, 1, 1.6, 2.5, 4, 6, 9</tspan>
+@@ 128
+largest w = 0.98
+@@ 129
+λ = 0.1: ESS 1.0
+@@ 130
+copies the best
+@@ 131
+largest w = 0.43
+@@ 132
+λ = 1: ESS 3.4
+@@ 133
+a few count
+@@ 134
+largest w = 0.16
+@@ 135
+λ = 10: ESS 7.5
+@@ 136
+near-plain average
+@@ 137
+Top: one MPPI tick. Bottom: the temperature λ decides how many rollouts the average listens to. The eight costs are made up for illustration; the weights and ESS values are computed from them.
+@@ 138
+Pure pursuit looks at one point. <strong>Model predictive control (MPC)</strong> looks at a whole future. At every tick it solves a finite-horizon optimal-control problem from the current state estimate: choose the next N inputs that minimise a cost over the predicted trajectory, subject to the dynamics and to limits on inputs and states. It applies only the first input, then solves again at the next tick, starting from the old plan shifted by one step. With linear dynamics, a quadratic cost and linear limits, each solve is a QP; ConvexOpt School's <a href="https://benmsk.github.io/convexopt-school/#d17">MPC as a QP</a> works one through in detail.
+@@ 139
+<strong>Model predictive path integral control (MPPI)</strong> is MPC's sampling cousin. It needs no gradients and no convexity, only a model it can run forward and a cost it can evaluate. Each tick it samples K noise sequences ε<sup>k</sup> ~ N(0, Σ), rolls the perturbed plans U + ε<sup>k</sup> through the model, adds up each rollout's cost S<sub>k</sub>, and weights the rollouts:
+@@ 140
+w<sub>k</sub> = exp(−(S<sub>k</sub> − ρ)/λ) / η,   ρ = min<sub>k</sub> S<sub>k</sub>
+@@ 141
+Here η is the sum that makes the weights add up to 1. Subtracting ρ gives the best rollout the weight exp(0) = 1 before normalising, so the weights can never all underflow to zero. Then MPPI sends the plan's first input, shifts the plan by one step and repeats. <a class="src" href="https://arxiv.org/abs/1707.02342">Williams et al. 2017</a>
+@@ 142
+The <strong>temperature</strong> λ sets how picky the average is. As λ → 0 the update copies the single best rollout; as λ → ∞ it averages all of them equally. A good diagnostic is the <strong>effective sample size</strong>, ESS = 1/Σw<sub>k</sub>², which counts how many rollouts really matter. The weighted average is not a heuristic: it is the Gaussian control distribution closest, in KL divergence, to the optimal one, which is proportional to exp(−S/λ). On a one-fifth-scale rally car, MPPI rolled out 1,200 samples of a 2.5 s horizon 40 times a second on a GPU, 4.8 million neural-network evaluations per second, and reached about 8.7 m/s on a dirt oval. <a class="src" href="https://homes.cs.washington.edu/~bboots/files/InformationTheoreticMPC.pdf">Williams et al. 2017 (ICRA)</a>
+@@ 143
+Try it: press Play. Then set λ to 0.1 (the update copies the best rollout and ESS drops to 1) and to 10 (a near-uniform average). Drop K to 16, or the noise to 0.2×. Each change re-runs the whole seeded simulation.
+@@ 144
+Notice: with seed 1 at the defaults (K = 256, H = 25, λ = 1) the robot reaches the goal in 5.8 s along 8.34 m of path. It passes within 4.1 cm of an inflated disc, and the median ESS is 5.3 of 256 rollouts.
+@@ 145
+Over 40 seeds the defaults arrive in 5.8 to 6.3 s (mean 5.97 s) without a collision. At λ = 0.1 the ESS is 1.0 and the control is a jerky argmin (6.4 s on average). At λ = 10 the average listens to about 200 rollouts and washes out the good ones: only 29 of 40 seeds arrive within 20 s. K = 16 needs 8.0 s, and noise at 0.2× explores so little that only 9 of 20 seeds arrive. The robot also shaves the discs by centimetres, because this cost has no safety margin; a real controller adds a clearance term.
+@@ 146
+5. Legs: support polygons and gaits
+@@ 147 attr
+Top views of a quadruped at one instant of three gaits. Walk: three feet down, a triangle of 520 square centimetres, the centre of mass 0.91 cm inside it. Trot: two diagonal feet, a line, the centre of mass 1.29 cm off it. Bound: the two hind feet, 18.1 cm behind the centre of mass.
+@@ 148
+walk
+@@ 149
+3 feet down
+@@ 150
+area 520 cm²
+@@ 151
+margin +0.91 cm
+@@ 152
+trot
+@@ 153
+2 feet: a line
+@@ 154
+area 0
+@@ 155
+margin −1.29 cm
+@@ 156
+bound
+@@ 157
+2 hind feet
+@@ 158
+margin −18.13 cm
+@@ 159
+foot down
+@@ 160
+foot in the air
+@@ 161
+CoM, projected
+@@ 162
+The same quadruped at one instant (phase 0.125) of three gaits, from the widget below. The walk is statically stable, but only just; the trot and the bound are not, and stay up only because they keep moving.
+@@ 163
+A three-legged stool never wobbles. A legged robot is <strong>statically stable</strong> when the ground projection of its centre of mass (CoM) lies inside its <strong>support polygon</strong>, the convex hull of the feet on the ground. Freeze it at any instant and it stays up. The <strong>static stability margin</strong> is the distance from the projected CoM to the polygon's nearest edge, counted positive inside.
+@@ 164
+A gait is <strong>dynamically stable</strong> when it stays up only because it keeps moving. The CoM may leave the polygon, as long as the motion keeps the centre of pressure, which we meet in section 6, inside it. A trot keeps two diagonal feet down. Two points span a line, not an area, so a trotting robot is never statically stable, and yet it trots happily. <a class="src" href="https://underactuated.csail.mit.edu/humanoids.html">Tedrake 2024, ch. 5</a>
+@@ 165 attr
+Gait diagrams for walk, trot and bound. Each row is one leg (LF, RF, LH, RH); a green bar means the foot is on the ground over one cycle and a dark tick marks touchdown. Walk: duty factor 0.75, legs in the order LH, LF, RH, RF. Trot: 0.5, diagonal pairs. Bound: 0.4, hind pair then front pair, with flight.
+@@ 166
+≥ 3 feet down
+@@ 167
+LF
+@@ 168
+RF
+@@ 169
+LH
+@@ 170
+RH
+@@ 171
+diagonal pairs
+@@ 172
+flight 20%
+@@ 173
+1 cycle
+@@ 174
+Footfall diagrams in the style of Hildebrand: green while a foot is down, a dark tick at touchdown. The offsets are common choices for each gait, not the only ones.
+@@ 175
+A <strong>gait</strong> is a repeating pattern of footfalls. Two numbers describe each leg: its <strong>duty factor</strong> β, the fraction of the cycle its foot spends on the ground, and its phase offset, the moment in the cycle when it touches down. A slow walk lifts one leg at a time (β ≥ 0.75), so at least three feet are always down. A trot moves diagonal pairs together (β ≈ 0.5). A bound moves the hind pair, then the front pair, with flight phases between (β &lt; 0.5). MIT's open-source Cheetah controller writes its trot as offsets (0, 5, 5, 0) and stance 5, in tenths of a cycle, for its legs FR, FL, HR, HL. <a class="src" href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/user/MIT_Controller/Controllers/convexMPC/ConvexMPCLocomotion.cpp">MIT Cheetah-Software</a>
+@@ 176
+Try it: press Play and switch gaits. Use the Top view chip to see the support polygon from above, and pause the trot at phase 0.25, where the CoM sits exactly on the diagonal.
+@@ 177
+Notice: at the default walk phase of 0.125, three feet are down (RF, LH, RH), the support triangle covers 520 cm², and the CoM is only 0.91 cm inside it. Over the whole cycle the margin stays between 0.00 and +1.83 cm, so the walk is statically stable 100% of the time.
+@@ 178
+The joint angles come from the 2-link inverse kinematics of <a href="#d4">Day 4</a>, applied to each leg's foot path every frame. With thigh and calf both 0.20 m and the hip 0.30 m above the foot, the knee bends 82.8° and the thigh tilts back 41.4°. Real walking robots sway their body towards the support triangle to buy margin; this one keeps its body still, so its margin is thin.
+@@ 179
+6. Balance in motion: ZMP, the LIPM and the capture point
+@@ 180 attr
+Left: a point mass at height z_c on a massless leg whose foot, the centre of pressure p, is behind it; the leg force f points along the leg and gravity mg points down. Right: Kajita&#x27;s cart-table model, a cart accelerating on a table with a tiny foot; the table stays up when p = x minus z_c over g times the acceleration.
+@@ 181
+linear inverted pendulum
+@@ 182
+Kajita's cart on a table
+@@ 183
+CoM
+@@ 184
+mg
+@@ 185
+foot: CoP p
+@@ 186
+height held at z<tspan dy="4" font-size="11">c</tspan>
+@@ 187
+f points along
+@@ 188
+the leg, so
+@@ 189
+moments about p cancel:
+@@ 190
+mg(x − p) = m ẍ z<tspan dy="4" font-size="11">c</tspan>
+@@ 191
+cart, mass m
+@@ 192
+table foot: ZMP p
+@@ 193
+p is 8.2 cm
+@@ 194
+behind x
+@@ 195
+Left: the leg can only push along itself, which ties the CoM's acceleration to where the CoP is. Right: the same balance read backwards gives the ZMP of a moving body. <a class="src" href="https://people.csail.mit.edu/katiebyl/kb/DW2008/papers_of_tangential_interest/kajita03.pdf">Kajita et al. 2003</a>
+@@ 196
+While moving, the support polygon matters through the <strong>centre of pressure (CoP)</strong>, the force-weighted average of the contact points. The ground can push but not pull, so the CoP must stay inside the support polygon. The <strong>zero-moment point (ZMP)</strong> is the point on the ground about which gravity and inertia produce no tipping moment; on flat ground it coincides with the CoP. <a class="src" href="https://underactuated.csail.mit.edu/humanoids.html">Tedrake 2024, ch. 5</a> The idea is usually traced to Vukobratović's work around 1970. <a class="src" href="https://en.wikipedia.org/wiki/Zero_moment_point">Wikipedia</a>
+@@ 197
+To see what the CoP can do, shrink a walking robot to the <strong>linear inverted pendulum model (LIPM)</strong>: a point mass m on a massless telescoping leg whose foot, the CoP, is at p. Three steps derive it. The leg pushes only along itself, so its force obeys f<sub>x</sub>/f<sub>z</sub> = (x − p)/z. Hold the height constant at z = z<sub>c</sub>, so vertically f<sub>z</sub> = mg. Horizontally, mẍ = f<sub>x</sub> = mg(x − p)/z<sub>c</sub>:
+@@ 198
+The equation is linear. For a fixed p its solution is x(t) = p + (x<sub>0</sub> − p) cosh ω<sub>0</sub>t + (ẋ<sub>0</sub>/ω<sub>0</sub>) sinh ω<sub>0</sub>t. With z<sub>c</sub> = 0.8 m, ω<sub>0</sub> = 3.502 s⁻¹: any lean grows by a factor of e every 0.29 s. Read the same balance backwards and you get the ZMP of a moving CoM, p = x − (z<sub>c</sub>/g)ẍ. Accelerating at 1 m/s² puts it 8.2 cm behind the CoM: the ZMP equals the CoM's shadow only when nothing accelerates. Kajita and colleagues pictured this as a cart running on a table whose foot is too small to stand on, and planned walking by keeping p inside the feet with a preview controller. <a class="src" href="https://people.csail.mit.edu/katiebyl/kb/DW2008/papers_of_tangential_interest/kajita03.pdf">Kajita et al. 2003</a>
+@@ 199 attr
+Phase plane of the linear inverted pendulum: CoM position against velocity. The green band holds the states whose capture point lies on the foot. A 0.3 m/s push moves straight to rest over x = 0.086 m. A 0.5 m/s push has its capture point at 0.143 m, past the toe: without a step it curves away and falls; a step onto the capture point stops it.
+@@ 200
+CoM position x (m)
+@@ 201
+push 0.3
+@@ 202
+push 0.5
+@@ 203
+foot
+@@ 204
+green: ξ on the foot
+@@ 205
+dξ/dt = ω₀(ξ − p)
+@@ 206
+ω₀ = 3.50 s⁻¹ at z<tspan dy="4" font-size="11">c</tspan><tspan dy="-4"> = 0.8 m</tspan>
+@@ 207
+push 0.3 m/s: ξ = 0.086 m
+@@ 208
+on the foot: recovers
+@@ 209
+push 0.5 m/s: ξ = 0.143 m
+@@ 210
+red: no step, falls
+@@ 211
+dashed: step onto ξ, stops
+@@ 212
+ankle strategy: p = ξ
+@@ 213
+while ξ is on the foot
+@@ 214
+no-step limit 0.35 m/s
+@@ 215
+States in the green band have their capture point on the foot, so the ankle alone can stop them. A push carries the state straight up from the origin; the 0.5 m/s push lands outside the band. <a class="src" href="http://www.ambarish.com/paper/Pratt_Goswami_Humanoids2006.pdf">Pratt et al. 2006</a>
+@@ 216
+Now push the robot. Where must the CoP go to stop it? Define the <strong>capture point</strong>:
+@@ 217
+Differentiate and use the LIPM: ξ̇ = ẋ + ẍ/ω<sub>0</sub> = ω<sub>0</sub>(ξ − p). So ξ runs away from the CoP exponentially, unless p = ξ. Then ξ stands still and the CoM glides to a stop right above it. Pratt and colleagues found the same point as the place to put the foot so that the pendulum's orbital energy is zero. If ξ is on the foot, the ankle can move the CoP onto it; if not, the robot must step onto it. In numbers: z<sub>c</sub> = 0.8 m, CoM over the ankle, a push to 0.5 m/s gives ξ = 0.5 × 0.2856 = 0.143 m. The toe is only 0.10 m ahead, so the robot must step. The largest push the ankle can absorb is 0.10 × 3.502 = 0.350 m/s. <a class="src" href="http://www.ambarish.com/paper/Pratt_Goswami_Humanoids2006.pdf">Pratt et al. 2006</a>
+@@ 218
+Balance a broom upright on your palm. When it starts to tip you don't push it back; you move your hand under it, a little ahead of where it is heading. The capture point is that spot. Move your hand there and the broom stops; wait, and the spot runs away faster than you can follow.
+@@ 219
+Try it: press Push at 0.50 m/s and do nothing: the robot falls. Reset, push again and press Step early. Then try 0.30 m/s, where the ankle alone is enough, and find how late you can step at 0.80 m/s.
+@@ 220
+Notice: ω<sub>0</sub> = 3.502 s⁻¹, a time constant of 0.286 s. A 0.50 m/s push puts ξ at 0.143 m, 4.3 cm past the toe, so the verdict is "must step"; the largest push the ankle alone can absorb is 0.350 m/s.
+@@ 221
+The same pendulum with the best ankle strategy, p = clip(ξ, heel, toe), for four pushes.
+@@ 222 attr
+Two control stacks for quadrupeds. Model-based (MIT Cheetah): gait schedule, convex MPC on a single rigid body with four ground forces solved as a QP at 20 to 30 Hz, whole-body control turning forces into joint torques, and the motors. Learned (ANYmal): a neural-network policy at 200 Hz outputs joint targets for a PD loop driving series-elastic actuators, which were modelled in simulation by a learned actuator network.
+@@ 223
+Model-based: MIT Cheetah 3 and Mini Cheetah
+@@ 224
+gait schedule
+@@ 225
+which feet are
+@@ 226
+down, and when
+@@ 227
+convex MPC
+@@ 228
+one rigid body, 4 forces
+@@ 229
+QP: 0.5 s ahead, 20–30 Hz
+@@ 230
+whole-body control
+@@ 231
+forces → joint
+@@ 232
+torques (WBIC)
+@@ 233
+12 motors
+@@ 234
+torque
+@@ 235
+control
+@@ 236
+Learned: ANYmal (Hwangbo et al. 2019)
+@@ 237
+policy network
+@@ 238
+MLP 256-128, 200 Hz
+@@ 239
+trained in simulation
+@@ 240
+joint targets
+@@ 241
+PD loop
+@@ 242
+k<tspan dy="3" font-size="11">p</tspan><tspan dy="-3"> = 50 N·m/rad</tspan>
+@@ 243
+series-elastic actuators
+@@ 244
+in simulation: a learned
+@@ 245
+actuator network
+@@ 246
+Cheetah open-source code: 10-step horizon, μ = 0.4, force limit 120 N
+@@ 247
+ANYmal: 4 h of training = 9 simulated days; 1.5 m/s on hardware
+@@ 248
+Two ways to run a quadruped. Both end in joint commands sent hundreds of times a second; they differ in where the forces come from, an optimiser or a trained network. <a class="src" href="https://dspace.mit.edu/handle/1721.1/138000.2">Di Carlo et al. 2018</a> <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo et al. 2019</a>
+@@ 249
+Real legged robots build on these ideas with optimisation or learning. MIT's Cheetah 3 treats its body as one rigid body pushed by up to four ground forces. With small roll and pitch and massless legs, the dynamics become linear in those forces, so planning them over up to 0.5 s is a QP with friction and force limits. This <strong>convex MPC</strong> is solved in under 1 ms, 20 to 30 times a second, and trots, bounds and gallops at up to 3 m/s with one set of gains. <a class="src" href="https://dspace.mit.edu/handle/1721.1/138000.2">Di Carlo et al. 2018</a> The open-source controller uses a 10-step horizon, a friction coefficient μ = 0.4 and a 120 N force limit; these are values from the code, not necessarily those of the paper's experiments. <a class="src" href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/user/MIT_Controller/Controllers/convexMPC/ConvexMPCLocomotion.cpp">MIT Cheetah-Software</a> A <strong>whole-body controller</strong> then turns the forces into joint torques; on the Mini Cheetah, whole-body impulse control reached 3.7 m/s across six gaits. <a class="src" href="https://arxiv.org/abs/1909.06586">Kim et al. 2019</a>
+@@ 250
+The other route is learning. Hwangbo and colleagues trained ANYmal's controller entirely in simulation, with a neural network standing in for its hard-to-model series-elastic actuators: 4 hours of wall-clock time for 9 simulated days. On the robot it reached 1.5 m/s against the previous 1.2 m/s, using less torque (8.23 against 11.7 N·m) and less mechanical power (78.1 against 97.3 W) than the model-based controller. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo et al. 2019</a> (<a href="#p-anymal">Paper Bible</a>) Teacher–student training later took such policies over moss, mud and Alpine trails. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee et al. 2020</a> <a class="src" href="https://arxiv.org/abs/2201.08117">Miki et al. 2022</a> <a href="#d13">Day 13</a> shows how they are trained; RL School covers the algorithms (<a href="https://benmsk.github.io/rl-school/#d8">TRPO and PPO</a>, <a href="https://benmsk.github.io/rl-school/#d13">RL on real robots</a>).
+@@ 251
+7. Wings: the quadrotor
+@@ 252 attr
+Top: a plus-configuration quadrotor seen from above, rotors 1 and 3 spinning clockwise and 2 and 4 counter-clockwise, and the 4 by 4 mixing matrix from rotor forces to total thrust and roll, pitch and yaw moments; hover for 1 kg needs 9.81 N, 2.45 N per rotor. Bottom: tilted by 30 degrees, the thrust splits into a vertical part that holds the weight and a horizontal part that accelerates the vehicle at g tan theta; a table of tilt, acceleration and thrust.
+@@ 253
+4 inputs, 6 DOF
+@@ 254
+mixing matrix (Mellinger &amp; Kumar), γ = k<tspan dy="4" font-size="11">M</tspan><tspan dy="-4"> / k</tspan><tspan dy="4" font-size="11">F</tspan>
+@@ 255
+thrust
+@@ 256
+roll
+@@ 257
+pitch
+@@ 258
+yaw
+@@ 259
+u₁: total thrust; u₂, u₃, u₄: moments
+@@ 260
+about the body x, y and z axes
+@@ 261
+hover, 1 kg: u₁ = 9.81 N, F<tspan dy="4" font-size="11">i</tspan><tspan dy="-4"> = 2.45 N</tspan>
+@@ 262
+ma = u₁ sin θ
+@@ 263
+mg = u₁ cos θ
+@@ 264
+tilt to translate
+@@ 265
+tilt θ
+@@ 266
+a = g tan θ
+@@ 267
+u₁ for 1 kg
+@@ 268
+thrust-to-weight 2 caps the tilt at 60°
+@@ 269
+Top: rotor forces mix into one thrust and three moments; opposite spin directions let the drag torques cancel in hover. Bottom: thrust always points along the body's z axis, so moving sideways means tilting first. <a class="src" href="https://elearning.ulisboa.pt/pluginfile.php/556974/mod_page/content/2/05980409.pdf">Mellinger &amp; Kumar 2011</a>
+@@ 270
+A quadrotor is four fans on a cross. Each rotor, spinning at ω<sub>i</sub>, makes a thrust F<sub>i</sub> = k<sub>F</sub>ω<sub>i</sub>² along the body's z axis and a drag torque M<sub>i</sub> = k<sub>M</sub>ω<sub>i</sub>² about it. Neighbouring rotors spin in opposite directions, so in hover the torques cancel. A 1 kg quadrotor hovers on 9.81 N in total, 2.45 N per rotor. The four rotor forces combine into one total thrust and three moments through the <strong>mixing matrix</strong>, here in Mellinger and Kumar's "+" layout with arm length L and γ = k<sub>M</sub>/k<sub>F</sub>:
+@@ 271
+A worked example with illustrative constants, L = 0.15 m and γ = 0.016 m: adding a 0.1 N·m roll moment to hover needs F = (2.4525, 2.7858, 2.4525, 2.1192) N, and a 0.02 N·m yaw moment needs (2.765, 2.140, 2.765, 2.140) N. The matrix is invertible, so any thrust and moments can be produced, as long as the motors can spin fast enough. <a class="src" href="https://elearning.ulisboa.pt/pluginfile.php/556974/mod_page/content/2/05980409.pdf">Mellinger &amp; Kumar 2011</a>
+@@ 272
+Four inputs, but six degrees of freedom: the quadrotor is <strong>underactuated</strong>. Its thrust always points along the body z axis z<sub>B</sub>:
+@@ 273
+m r̈ = −mg z<sub>W</sub> + u<sub>1</sub> z<sub>B</sub>
+@@ 274
+To accelerate sideways it must first tilt, which is called <strong>tilt-to-translate</strong>. Holding altitude at a tilt θ takes u<sub>1</sub> = mg/cos θ and gives a horizontal acceleration a = g tan θ: at 30° that is 11.33 N and 5.66 m/s² for 1 kg. A thrust-to-weight ratio of 2 caps the tilt at 60°, for at most 17.0 m/s². Tedrake points out a subtlety: without the rotors' drag moments, the linearisation about hover would not even be controllable. <a class="src" href="https://underactuated.csail.mit.edu/acrobot.html">Tedrake 2024, ch. 3</a>
+@@ 275 attr
+Differential flatness of a quadrotor: position, velocity, acceleration, jerk and snap in a chain of derivatives. Acceleration fixes the thrust and the tilt, jerk fixes the body rates, snap fixes the moments and so the rotor forces; the flat outputs are x, y, z and yaw.
+@@ 276
+position
+@@ 277
+flat outputs:
+@@ 278
+velocity
+@@ 279
+dr/dt
+@@ 280
+acceleration
+@@ 281
+d²r/dt²
+@@ 282
+thrust u₁ and
+@@ 283
+tilt z<tspan dy="4" font-size="11">B</tspan><tspan dy="-4"> = t/‖t‖</tspan>
+@@ 284
+jerk
+@@ 285
+d³r/dt³
+@@ 286
+body rates
+@@ 287
+(angular velocity)
+@@ 288
+snap
+@@ 289
+d⁴r/dt⁴
+@@ 290
+moments u₂–u₄,
+@@ 291
+so rotor forces
+@@ 292
+with t = (ẍ, ÿ, z̈ + g): every state and input follows from (x, y, z, ψ) and its derivatives
+@@ 293
+rotor forces enter at the 4th derivative, so smooth plans minimise snap
+@@ 294
+Differentiate the flat outputs and the whole state appears: acceleration gives thrust and tilt, jerk gives body rates, snap gives the moments. <a class="src" href="https://elearning.ulisboa.pt/pluginfile.php/556974/mod_page/content/2/05980409.pdf">Mellinger &amp; Kumar 2011, §III</a>
+@@ 295
+One last property makes quadrotor planning easy: <strong>differential flatness</strong>. Every state and input is an algebraic function of four flat outputs, σ = (x, y, z, ψ), and their derivatives, where ψ is the yaw angle. The thrust direction, for example, is z<sub>B</sub> = t/‖t‖ with t = (ẍ, ÿ, z̈ + g). So any smooth path for (x, y, z, ψ) can be flown. The rotor forces show up in the fourth derivative of position, so Mellinger and Kumar plan trajectories that minimise the integral of the squared snap. Their quadrotor flew through a thrown hoop at 3.6 m/s, pitching up to 60°, with tracking errors under 8 cm. <a class="src" href="https://elearning.ulisboa.pt/pluginfile.php/556974/mod_page/content/2/05980409.pdf">Mellinger &amp; Kumar 2011</a>
+@@ 296
+A drone has four fans that can only blow downwards, down from the drone itself. To fly forwards it leans forwards a little, so some of the air goes backwards and pushes it ahead. To spin round on the spot, it speeds up the two fans that turn one way and slows the two that turn the other way, so the leftover twist turns its body.
+@@ 297 attr
+Cheat sheet in three columns. Wheels: differential drive, the no-slip constraint, the bicycle model, pure pursuit, its lag limit and MPPI weights. Legs: static stability, duty factors, the ZMP, the linear inverted pendulum, the capture point and the step rule. Wings: rotor thrust, hover numbers, the mixing matrix, underactuation, tilt-to-translate and flatness.
+@@ 298
+WHEELS
+@@ 299
+differential drive
+@@ 300
+no sideways slip
+@@ 301
+kinematic bicycle
+@@ 302
+pure pursuit
+@@ 303
+κ = 2 sin α / L<tspan dy="4" font-size="11">d</tspan>
+@@ 304
+with steering lag τ
+@@ 305
+stable only if L<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> &gt; τv</tspan>
+@@ 306
+MPPI weights
+@@ 307
+w ∝ exp(−(S − S<tspan dy="4" font-size="11">min</tspan><tspan dy="-4">)/λ)</tspan>
+@@ 308
+LEGS
+@@ 309
+statically stable
+@@ 310
+CoM over support polygon
+@@ 311
+duty factor β
+@@ 312
+walk ≥ 0.75, trot 0.5
+@@ 313
+ZMP of a moving CoM
+@@ 314
+LIPM, ω₀ = √(g/z<tspan dy="3" font-size="11">c</tspan><tspan dy="-3">)</tspan>
+@@ 315
+capture point
+@@ 316
+step when
+@@ 317
+push &gt; toe × ω₀ = 0.35 m/s
+@@ 318
+WINGS
+@@ 319
+rotor thrust and drag
+@@ 320
+hover, 1 kg
+@@ 321
+9.81 N total, 2.45 N each
+@@ 322
+mixing matrix
+@@ 323
+underactuated
+@@ 324
+a = g tan θ, u₁ = mg/cos θ
+@@ 325
+differential flatness
+@@ 326
+flat outputs (x, y, z, ψ)
+@@ 327
+wheels steer by arcs · legs keep the CoP under the feet, or step · rotors tilt to move
+@@ 328
+The whole day on one page. Every number comes from a figure, a widget or a source above.
+@@ 329
+<strong>"Nonholonomic means the car can't get there."</strong> It can reach every pose. The constraint limits velocities, not positions; parallel parking makes sideways motion out of Lie brackets, just slowly (about ε²).
+@@ 330
+<strong>"A shorter lookahead always tracks better."</strong> With perfect steering the damping is 0.707 for any L<sub>d</sub>. With a steering lag τ, any L<sub>d</sub> below τv goes unstable, and a long one cuts corners. The best value lies between.
+@@ 331
+<strong>"MPPI needs a differentiable model."</strong> It only runs the model forward and averages; the cost can be anything you can evaluate, even 1,000 for a collision.
+@@ 332
+<strong>"Trotting robots are statically stable because two feet are always down."</strong> Two feet make a line, not an area. The trot is dynamically stable, never statically.
+@@ 333
+<strong>"A quadrotor can push itself sideways."</strong> All rotor thrust is along the body z axis. It must roll or pitch first, so sideways acceleration lags the change in attitude.
+@@ 334
+Q1. A differential-drive robot has v<sub>L</sub> = 0.4 m/s, v<sub>R</sub> = 0.6 m/s and L = 0.30 m. What is its turning radius?
+@@ 335
+R = (L/2)(v<sub>R</sub> + v<sub>L</sub>)/(v<sub>R</sub> − v<sub>L</sub>) = 0.15 × 1.0/0.2 = 0.75 m. 1.5 m is the slip of forgetting the factor 1/2 in v = (v<sub>R</sub> + v<sub>L</sub>)/2; 0.15 m is L/2, the radius of a pivot about one stopped wheel.
+@@ 336
+Q2. A car runs pure pursuit at 10 m/s with a steering lag τ = 0.3 s. Which lookahead keeps the steering loop stable?
+@@ 337
+Any of them: the damping is 0.707 for every lookahead
+@@ 338
+The loop is stable only if L<sub>d</sub> &gt; τv = 0.3 × 10 = 3 m, so only 4 m works. The 0.707 claim holds only for perfect steering; with lag the characteristic polynomial becomes third order, and short lookaheads go unstable.
+@@ 339
+Q3. In MPPI, what happens as the temperature λ goes to 0?
+@@ 340
+The update copies the single best rollout
+@@ 341
+Every rollout gets the same weight
+@@ 342
+The sampling noise shrinks to zero
+@@ 343
+The horizon gets shorter
+@@ 344
+w<sub>k</sub> ∝ exp(−(S<sub>k</sub> − min S)/λ) collapses onto the cheapest rollout, so the ESS drops to 1, as the widget shows at λ = 0.1. Equal weights are the opposite limit, λ → ∞.
+@@ 345
+Q4. A trotting quadruped always has two feet on the ground. Is it statically stable?
+@@ 346
+Yes, two feet are enough to stand
+@@ 347
+Yes, as long as the feet are diagonal
+@@ 348
+Only when it trots slowly
+@@ 349
+No: two feet make a line, so the margin is never positive
+@@ 350
+The support polygon of two feet is a segment with no area. At best the CoM lies exactly on it (margin 0, at mid-stance); otherwise it is off it (−1.29 cm in the widget). A trot is dynamically stable: it stays up by moving.
+@@ 351
+Q5. A robot with z<sub>c</sub> = 0.8 m stands with its CoM over the ankle and is pushed to 0.5 m/s. Where is the capture point, and what must it do if its toe is 0.10 m ahead?
+@@ 352
+0.05 m ahead; the ankle can handle it
+@@ 353
+0.14 m ahead; it must step
+@@ 354
+0.40 m ahead; it must step
+@@ 355
+0.29 m ahead; it must step
+@@ 356
+ξ = ẋ/ω<sub>0</sub> = 0.5 × √(0.8/9.81) = 0.5 × 0.286 = 0.143 m, beyond the 0.10 m toe. 0.29 m comes from forgetting the 0.5 m/s and quoting the time constant 0.286 s itself.
+@@ 357
+Q6. A 1 kg quadrotor holds its altitude while tilted 30°. About how much total thrust does it need?
+@@ 358
+9.81 N, the same as in hover
+@@ 359
+Only the vertical part u<sub>1</sub> cos θ holds the weight, so u<sub>1</sub> = mg/cos 30° = 9.81/0.866 = 11.33 N. 8.5 N is mg × cos 30°, the slip of multiplying instead of dividing.
+@@ 360
+A differential drive turns about its ICC: ω = (v<sub>R</sub> − v<sub>L</sub>)/L, v = (v<sub>R</sub> + v<sub>L</sub>)/2, R = v/ω.
+@@ 361
+Wheels obey ẋ sin θ − ẏ cos θ = 0, a limit on velocities, not on reachable poses; cars follow the bicycle model, while mecanum bases have no such limit.
+@@ 362
+Pure pursuit steers with κ = 2 sin α / L<sub>d</sub>. With steering lag it needs L<sub>d</sub> &gt; τv; too long a lookahead cuts corners. MPPI averages sampled futures with weights exp(−(S − S<sub>min</sub>)/λ).
+@@ 363
+Static stability needs the CoM over the support polygon; trots and bounds are only dynamically stable.
+@@ 364
+The LIPM gives ẍ = ω<sub>0</sub>²(x − p). The capture point ξ = x + ẋ/ω<sub>0</sub> must stay on the foot, or the robot must step onto it.
+@@ 365
+A quadrotor mixes four rotor forces into thrust and three moments, must tilt to translate, and is differentially flat in (x, y, z, ψ).
+@@ 366
+K. M. Lynch and F. C. Park, <a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf"><em>Modern Robotics: Mechanics, Planning, and Control</em></a>, Cambridge University Press, 2017; ch. 13, wheeled mobile robots (preprint PDF, accessed 2026-10-26).
+@@ 367
+R. C. Coulter, <a href="https://www.ri.cmu.edu/pub_files/pub3/coulter_r_craig_1992_1/coulter_r_craig_1992_1.pdf">"Implementation of the Pure Pursuit Path Tracking Algorithm"</a>, CMU-RI-TR-92-01, Robotics Institute, Carnegie Mellon University, 1992 (accessed 2026-10-26).
+@@ 368
+G. Williams, N. Wagener, B. Goldfain, P. Drews, J. M. Rehg, B. Boots, E. A. Theodorou, <a href="https://homes.cs.washington.edu/~bboots/files/InformationTheoreticMPC.pdf">"Information Theoretic MPC for Model-Based Reinforcement Learning"</a>, ICRA 2017 (accessed 2026-10-26).
+@@ 369
+G. Williams, P. Drews, B. Goldfain, J. M. Rehg, E. A. Theodorou, <a href="https://arxiv.org/abs/1707.02342">"Information Theoretic Model Predictive Control: Theory and Applications to Autonomous Driving"</a>, arXiv 1707.02342, 2017 (accessed 2026-10-26).
+@@ 370
+S. Kajita, F. Kanehiro, K. Kaneko, K. Fujiwara, K. Harada, K. Yokoi, H. Hirukawa, <a href="https://people.csail.mit.edu/katiebyl/kb/DW2008/papers_of_tangential_interest/kajita03.pdf">"Biped Walking Pattern Generation by using Preview Control of Zero-Moment Point"</a>, ICRA 2003, pp. 1620–1626 (accessed 2026-10-26).
+@@ 371
+J. Pratt, J. Carff, S. Drakunov, A. Goswami, <a href="http://www.ambarish.com/paper/Pratt_Goswami_Humanoids2006.pdf">"Capture Point: A Step toward Humanoid Push Recovery"</a>, IEEE-RAS Humanoids 2006 (accessed 2026-10-26).
+@@ 372
+R. Tedrake, <a href="https://underactuated.csail.mit.edu/humanoids.html"><em>Underactuated Robotics</em>, ch. 5, "Highly-articulated Legged Robots"</a>, MIT course notes, 2024 (accessed 2026-10-26).
+@@ 373
+R. Tedrake, <a href="https://underactuated.csail.mit.edu/acrobot.html"><em>Underactuated Robotics</em>, ch. 3, "Acrobots, Cart-Poles, and Quadrotors"</a>, MIT course notes, 2024 (accessed 2026-10-26).
+@@ 374
+D. Mellinger and V. Kumar, <a href="https://elearning.ulisboa.pt/pluginfile.php/556974/mod_page/content/2/05980409.pdf">"Minimum Snap Trajectory Generation and Control for Quadrotors"</a>, ICRA 2011, pp. 2520–2525 (accessed 2026-10-26).
+@@ 375
+J. Di Carlo, P. M. Wensing, B. Katz, G. Bledt, S. Kim, <a href="https://dspace.mit.edu/handle/1721.1/138000.2">"Dynamic Locomotion in the MIT Cheetah 3 Through Convex Model-Predictive Control"</a>, IROS 2018; abstract (accessed 2026-10-26).
+@@ 376
+MIT Biomimetic Robotics Lab, <a href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/user/MIT_Controller/Controllers/convexMPC/ConvexMPCLocomotion.cpp">Cheetah-Software, ConvexMPCLocomotion.cpp</a>, GitHub (accessed 2026-10-26).
+@@ 377
+D. Kim, J. Di Carlo, B. Katz, G. Bledt, S. Kim, <a href="https://arxiv.org/abs/1909.06586">"Highly Dynamic Quadruped Locomotion via Whole-Body Impulse Control and Model Predictive Control"</a>, arXiv 1909.06586, 2019 (accessed 2026-10-26).
+@@ 378
+J. Hwangbo, J. Lee, A. Dosovitskiy, D. Bellicoso, V. Tsounis, V. Koltun, M. Hutter, <a href="https://arxiv.org/abs/1901.08652">"Learning agile and dynamic motor skills for legged robots"</a>, <em>Science Robotics</em> 4(26), 2019 (accessed 2026-10-26).
+@@ 379
+J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter, <a href="https://arxiv.org/abs/2010.11251">"Learning Quadrupedal Locomotion over Challenging Terrain"</a>, <em>Science Robotics</em> 5(47), 2020 (accessed 2026-10-26).
+@@ 380
+T. Miki, J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter, <a href="https://arxiv.org/abs/2201.08117">"Learning robust perceptive locomotion for quadrupedal robots in the wild"</a>, <em>Science Robotics</em> 7(62), 2022 (accessed 2026-10-26).
+@@ 381
+Wikipedia, <a href="https://en.wikipedia.org/wiki/Zero_moment_point">"Zero moment point"</a> (accessed 2026-10-26).

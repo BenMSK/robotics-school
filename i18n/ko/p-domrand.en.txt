@@ -1,0 +1,198 @@
+@@ 1
+<span class="eyebrow">2017 · Tobin, Fong, Ray, Schneider, Zaremba &amp; Abbeel · IROS</span>
+@@ 2
+Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World
+@@ 3
+Train on simulated images so varied and so unrealistic that the real world looks like just one more variation.
+@@ 4
+A detector trained only on crude renders with random textures, lights, camera poses and clutter located real objects to about 1.5 cm and was accurate enough to grasp them, without ever seeing a real training image.
+@@ 5
+To learn to spot your friend in a crowd, you could study one perfect photo of her. Then she gets a haircut and you walk straight past. Instead, someone shows you ten thousand silly drawings of her: green hair, purple skin, lit from below, standing on the moon. The only thing that never changes is her shape. After that, the real her on a real street is just drawing number ten thousand and one.
+@@ 6 attr
+Two rows on an axis of image appearance. Top: a single realistic simulator produces a narrow range of images, and the real world lies outside it. Bottom: a randomized simulator produces a wide range of images, and the real world lies inside it.
+@@ 7
+real world
+@@ 8
+training images
+@@ 9
+One simulator look
+@@ 10
+made to look real
+@@ 11
+reality is outside
+@@ 12
+Randomized looks
+@@ 13
+wild, on purpose
+@@ 14
+reality is inside
+@@ 15
+appearance: textures, lights, camera viewpoint
+@@ 16
+The reality gap as a picture. However carefully one simulator is tuned, real images sit a little outside what it produces, and a network has no reason to work there. Spread the simulated images wide enough and reality falls inside the range. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 17
+Deep networks need large amounts of labelled data, and robots are slow and fragile data collectors. A simulator is the obvious source: it is fast, it cannot break, and every image comes with exact labels for free. The catch is the <strong>reality gap</strong>: a network trained on rendered images usually fails on camera images, because renders differ from photographs in lighting, texture, noise and a hundred small ways.
+@@ 18
+The usual responses were to make the renderer more realistic, which is costly and never quite finished, or to adapt the network with real data, which brings back the data collection that simulation was meant to avoid. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 19 attr
+A grid of nine simulated training images of a table with geometric objects, each with different random colours, textures and lighting, next to a single real test photograph of a wooden table with similar objects.
+@@ 20
+<a class="src" href="https://arxiv.org/abs/1703.06907">Figure 1, Tobin 2017</a> Training images on the left, a test image on the right. Nothing on the left tries to look real: tables, walls and objects get arbitrary colours, the lighting changes, and the camera never sits in quite the same place. The only things kept true are the shapes and where they are.
+@@ 21
+Stop chasing realism. Instead of one simulator that looks as real as possible, use thousands that look different from each other in every way that should not matter. The network cannot rely on the colour of the table or the direction of the light, because those change in every image. What stays constant is geometry, so geometry is what it learns.
+@@ 22
+The paper states it as a hypothesis to test: if the variability in simulation is large enough, models trained in simulation will generalize to the real world with no additional training. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 23 attr
+Pipeline in two rows. Training, in simulation only: randomize the scene, render it with MuJoCo, feed the image to a VGG-16 detector, and compare its x, y, z output with the known position using an L2 loss. Test, on the real robot: a webcam image goes to the same detector with the same weights and no fine-tuning, and the robot grasps at the predicted position. Real photos used in training: zero.
+@@ 24
+TRAIN · simulation only
+@@ 25
+TEST · real robot
+@@ 26
+randomize scene
+@@ 27
+render (MuJoCo)
+@@ 28
+VGG-16 detector
+@@ 29
+webcam image
+@@ 30
+same detector
+@@ 31
+grasp at (x, y, z)
+@@ 32
+same weights, no fine-tuning
+@@ 33
+real photos used
+@@ 34
+in training: 0
+@@ 35
+The whole method. The network never sees a photograph until test time, and its weights are not touched afterwards. The grasp itself is ordinary motion planning to the predicted position (<a href="#d11">Day 11</a>). <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 36
+<strong>Randomize the scene.</strong> For every training image, draw at random: the number and shape of distractor objects (0 to 10); the position and texture of every object; the textures of the table, floor, background and robot; the camera's position, orientation and field of view; the number of lights and their position, orientation and shininess; and the type and amount of image noise.
+@@ 37
+<strong>Keep the textures crude.</strong> A texture is a random colour, a gradient between two random colours, or a checker pattern of two random colours. The camera moves within a 10 × 5 × 10 cm box, turns by up to 0.1 rad and changes its field of view by up to 5%.
+@@ 38
+<strong>Render and label.</strong> MuJoCo's built-in renderer draws the scene. The label, the object's (x, y, z), is known exactly.
+@@ 39
+<strong>Train a detector.</strong> A modified VGG-16 network takes a 224 × 224 image and outputs the object's position, trained with a squared-error loss (object localization is a <a href="#d9">Day 9</a> topic).
+@@ 40
+<strong>Use it on the robot.</strong> A real webcam image goes into the same network, and a Fetch robot plans a grasp at the predicted point. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 41
+Try it: the widget randomizes a physics parameter, friction, instead of image textures, but the logic is the same. Widen the training range step by step and watch the expected success rise, then sag. Press Reveal to see the real friction.
+@@ 42
+Notice: the curve's shape and every number in this widget are invented; only the logic is real. With a single simulated friction (training range [0.60, 0.60]) the policy succeeds 0.95 of the time inside its range but only 0.187 on average over plausible real frictions, and the invented model does best at a width of about 1.07. The real friction stays hidden until you press Reveal.
+@@ 43 attr
+Bar chart of average detection error on real images in centimetres for four training variants, each with the object alone and with distractor objects. Full method: 1.3 and 1.8. No image noise: 1.4 and 1.9. No camera randomization: 2.0 and 2.4. No distractors in training: 1.5 and 7.2.
+@@ 44
+object alone
+@@ 45
+with distractor objects
+@@ 46
+error on real images, cm
+@@ 47
+full method
+@@ 48
+no image noise
+@@ 49
+no camera randomization
+@@ 50
+no distractors in training
+@@ 51
+What each kind of randomization buys, from the paper's Table II (each variant trained on 20,000 images). Leaving distractors out of training is harmless until distractors appear, and then the error quadruples. A network is only robust to what it was shown. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017, Table II</a>
+@@ 52 attr
+Two line plots of average error in centimetres. Left: error against thousands of training images from 1 to 128; a pretrained network starts near 4 cm and falls to about 1.5 cm, a network trained from scratch starts near 14 cm and catches up after a few thousand images. Right: error against the number of unique textures; about 15 cm with 10 textures, falling to about 2 cm with 10,000.
+@@ 53
+<a class="src" href="https://arxiv.org/abs/1703.06907">Figures 4 and 5, Tobin 2017</a> Left: error on real images against the number of simulated training images (in thousands, log scale), for a network pretrained on ImageNet and one trained from scratch. Right: error against the number of different textures used. Both say the same thing: variety is what transfers.
+@@ 54
+<strong>Accuracy.</strong> On 480 real webcam images of 8 shapes, 70 to 105 cm from the camera, the error was about 1.5 cm on average, between 0.6 and 3.2 cm depending on the object and on clutter. On simulated images the same detectors reach 0.3 to 0.5 cm, so some gap remains.
+@@ 55
+<strong>Textures.</strong> Performance degrades with fewer than about 1,000 different textures.
+@@ 56
+<strong>Data.</strong> A pretrained network is reasonable with 5,000 images and keeps improving to about 50,000. The authors expected ImageNet pretraining to be essential; with enough simulated data it was not.
+@@ 57
+<strong>Grasping.</strong> The robot picked up the target in 38 of 40 trials in clutter, and a can of Spam among food items it had never seen in 9 of 10. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 58
+The paper gave the idea its name and its slogan: variety beats realism. Within two years the same recipe had moved from images to physics.
+@@ 59
+<strong>Dynamics randomization.</strong> Randomizing 95 physical parameters (link masses, joint damping, friction, controller gains, the control timestep) let a puck-pushing policy with memory, trained only in simulation, succeed on a real arm 0.89 of the time. A policy trained without randomization scored 0.0. <a class="src" href="https://arxiv.org/abs/1710.06537">Peng 2018</a>
+@@ 60
+<strong>Dexterous hands.</strong> OpenAI's Dactyl turned a block in a robot hand a median of 13 times in a row when trained with randomization and 0 without. <a class="src" href="https://arxiv.org/abs/1808.00177">OpenAI 2018</a>
+@@ 61
+<strong>Automatic ranges.</strong> Automatic domain randomization widens each range whenever the policy copes with it, so the ranges need not be chosen by hand. <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a>
+@@ 62
+Randomization is one of the standard sim-to-real tools of <a href="#d13">Day 13</a>. Its complement is to measure what you can: <a href="#p-anymal">Hwangbo 2019</a> learned a model of the real actuators from data instead of randomizing them.
+@@ 63
+<strong>A simple task.</strong> The objects are plain geometric shapes on a table of fixed height, so the problem is close to finding a 2-D position.
+@@ 64
+<strong>Centimetres, not millimetres.</strong> An error of 1.5 cm is enough to grasp a block and too coarse for insertion or assembly.
+@@ 65
+<strong>Vision only.</strong> Nothing about contact or dynamics is randomized here; that came in the follow-up work.
+@@ 66
+<strong>You must guess what to randomize.</strong> The method covers only the differences someone thought of, and the ranges were chosen by hand. Too narrow and reality falls outside; too wide and the task gets harder to learn. Dactyl needed about 100 years of simulated experience with randomization against about 3 years without. <a class="src" href="https://arxiv.org/abs/1808.00177">OpenAI 2018</a>
+@@ 67
+It is short. Read Figure 1 and Section III, which lists exactly what is randomized.
+@@ 68
+Then Table I (accuracy per object), Table II (the ablations charted above) and Figures 4 and 5.
+@@ 69
+End with the grasping experiment and Figure 6.
+@@ 70
+Notation: a "distractor" is an extra object the network must ignore. "Occlusions" means the target is partly hidden.
+@@ 71
+Traps: the horizontal axis of Figure 4 is in thousands of images on a log scale. In Table I, a small superscript 1 marks entries where a network trained from scratch did best.
+@@ 72
+Q1. What is the central idea of domain randomization?
+@@ 73
+Make the simulator as photorealistic as possible
+@@ 74
+Make the simulation so varied that the real world looks like one more sample
+@@ 75
+Fine-tune the network on a few hundred real images
+@@ 76
+Train a second network to turn renders into photographs
+@@ 77
+The paper deliberately uses a crude renderer and unrealistic textures, and no real images at all. Realism and fine-tuning are the two approaches it set out to avoid.
+@@ 78
+Q2. In the paper's ablation, a detector trained without distractor objects is tested on real images that contain distractors. Its error goes from 1.8 cm (full method) to about…
+@@ 79
+1.9 cm
+@@ 80
+2.0 cm
+@@ 81
+2.4 cm
+@@ 82
+7.2 cm
+@@ 83
+7.2 cm, four times worse. The other three numbers are the smaller penalties for dropping noise or camera randomization. The network had never been asked to ignore an extra object, so it could not.
+@@ 84
+Q3. In the widget, training at a single friction value gives 0.95 success inside its range but 0.187 averaged over plausible real frictions. What does that illustrate?
+@@ 85
+Simulators always overestimate friction
+@@ 86
+The policy needs more training steps
+@@ 87
+A policy can be relied on only for conditions it met in training, so a narrow range scores well in simulation and transfers badly
+@@ 88
+Wider ranges always give higher success
+@@ 89
+High success at the one trained value says nothing about neighbouring values. The last option overshoots: in the widget's (invented) model, success sags again when the range gets too wide.
+@@ 90
+Q4. Why not simply randomize every parameter over the widest possible range?
+@@ 91
+A wider range is a harder task: it needs more data and training, and can lower the best achievable performance
+@@ 92
+Simulators cannot draw random numbers fast enough
+@@ 93
+The real world would then fall outside the range
+@@ 94
+Networks cannot take random textures as input
+@@ 95
+One policy must now work everywhere in the range, including in worlds that will never occur. Dactyl needed about 100 simulated years with randomization and about 3 without. Wider ranges make reality more likely to be inside, not less.
+@@ 96
+J. Tobin, R. Fong, A. Ray, J. Schneider, W. Zaremba, P. Abbeel, "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World", IROS 2017. <a href="https://arxiv.org/abs/1703.06907">arXiv:1703.06907</a> · <a href="https://arxiv.org/html/1703.06907v1">HTML</a> (accessed 2026-11-09)
+@@ 97
+X. B. Peng, M. Andrychowicz, W. Zaremba, P. Abbeel, "Sim-to-Real Transfer of Robotic Control with Dynamics Randomization", ICRA 2018. <a href="https://arxiv.org/abs/1710.06537">arXiv:1710.06537</a> (accessed 2026-10-26)
+@@ 98
+OpenAI et al., "Learning Dexterous In-Hand Manipulation", 2018. <a href="https://arxiv.org/abs/1808.00177">arXiv:1808.00177</a> (accessed 2026-10-26)
+@@ 99
+OpenAI et al., "Solving Rubik's Cube with a Robot Hand", 2019. <a href="https://arxiv.org/abs/1910.07113">arXiv:1910.07113</a> (accessed 2026-10-26)

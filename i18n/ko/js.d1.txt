@@ -1,0 +1,928 @@
+@@ anatomy3d
+sensor:["sensor","var(--c5)","SENSE"]
+==
+sensor:["센서","var(--c5)","SENSE"]
+@@ anatomy3d
+compute:["compute","var(--c4)","PLAN"]
+==
+compute:["컴퓨터","var(--c4)","PLAN"]
+@@ anatomy3d
+power:["power","var(--c1)","feeds the loop"]
+==
+power:["전원","var(--c1)","loop에 전력 공급"]
+@@ anatomy3d
+"Safety laser scanners ×2"
+==
+"Safety laser scanner ×2"
+@@ anatomy3d
+"laser scanners"
+==
+"laser scanner"
+@@ anatomy3d
+"Each sweeps a laser beam through a flat plane just above the floor and times the echoes: a 2-D LiDAR. Together they see all the way around the base. If a person or an obstacle comes too close, a safety function stops the robot, whatever the planner wants."
+==
+"각각 바닥 바로 위의 평면을 따라 레이저 빔을 쓸며 반사 시간을 잽니다. 곧 2-D LiDAR입니다. 둘이 함께 base 둘레 전체를 봅니다. 사람이나 장애물이 너무 가까이 오면 planner의 의도와 상관없이 안전 기능이 로봇을 멈춥니다."
+@@ anatomy3d
+"2 × SICK nanoScan3, front and rear, 360° coverage; they back the base's 12 safety functions."
+==
+"2 × SICK nanoScan3, 앞뒤에 하나씩, 360° 커버. base의 안전 기능 12가지를 뒷받침합니다."
+@@ anatomy3d
+"3D cameras ×2"
+==
+"3D 카메라 ×2"
+@@ anatomy3d
+"3D cameras"
+==
+"3D 카메라"
+@@ anatomy3d
+"Depth cameras that look ahead for what the flat laser plane misses, such as overhangs and pallets."
+==
+"평평한 레이저 평면이 놓치는 돌출부나 팔레트 같은 것을 찾아 앞을 보는 depth 카메라입니다."
+@@ anatomy3d
+"114° horizontal field of view."
+==
+"수평 시야각 114°."
+@@ anatomy3d
+"Proximity sensors ×8"
+==
+"근접 센서 ×8"
+@@ anatomy3d
+"proximity sensors"
+==
+"근접 센서"
+@@ anatomy3d
+"A ring of short-range sensors around the skirt of the base, for objects very close to it."
+==
+"base 아래쪽 둘레를 고리처럼 두른 단거리 센서로, base에 아주 가까운 물체를 감지합니다."
+@@ anatomy3d
+"8 sensors around the base."
+==
+"base 둘레에 센서 8개."
+@@ anatomy3d
+"Gyroscopes measure turn rate and accelerometers measure acceleration. Fused with the wheel encoders, they tell the robot how it moved over the last instant (Day 8)."
+==
+"자이로스코프는 회전율을, 가속도계는 가속도를 잽니다. 바퀴 encoder와 융합하면 로봇이 방금 어떻게 움직였는지 알 수 있습니다(Day 8)."
+@@ anatomy3d
+"6 axes: 3 gyroscopes + 3 accelerometers. A typical part (the MiR spec page lists none); the D435i wrist camera has one built in."
+==
+"6축: 자이로스코프 3개 + 가속도계 3개. 전형적인 부품입니다(MiR 사양 페이지에는 나와 있지 않습니다). D435i 손목 카메라에도 하나가 내장되어 있습니다."
+@@ anatomy3d
+"Wheel encoders"
+==
+"바퀴 encoder"
+@@ anatomy3d
+"wheel encoders"
+==
+"바퀴 encoder"
+@@ anatomy3d
+"Count how far each wheel has turned. Adding up those small steps gives odometry: a running estimate of the base's pose that slowly drifts."
+==
+"각 바퀴가 얼마나 돌았는지 셉니다. 이 작은 움직임을 더하면 odometry가 됩니다. base의 pose를 계속 추정한 값으로, 천천히 drift합니다."
+@@ anatomy3d
+"ROS convention: odometry publishes odom → base_link, and localization corrects the drift with map → odom."
+==
+"ROS 관례: odometry는 odom → base_link를 publish하고, localization은 map → odom으로 drift를 보정합니다."
+@@ anatomy3d
+"Joint encoders ×6"
+==
+"Joint encoder ×6"
+@@ anatomy3d
+"joint encoders"
+==
+"joint encoder"
+@@ anatomy3d
+"Measure each arm joint's angle. The six angles q = (θ₁, …, θ₆) are all the controller needs to compute where the gripper is: forward kinematics, Day 3."
+==
+"팔의 각 joint 각도를 잽니다. 제어기는 각도 6개 q = (θ₁, …, θ₆)만 있으면 gripper의 위치를 계산할 수 있습니다. 이것이 forward kinematics입니다(Day 3)."
+@@ anatomy3d
+"Read by the arm controller at its 500 Hz system update."
+==
+"팔 제어기가 500 Hz system update로 읽습니다."
+@@ anatomy3d
+"Force/torque sensor"
+==
+"Force/torque 센서"
+@@ anatomy3d
+"force/torque sensor"
+==
+"force/torque 센서"
+@@ anatomy3d
+"Feels pushes and twists at the tool flange: contact, insertion, a person guiding the arm by hand."
+==
+"tool flange에 걸리는 밀힘과 비틀림을 느낍니다. 접촉, 삽입, 사람이 손으로 팔을 이끄는 경우가 그 예입니다."
+@@ anatomy3d
+"Range ±50 N and ±10 N·m; accuracy ±4.0 N and ±0.3 N·m (UR5e tool flange)."
+==
+"범위 ±50 N, ±10 N·m. 정확도 ±4.0 N, ±0.3 N·m (UR5e tool flange)."
+@@ anatomy3d
+"Wrist RGB-D camera"
+==
+"손목 RGB-D 카메라"
+@@ anatomy3d
+"wrist camera"
+==
+"손목 카메라"
+@@ anatomy3d
+"Colour plus depth from close up: it finds the object to grasp and how far away it is (Day 9)."
+==
+"가까이에서 컬러와 depth를 함께 얻습니다. grasp할 물체를 찾고 그 거리를 잽니다(Day 9)."
+@@ anatomy3d
+"D435i class: RGB 1920×1080 at 30 fps; depth 0.3–3 m over an 87° × 58° field."
+==
+"D435i급: RGB 1920×1080, 30 fps. depth 0.3–3 m, 시야 87° × 58°."
+@@ anatomy3d
+"Drive wheels and motors"
+==
+"구동 바퀴와 모터"
+@@ anatomy3d
+"drive wheels"
+==
+"구동 바퀴"
+@@ anatomy3d
+"Electric motors turn the wheels to drive and steer the base. It is drawn here as a generic two-wheel differential drive with casters (Day 12)."
+==
+"전기 모터가 바퀴를 돌려 base를 주행하고 조향합니다. 여기서는 caster가 달린 일반적인 2륜 differential drive로 그렸습니다(Day 12)."
+@@ anatomy3d
+"Carries up to 250 kg at up to 2.0 m/s."
+==
+"최대 250 kg을 최고 2.0 m/s로 나릅니다."
+@@ anatomy3d
+"Arm joints ×6"
+==
+"팔 joint ×6"
+@@ anatomy3d
+"arm joints"
+==
+"팔 joint"
+@@ anatomy3d
+"Six rotary joints, each a motor turning the next link through a gearbox. Together they place the gripper anywhere in reach, at any orientation."
+==
+"rotary joint 6개로, 각각 모터가 기어박스를 거쳐 다음 link를 돌립니다. 함께 움직여 닿는 범위 안 어디든 어떤 orientation으로든 gripper를 놓습니다."
+@@ anatomy3d
+"±360° range and up to 180°/s per joint; 5 kg payload, 850 mm reach. Modern Robotics notes the UR5's joints pair brushless motors with 100:1 harmonic drives."
+==
+"joint당 범위 ±360°, 최대 180°/s. payload 5 kg, reach 850 mm. Modern Robotics에 따르면 UR5의 joint는 brushless 모터와 100:1 harmonic drive를 짝지어 씁니다."
+@@ anatomy3d
+"The end-effector: two fingers that close on an object (Day 7)."
+==
+"end-effector입니다. 손가락 두 개가 물체를 오므려 잡습니다(Day 7)."
+@@ anatomy3d
+"Its mass counts against the arm's 5 kg payload."
+==
+"gripper의 질량은 팔의 5 kg payload에 포함됩니다."
+@@ anatomy3d
+"Arm control box"
+==
+"팔 제어 박스"
+@@ anatomy3d
+"arm controller"
+==
+"팔 제어기"
+@@ anatomy3d
+"Runs the arm's real-time controller and its safety system: it reads the joint encoders, sends motor commands and checks speed and force limits."
+==
+"팔의 실시간 제어기와 안전 시스템을 돌립니다. joint encoder를 읽고, 모터 명령을 보내고, 속도와 힘의 한계를 점검합니다."
+@@ anatomy3d
+"500 Hz system update and 17 safety functions; ROS and ROS 2 are among its listed interfaces."
+==
+"500 Hz system update, 안전 기능 17가지. 지원 인터페이스에 ROS와 ROS 2가 들어 있습니다."
+@@ anatomy3d
+"Onboard PC (ROS 2)"
+==
+"온보드 PC (ROS 2)"
+@@ anatomy3d
+"onboard PC"
+==
+"온보드 PC"
+@@ anatomy3d
+"Runs the robot's software on ROS 2: sensor drivers, localization, the Nav2 path planner and controller, and the task logic."
+==
+"로봇의 소프트웨어를 ROS 2 위에서 돌립니다. 센서 driver, localization, Nav2 path planner와 제어기, 작업 로직이 여기서 돕니다."
+@@ anatomy3d
+"Nav2 defaults: replan the global path at 1 Hz; local controller at 20 Hz."
+==
+"Nav2 기본값: global path 재계획 1 Hz, local 제어기 20 Hz."
+@@ anatomy3d
+"Lithium-ion battery"
+==
+"리튬 이온 배터리"
+@@ anatomy3d
+"battery"
+==
+"배터리"
+@@ anatomy3d
+"Powers the motors, sensors and computers; the robot docks to recharge."
+==
+"모터, 센서, 컴퓨터에 전력을 공급합니다. 로봇은 dock에 붙어 충전합니다."
+@@ anatomy3d
+"Up to 13 h at maximum payload and at least 3000 charge cycles. The arm alone draws about 200 W in moderate use, 570 W at most."
+==
+"최대 payload로 최장 13시간, 충전 사이클은 3000회 이상. 팔만 따로 보면 보통 사용에서 약 200 W, 최대 570 W를 씁니다."
+@@ anatomy3d
+"Anatomy of a mobile manipulator"
+==
+"Mobile manipulator의 구조"
+@@ anatomy3d
+"A UR5e-class arm on a MiR250-class base, built from real spec sheets. Tap a part, pick it from the list, or light up a whole category. Drag to turn."
+==
+"MiR250급 base 위에 UR5e급 팔을 얹은 모델로, 실제 사양서를 바탕으로 만들었습니다. 부품을 누르거나, 목록에서 고르거나, 카테고리 전체를 켜 보세요. 드래그하면 돌릴 수 있습니다."
+@@ anatomy3d
+"3-D model of a mobile manipulator: wheeled base with laser scanners, cameras, battery and computers, and a six-joint arm with a gripper and wrist camera. Tap a part to see what it does."
+==
+"mobile manipulator의 3-D 모델: laser scanner, 카메라, 배터리, 컴퓨터가 달린 바퀴 base와 gripper, 손목 카메라가 달린 6-joint 팔. 부품을 누르면 하는 일을 볼 수 있습니다."
+@@ anatomy3d
+"Part"
+==
+"부품"
+@@ anatomy3d
+"(none: show a category)"
+==
+"(없음: 카테고리 표시)"
+@@ anatomy3d
+"Next part →"
+==
+"다음 부품 →"
+@@ anatomy3d
+"Sensors"
+==
+"센서"
+@@ anatomy3d
+"Actuators"
+==
+"Actuator"
+@@ anatomy3d
+"Compute"
+==
+"컴퓨터"
+@@ anatomy3d
+"Power"
+==
+"전원"
+@@ anatomy3d
+"All parts"
+==
+"모든 부품"
+@@ anatomy3d
+"What it does: "
+==
+"하는 일: "
+@@ anatomy3d
+"Typical spec: "
+==
+"대표 사양: "
+@@ anatomy3d
+"14 parts on one robot: "
+==
+"로봇 하나에 부품 14개: "
+@@ anatomy3d
+"8 sensors, 3 actuators, 2 computers and 1 battery. Sensors feed SENSE, computers PLAN, actuators ACT, and the battery feeds them all. Tap a part to read about it."
+==
+"센서 8개, actuator 3개, 컴퓨터 2대, 배터리 1개. 센서는 SENSE, 컴퓨터는 PLAN, actuator는 ACT를 담당하고, 배터리는 이 모두에 전력을 공급합니다. 부품을 누르면 설명을 읽을 수 있습니다."
+@@ anatomy3d
+ps.length+" "+c[0]+(ps.length>1&&cat!=="compute"?"s":"")+" ("+c[2]+"): "
+==
+c[0]+" "+ps.length+(cat==="compute"?"대":"개")+" ("+c[2]+"): "
+@@ anatomy3d
+"Parts"
+==
+"부품"
+@@ anatomy3d
+"8 sensors · 3 actuators · 2 compute · 1 power"
+==
+"센서 8 · actuator 3 · 컴퓨터 2 · 전원 1"
+@@ anatomy3d
+"base x, y, heading + 6 arm joints"
+==
+"base x, y, heading + 팔 joint 6개"
+@@ anatomy3d
+"position + orientation: 3 DOF to spare"
+==
+"위치 + orientation: 3 DOF 여유"
+@@ dof
+"Door hinge"
+==
+"문 경첩"
+@@ dof
+"One revolute joint between a door and its frame: 1 DOF, the door angle."
+==
+"문과 문틀 사이의 revolute joint 하나: 1 DOF, 곧 문의 각도입니다."
+@@ dof
+"Planar 2R arm"
+==
+"평면 2R 팔"
+@@ dof
+"An open chain: dof = Σfᵢ = 2. Enough to put the tip anywhere in reach, not to choose its angle too."
+==
+"open chain: dof = Σfᵢ = 2. 닿는 범위 어디에든 끝점을 놓을 수 있지만 그 각도까지 고를 수는 없습니다."
+@@ dof
+"Planar 3R arm"
+==
+"평면 3R 팔"
+@@ dof
+"3 DOF: the tip's x, y and angle φ, a full planar pose."
+==
+"3 DOF: 끝점의 x, y, 각도 φ, 곧 평면 pose 전체입니다."
+@@ dof
+"Planar four-bar linkage"
+==
+"평면 four-bar linkage"
+@@ dof
+"One closed loop costs 3 freedoms: 4 − 3 = 1. One motor on the crank drives everything, and every point moves along a curve."
+==
+"closed loop 하나는 자유도 3개를 가져갑니다: 4 − 3 = 1. crank의 모터 하나가 전체를 움직이고, 모든 점은 곡선을 따라 움직입니다."
+@@ dof
+"Parallelogram + extra bar (a trap)"
+==
+"평행사변형 + 추가 bar (함정)"
+@@ dof
+"The formula says 0, a rigid truss, yet it moves with 1 DOF: the third crank repeats a constraint the other two already impose. Grübler is a lower bound."
+==
+"공식은 0, 곧 rigid truss라고 하지만 실제로는 1 DOF로 움직입니다. 세 번째 crank가 다른 둘이 이미 건 constraint를 되풀이하기 때문입니다. Grübler는 하한입니다."
+@@ dof
+"Spatial 6R arm (UR5e)"
+==
+"공간 6R 팔 (UR5e)"
+@@ dof
+"An open chain has no loops, so dof = Σfᵢ = 6: just enough for any position and orientation in reach."
+==
+"open chain에는 loop가 없으므로 dof = Σfᵢ = 6입니다. 닿는 범위 안의 어떤 위치와 orientation이든 만들기에 딱 맞는 수입니다."
+@@ dof
+"7-DOF arm (Franka FR3)"
+==
+"7-DOF 팔 (Franka FR3)"
+@@ dof
+"7 DOF for a 6-D task: 1 redundant DOF, so the elbow can swing while the hand stays still."
+==
+"6-D task에 7 DOF: redundant DOF가 1개이므로 손을 그대로 둔 채 팔꿈치를 돌릴 수 있습니다."
+@@ dof
+"Six legs, each U–P–S; the six P joints are the motors. 6 DOF at the platform, from a closed-chain count."
+==
+"다리 6개가 각각 U–P–S이고, P joint 6개가 모터입니다. closed chain으로 세면 platform은 6 DOF입니다."
+@@ dof
+"Quadrotor (a free body)"
+==
+"Quadrotor (자유로운 물체)"
+@@ dof
+"No joints: a free rigid body has 6 DOF. Only 4 rotor thrusts drive them, so it is underactuated."
+==
+"joint가 없습니다. 자유로운 rigid body는 6 DOF입니다. 이를 구동하는 rotor 추력은 4개뿐이므로 underactuated입니다."
+@@ dof
+"Car on a plane"
+==
+"평면 위의 자동차"
+@@ dof
+"Build your own"
+==
+"직접 만들기"
+@@ dof
+"Diagram of the chosen mechanism: links, joints and the hatched ground"
+==
+"선택한 메커니즘의 그림: link, joint, 빗금 친 ground"
+@@ dof
+"Freedom budget: green cells are the freedoms of the free bodies, red cells what the joints remove"
+==
+"자유도 예산: 초록색 칸은 자유로운 물체의 자유도, 빨간색 칸은 joint가 없애는 자유도"
+@@ dof
+"wall + frame = ground"
+==
+"벽 + 문틀 = ground"
+@@ dof
+"door"
+==
+"문"
+@@ dof
+"hinge = R joint, f = 1"
+==
+"경첩 = R joint, f = 1"
+@@ dof
+"1 number says where"
+==
+"숫자 하나로 문의"
+@@ dof
+"the door is: its angle"
+==
+"위치를 말함: 각도"
+@@ dof
+"tool angle φ"
+==
+"tool 각도 φ"
+@@ dof
+"coupler point traces"
+==
+"coupler point는"
+@@ dof
+"a curve: 1 DOF"
+==
+"곡선을 그림: 1 DOF"
+@@ dof
+"formula: 0 (rigid)"
+==
+"공식: 0 (rigid)"
+@@ dof
+"truth: it moves, 1 DOF"
+==
+"실제: 움직임, 1 DOF"
+@@ dof
+"(faded: another pose)"
+==
+"(흐린 선: 다른 pose)"
+@@ dof
+"6 revolute joints"
+==
+"revolute joint 6개"
+@@ dof
+"7 links with the base"
+==
+"base 포함 link 7개"
+@@ dof
+"no closed loop"
+==
+"closed loop 없음"
+@@ dof
+"7 revolute joints"
+==
+"revolute joint 7개"
+@@ dof
+"one more than a 6-D"
+==
+"6-D pose에 필요한"
+@@ dof
+"pose needs"
+==
+"수보다 하나 많음"
+@@ dof
+"▬ P joint, f = 1 (motor)"
+==
+"▬ P joint, f = 1 (모터)"
+@@ dof
+"14 links, 18 joints"
+==
+"link 14개, joint 18개"
+@@ dof
+"4 inputs: thrusts f₁…f₄"
+==
+"입력 4개: 추력 f₁…f₄"
+@@ dof
+"✕ no sideways slip"
+==
+"✕ 옆 미끄러짐 없음"
+@@ dof
+"inputs (v, ω): 2"
+==
+"입력 (v, ω): 2"
+@@ dof
+"dots: links, lines: joints"
+==
+"점: link, 선: joint"
+@@ dof
+"some links float free"
+==
+"일부 link는 떠 있음"
+@@ dof
+join(", ")||"none"
+==
+join(", ")||"없음"
+@@ dof
+"freedoms of the "+(c.N-1)+" free bod"+(c.N===2?"y":"ies")+": m(N − 1) = "+c.m+" × "+(c.N-1)+" = "+Fr
+==
+"자유로운 물체 "+(c.N-1)+"개의 자유도: m(N − 1) = "+c.m+" × "+(c.N-1)+" = "+Fr
+@@ dof
+"removed by the "+c.nJ+" joint"+(c.nJ===1?"":"s")+": Σ(m − fᵢ) = "
+==
+"joint "+c.nJ+"개가 없앰: Σ(m − fᵢ) = "
+@@ dof
+"left over: "+Fr+" − "+Ct+" = "+d+" freedom"+(d>1?"s":"")+" → dof = "+d
+==
+"남은 자유도: "+Fr+" − "+Ct+" = "+d+" → dof = "+d
+@@ dof
+"nothing left over: "+Fr+" − "+Ct+" = 0 → a rigid structure"
+==
+"남은 자유도 없음: "+Fr+" − "+Ct+" = 0 → rigid 구조물"
+@@ dof
+"over-constrained: "+Fr+" − "+Ct+" = "+d1_m(d)+" → a structure with "+(-d)+" redundant constraint"+(d<-1?"s":"")
+==
+"over-constrained: "+Fr+" − "+Ct+" = "+d1_m(d)+" → redundant constraint가 "+(-d)+"개인 구조물"
+@@ dof
+"…but the real linkage moves with "+c.real+" DOF: the extra crank adds no new constraint"
+==
+"…하지만 실제 linkage는 "+c.real+" DOF로 움직임: 추가된 crank는 새 constraint를 더하지 않음"
+@@ dof
+"Grübler does not apply: rolling without slipping limits velocities, not positions."
+==
+"Grübler 적용 불가: 미끄러짐 없는 구름은 위치가 아니라 속도를 제한합니다."
+@@ dof
+"Nonholonomic: 3 DOF of pose, 2 directions of motion at any instant, every pose reachable."
+==
+"Nonholonomic: pose는 3 DOF, 매 순간 운동 방향은 2개, 모든 pose에 도달 가능."
+@@ dof
+"Car: configuration q = (x, y, φ), so the C-space is ℝ² × S¹ with 3 DOF. Inputs: forward speed v and turn rate ω, so ẋ = v cos φ, ẏ = v sin φ, φ̇ = ω. No sideways slip, ẋ sin φ − ẏ cos φ = 0, removes one direction of motion but no reachable pose: the car can still parallel-park."
+==
+"자동차: configuration q = (x, y, φ)이므로 C-space는 ℝ² × S¹이고 3 DOF입니다. 입력은 전진 속도 v와 회전율 ω이므로 ẋ = v cos φ, ẏ = v sin φ, φ̇ = ω입니다. 옆으로 미끄러지지 않는다는 조건 ẋ sin φ − ẏ cos φ = 0은 운동 방향을 하나 없애지만 도달 가능한 pose는 줄이지 않습니다. 자동차는 여전히 평행 주차를 할 수 있습니다."
+@@ dof
+"x, y and heading φ"
+==
+"x, y, heading φ"
+@@ dof
+"inputs"
+==
+"입력"
+@@ dof
+"speed v, turn rate ω"
+==
+"속도 v, 회전율 ω"
+@@ dof
+"motion directions"
+==
+"운동 방향"
+@@ dof
+"2 at a time"
+==
+"한 번에 2개"
+@@ dof
+"rolling, no sideways slip"
+==
+"구름, 옆 미끄러짐 없음"
+@@ dof
+"rolling is a velocity constraint"
+==
+"구름은 속도 constraint"
+@@ dof
+"<br>Closed loops L = J − N + 1 = "
+==
+"<br>Closed loop 수 L = J − N + 1 = "
+@@ dof
+", so dof = Σf<sub>i</sub> − m·L = "
+==
+", 따라서 dof = Σf<sub>i</sub> − m·L = "
+@@ dof
+"<br>No joints: nothing ties the body to the ground, so it keeps all "+c.m+" freedoms."
+==
+"<br>joint 없음: 물체를 ground에 묶는 것이 없으므로 자유도 "+c.m+"개가 모두 남습니다."
+@@ dof
+"<br>J &lt; N − 1: some bodies are not joined to the rest, and each loose body keeps all "+c.m+" freedoms."
+==
+"<br>J &lt; N − 1: 일부 물체가 나머지와 이어져 있지 않고, 떨어진 물체마다 자유도 "+c.m+"개가 모두 남습니다."
+@@ dof
+"A mechanism with "+c.dof+" DOF, if its constraints are independent."
+==
+"constraint가 독립이라면 "+c.dof+" DOF 메커니즘입니다."
+@@ dof
+"A rigid structure, unless some constraints repeat (like the parallelogram)."
+==
+"(평행사변형처럼) 겹치는 constraint가 없다면 rigid 구조물입니다."
+@@ dof
+"An over-constrained structure, unless some constraints repeat."
+==
+"겹치는 constraint가 없다면 over-constrained 구조물입니다."
+@@ dof
+"planar"
+==
+"평면"
+@@ dof
+"spatial"
+==
+"공간"
+@@ dof
+(c.N-1)+" moving + ground"
+==
+"움직이는 것 "+(c.N-1)+"개 + ground"
+@@ dof
+"joint freedoms"
+==
+"joint 자유도"
+@@ dof
+"real linkage: "
+==
+"실제 linkage: "
+@@ dof
+"4 inputs: underactuated"
+==
+"입력 4개: underactuated"
+@@ dof
+"independent inputs"
+==
+"독립 입력"
+@@ dof
+"structure"
+==
+"구조물"
+@@ dof
+"door angle"
+==
+"문 각도"
+@@ dof
+"crank angle"
+==
+"crank 각도"
+@@ dof
+lab.length+" sliders pin down the pose"
+==
+"슬라이더 "+lab.length+"개가 pose를 정합니다"
+@@ dof
+"1 slider pins down the pose"
+==
+"슬라이더 1개가 pose를 정합니다"
+@@ dof
+" (the formula said 0)"
+==
+" (공식의 답은 0)"
+@@ dof
+"Mechanism"
+==
+"메커니즘"
+@@ dof
+"Space"
+==
+"공간"
+@@ dof
+"planar (m = 3)"
+==
+"평면 (m = 3)"
+@@ dof
+"spatial (m = 6)"
+==
+"공간 (m = 6)"
+@@ dof
+"Links N (incl. ground)"
+==
+"Link 수 N (ground 포함)"
+@@ dof
+"1-freedom joints (R, P, H)"
+==
+"자유도 1인 joint (R, P, H)"
+@@ dof
+"2-freedom joints (U, C)"
+==
+"자유도 2인 joint (U, C)"
+@@ dof
+"3-freedom joints (S)"
+==
+"자유도 3인 joint (S)"
+@@ dof
+"Grübler's formula, mechanism by mechanism"
+==
+"Grübler's formula, 메커니즘별로"
+@@ dof
+"Pick a mechanism: count its links N and joints J, add the joint freedoms, and the formula gives its degrees of freedom. The bar below shows the budget: freedoms of the free bodies minus what the joints remove."
+==
+"메커니즘을 고르세요. link 수 N과 joint 수 J를 세고 joint 자유도를 더하면 공식이 degrees of freedom을 알려 줍니다. 아래 막대는 예산을 보여 줍니다. 자유로운 물체의 자유도에서 joint가 없애는 자유도를 뺀 값입니다."
+@@ spa
+"controller"
+==
+"제어기"
+@@ spa
+"camera frame"
+==
+"카메라 프레임"
+@@ spa
+"arm servo"
+==
+"팔 servo"
+@@ spa
+"arm torque loop"
+==
+"팔 torque loop"
+@@ spa
+"Nav2 replanning"
+==
+"Nav2 재계획"
+@@ spa
+"replan"
+==
+"재계획"
+@@ spa
+"camera"
+==
+"카메라"
+@@ spa
+"Sense–plan–act loop: world, sense, plan, control, act. A dot lights when its loop fires."
+==
+"Sense–plan–act loop: 세계, sense, plan, control, act. 해당 loop가 실행될 때 점이 켜집니다."
+@@ spa
+"Timeline: one row per loop, a tick each time it fires, a playhead and the age of the newest data"
+==
+"타임라인: loop마다 한 줄, 실행될 때마다 tick 하나, 재생 위치, 최신 데이터가 얼마나 오래되었는지"
+@@ spa
+"people,"
+==
+"사람,"
+@@ spa
+"obstacles"
+==
+"장애물"
+@@ spa
+"wheels and joints move: the world changes, and the loop starts again"
+==
+"바퀴와 joint가 움직이면 세계가 바뀌고 loop가 다시 시작됩니다"
+@@ spa
+"safety scanner → stop: skips PLAN, runs on its own"
+==
+"safety scanner → 정지: PLAN을 건너뛰고 독립 동작"
+@@ spa
+"At t = "+fT(t)+": the newest plan is "+ms(A[0])+" ms old, so at "+v.toFixed(1)+" m/s the robot has moved "+fD(v*A[0])+" since it was made. Newest LiDAR scan: "+ms(A[1])+" ms ("+fD(v*A[1])+"). Newest command: "+ms(A[2])+" ms ("+fD(v*A[2])+"). Newest camera frame: "+ms(A[3])+" ms ("+fD(v*A[3])+")."
+==
+"t = "+fT(t)+"에서: 최신 plan은 "+ms(A[0])+" ms 전의 것이고, "+v.toFixed(1)+" m/s로 달리는 로봇은 그 뒤로 "+fD(v*A[0])+"를 움직였습니다. 최신 LiDAR scan: "+ms(A[1])+" ms ("+fD(v*A[1])+"). 최신 명령: "+ms(A[2])+" ms ("+fD(v*A[2])+"). 최신 카메라 프레임: "+ms(A[3])+" ms ("+fD(v*A[3])+")."
+@@ spa
+Math.round(l.f*T).toLocaleString("en-US")+" in "+fT(T)
+==
+fT(T)+"에 "+Math.round(l.f*T).toLocaleString("en-US")+"회"
+@@ spa
+fHz(l.f)+": every "+fT(1/l.f)+", "+fD(v/l.f)+" per tick"
+==
+fHz(l.f)+": "+fT(1/l.f)+"마다, tick당 "+fD(v/l.f)
+@@ spa
+"Window"
+==
+"시간 창"
+@@ spa
+"1 second"
+==
+"1초"
+@@ spa
+"100 ms (zoom ×10)"
+==
+"100 ms (×10 확대)"
+@@ spa
+"10 ms (zoom ×100)"
+==
+"10 ms (×100 확대)"
+@@ spa
+"LiDAR mode"
+==
+"LiDAR 모드"
+@@ spa
+"Playhead"
+==
+"재생 위치"
+@@ spa
+"Robot speed"
+==
+"로봇 속도"
+@@ spa
+"Sense–plan–act, as loops running at different rates"
+==
+"Sense–plan–act, 서로 다른 주파수로 도는 loop들"
+@@ spa
+"A mobile manipulator's main loops, at the rates their documentation gives. Play runs one window in slow motion (8 s per window); each tick is one time that loop fires. Ticks are drawn in phase for clarity."
+==
+"mobile manipulator의 주요 loop를 문서에 나온 주파수로 보여 줍니다. 재생을 누르면 시간 창 하나를 슬로 모션으로 돌립니다(창 하나에 8 s). tick 하나는 그 loop가 한 번 실행된 것입니다. 보기 쉽도록 tick의 위상을 맞춰 그렸습니다."
+@@ d1derive
+"One free body"
+==
+"자유로운 물체 하나"
+@@ d1derive
+"a body in the plane: x, y and an angle θ → m = 3"
+==
+"평면의 물체: x, y와 각도 θ → m = 3"
+@@ d1derive
+"a body in space: x, y, z and three angles → m = 6"
+==
+"공간의 물체: x, y, z와 각도 세 개 → m = 6"
+@@ d1derive
+"A planar body with arrows for x, y and θ; a box in space with three translations and three rotations"
+==
+"x, y, θ 화살표가 있는 평면의 물체와, 병진 3개와 회전 3개가 있는 공간의 상자"
+@@ d1derive
+"plane: 3 freedoms"
+==
+"평면: 자유도 3개"
+@@ d1derive
+"space: 3 + 3 = 6 freedoms"
+==
+"공간: 3 + 3 = 자유도 6개"
+@@ d1derive
+"and a turn about each axis"
+==
+"그리고 각 축에 대한 회전"
+@@ d1derive
+"Free bodies: m(N − 1)"
+==
+"자유로운 물체: m(N − 1)"
+@@ d1derive
+"N = 4 links, counting the ground; the ground never moves"
+==
+"N = link 4개, ground 포함. ground는 움직이지 않습니다"
+@@ d1derive
+"freedoms before any joint: m(N − 1) = 3 × (4 − 1) = 9"
+==
+"joint를 달기 전의 자유도: m(N − 1) = 3 × (4 − 1) = 9"
+@@ d1derive
+"A four-bar taken apart: three loose links with 3 freedoms each above a hatched ground with none"
+==
+"분해한 four-bar: 자유도가 3개씩인 떨어진 link 3개와, 자유도가 없는 빗금 친 ground"
+@@ d1derive
+"ground: 0 freedoms (link 4)"
+==
+"ground: 자유도 0 (link 4)"
+@@ d1derive
+"A joint removes m − f"
+==
+"joint는 m − f를 없앱니다"
+@@ d1derive
+"joint i leaves f<sub>i</sub> relative freedoms, so it removes c<sub>i</sub> = m − f<sub>i</sub>"
+==
+"joint i는 상대 자유도 f<sub>i</sub>개를 남기므로 c<sub>i</sub> = m − f<sub>i</sub>를 없앱니다"
+@@ d1derive
+"revolute in the plane: 3 − 1 = 2  ·  spherical in space: 6 − 3 = 3"
+==
+"평면의 revolute: 3 − 1 = 2  ·  공간의 spherical: 6 − 3 = 3"
+@@ d1derive
+"Two links pinned by a revolute joint: relative x and y are crossed out, the relative angle remains. A table of joint freedoms."
+==
+"revolute joint로 연결된 link 2개: 상대 x와 y는 지워지고 상대 각도만 남습니다. joint 자유도 표."
+@@ d1derive
+"✕ slide in x"
+==
+"✕ x로 이동"
+@@ d1derive
+"✕ slide in y"
+==
+"✕ y로 이동"
+@@ d1derive
+"✓ turn: f = 1"
+==
+"✓ 회전: f = 1"
+@@ d1derive
+"R joint in the plane removes 2"
+==
+"평면의 R joint는 2개를 없앰"
+@@ d1derive
+"Subtract every joint"
+==
+"모든 joint를 빼기"
+@@ d1derive
+"The four-bar assembled; each of its four revolute joints is tagged minus 2"
+==
+"조립된 four-bar. revolute joint 4개에 각각 −2 표시"
+@@ d1derive
+"9 freedoms"
+==
+"자유도 9개"
+@@ d1derive
+"− 4 joints × 2"
+==
+"− joint 4개 × 2"
+@@ d1derive
+"Grübler's formula with each symbol labelled: m, N, J and f sub i"
+==
+"기호마다 이름을 붙인 Grübler's formula: m, N, J, f sub i"
+@@ d1derive
+"3 in the plane, 6 in space"
+==
+"평면 3, 공간 6"
+@@ d1derive
+"links, counting the ground"
+==
+"ground 포함 link 수"
+@@ d1derive
+"joints"
+==
+"joint 수"
+@@ d1derive
+"freedoms of joint i"
+==
+"joint i의 자유도"
+@@ d1derive
+"open chains have J = N − 1, so dof = Σfᵢ"
+==
+"open chain은 J = N − 1이므로 dof = Σfᵢ"
+@@ d1derive
+"Loops, and the fine print"
+==
+"Loop와 단서 조항"
+@@ d1derive
+"L = J − N + 1 closed loops  ⇒  dof = Σf<sub>i</sub> − m·L"
+==
+"closed loop L = J − N + 1개  ⇒  dof = Σf<sub>i</sub> − m·L"
+@@ d1derive
+"each closed loop costs m freedoms; open chains (L = 0) keep them all"
+==
+"closed loop 하나마다 자유도 m개가 사라집니다. open chain(L = 0)은 모두 유지합니다"
+@@ d1derive
+"dependent constraints: the count is only a lower bound"
+==
+"종속 constraint가 있으면 이 값은 하한일 뿐입니다"
+@@ d1derive
+"A parallelogram linkage with an extra parallel bar: the formula gives 0, yet it moves with one degree of freedom"
+==
+"평행한 bar를 추가한 평행사변형 linkage. 공식은 0이지만 degree of freedom 1개로 움직입니다"
+@@ d1derive
+"…but it moves: 1 DOF"
+==
+"…하지만 움직임: 1 DOF"
+@@ d1derive
+"the third crank repeats"
+==
+"세 번째 crank가"
+@@ d1derive
+"a constraint"
+==
+"constraint를 되풀이"
+@@ d1derive
+"Deriving Grübler's formula"
+==
+"Grübler's formula 유도"
+@@ d1derive
+"Count the freedoms of the free bodies, then subtract what each joint takes away. Six steps; the figure in each step highlights the part it uses."
+==
+"자유로운 물체의 자유도를 센 다음, joint마다 가져가는 자유도를 뺍니다. 총 6단계이며, 각 단계의 그림은 그 단계에서 쓰는 부분을 강조합니다."

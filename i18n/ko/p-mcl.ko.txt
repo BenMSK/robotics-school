@@ -1,0 +1,206 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+로봇이 어디 있는지에 대한 무작위 추측을 수천 개 들고 있다가, 센서 측정값이 들어올 때마다 틀린 추측을 지워 나갑니다.
+@@ 4
+Monte Carlo Localization (MCL)은 로봇 pose에 대한 belief를 무작위 sample 집합으로 저장하고, 모든 sample을 odometry로 움직인 뒤 최신 센서 측정값을 얼마나 잘 설명하는지로 weight를 매겨 resampling하므로, belief에 봉우리가 여러 개 있어도 sample 구름이 실제 belief를 따라갑니다.
+@@ 5
+지도는 있는데 내가 어디 있는지는 전혀 모르는 채로 깜깜한 박물관에서 눈을 떴어요. 나를 닮은 작은 장난감 인형 천 개를 지도 곳곳에 올려놓아요. 내가 한 걸음 걸을 때마다 인형들도 모두 똑같이 한 걸음씩 걸어요. 다만 조금씩 비틀거리면서요. 내가 벽을 만질 때마다 인형들은 저마다 확인해요. "나도 여기서 벽이 만져질까?" 아니라고 답한 인형은 치우고, 그렇다고 답한 인형에게는 쌍둥이를 만들어 줘요. 몇 걸음만 가면 인형들이 모두 한곳에 모여 서 있어요. 바로 그곳이 내가 있는 곳이에요.
+@@ 6 attr
+봉우리가 둘인 같은 belief를 세 가지 방식으로 저장한 그림. 복도에 똑같은 문 A와 B가 있습니다. Kalman filter는 두 문 사이에 중심을 둔 봉우리 하나를 그립니다. grid는 cell마다 숫자를 저장해 봉우리 두 개를 보여 줍니다. particle 집합은 두 문에 sample을 쌓습니다.
+@@ 7
+똑같은 문이
+@@ 8
+둘 있는 복도
+@@ 9
+문 A
+@@ 10
+문 B
+@@ 11
+Gaussian 하나
+@@ 12
+둘로 못 나뉨
+@@ 13
+봉우리 하나, 어느 문에도 없음
+@@ 14
+=
+@@ 15
+cell마다 숫자 하나
+@@ 16
+되지만 무거움
+@@ 17
+확률이 낮은 cell에도 숫자 하나씩
+@@ 18
+=
+@@ 19
+무작위 sample
+@@ 20
+가볍고 모양 자유
+@@ 21
+belief가 있는 곳에 sample이 쌓임
+@@ 22
+"나는 똑같은 두 문 중 하나 앞에 있다"라는 belief 하나를 세 가지 방식으로 저장한 모습입니다. Gaussian 하나는 로봇이 절대 있을 리 없는 곳에 봉우리를 둡니다. grid는 옳지만 빈 cell 하나하나에 비용을 치릅니다. sample은 옳으면서도, 확률이 0인 곳에는 비용이 전혀 들지 않습니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 23
+지도를 가진 로봇이 "나는 어디에 있는가?"를 묻는 방식은 세 가지입니다. <strong>position tracking</strong>에서는 시작 위치를 알고 있고, 작은 odometry 오차만 바로잡으면 됩니다. <strong>global localization</strong>에서는 로봇이 어딘지 모르는 곳에서 전원이 켜집니다. <strong>kidnapped robot</strong> 문제에서는 자기 pose를 안다고 믿는 로봇이 아무 통보 없이 다른 곳으로 옮겨집니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 24
+1999년에는 해법이 두 계열 있었고, 둘 다 시험 하나씩에서 떨어졌습니다. Kalman filter 기반 tracker(<a href="#p-kalman">Kalman 1960</a>, <a href="#d8">Day 8</a>)는 싸고 정밀합니다. 하지만 Gaussian 하나로는 "모호함을 표현할 수 없기" 때문에 아무 정보 없이 시작할 수는 없습니다. grid 기반 Markov localization은 할 수 있습니다. (x, y, θ) grid의 모든 cell에 확률을 저장하기 때문입니다. 그 대가는 "100MB를 넘는" 메모리, 미리 고정해야 하는 해상도, 그리고 global localization 중 scan 하나를 소화하는 데 최대 120 s가 걸리는 시간이었습니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 25 attr
+사무실 층의 지도 세 장. 왼쪽: sample이 free space 전체에 흩어져 있습니다. 가운데: 복도를 따라 서로 거울상인 두 곳에 작은 cluster가 하나씩 있습니다. 오른쪽: 로봇 위치에 cluster 하나만 있습니다.
+@@ 26
+<a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Figures 2–4, Fox 1999</a> 로봇 RHINO가 sonar로 사무실 건물 안에서 localization하는 모습입니다. 왼쪽: 아무것도 모르는 상태라 sample이 free space 전체를 덮습니다. 가운데: 약 1 m 움직이고 나면 cluster 두 개가 남습니다. 복도가 양쪽에서 똑같아 보이기 때문입니다. 오른쪽: 약 2 m 더 가면 특징이 뚜렷한 방이 나와 둘 중 하나로 정해집니다.
+@@ 27
+belief를 저장하지 않습니다. 대신 belief에서 뽑은 무작위 sample N개를 저장합니다. sample 하나하나는 완전한 pose 추측 (x, y, θ)입니다. belief가 높은 곳에는 sample이 많고, 0인 곳에는 하나도 없습니다. 같은 sample 목록이 건물 전체에 퍼질 수도, cluster 두 개로 나뉠 수도, 한 점으로 모일 수도 있습니다. 그래서 자료구조 하나로 tracking과 global localization, 그리고 그 사이의 모든 경우를 다룹니다.
+@@ 28
+함께 나온 ICRA 논문은 이 방식으로 얻는 것을 나열합니다. 봉우리가 여러 개인 belief, grid보다 훨씬 적은 메모리, 더 높은 measurement 반영 빈도, 이산화 오차 없음, 그리고 짜기 쉬운 코드입니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 29 attr
+1차원 복도에서 MCL 한 step을 세 칸으로 나눈 그림. Predict: sample 다섯 개가 오른쪽으로 1미터 이동하며 퍼집니다. Weight: 센서가 본 문 근처의 sample은 큰 점이 되고 나머지는 작은 점이 됩니다. Resample: 무거운 sample은 복사하고 가벼운 sample은 버리며, 모든 weight가 다시 같아집니다.
+@@ 30
+=
+@@ 31
+=
+@@ 32
+=
+@@ 33
+이전
+@@ 34
+이후: 더 넓은 구름
+@@ 35
+센서: 여기 문
+@@ 36
+큰 점 = 큰 weight
+@@ 37
+다시 같은 weight
+@@ 38
+복사
+@@ 39
+버림
+@@ 40
+odometry + noise로
+@@ 41
+각 sample을 이동
+@@ 42
+weight = scan을
+@@ 43
+얼마나 잘 설명하나
+@@ 44
+무거운 sample은 복사,
+@@ 45
+가벼운 것은 버림
+@@ 46
+선 위의 sample 다섯 개로 본 MCL 한 step입니다. predict는 구름을 흐리게 만들 뿐이고, 센서 측정값이 구름을 다시 또렷하게 만듭니다. resampling은 weight가 있는 곳으로 sample을 옮깁니다. 계산이 확률을 따라가는 방식이 바로 이것입니다.
+@@ 47
+MCL은 <a href="#d8">Day 8</a>의 Bayes filter를 수식 대신 sample 위에서 돌린 것입니다. 제어 입력 u와 measurement z가 주어졌을 때 pose x<sub>t</sub>에 대한 belief는 다음과 같습니다.
+@@ 48
+=
+@@ 49
+건물 전체에 걸친 이 적분을 계산할 수 있는 컴퓨터는 없습니다. sample로는 할 수 있습니다.
+@@ 50
+<strong>Initialize.</strong> global localization이라면 free space 전체에서 pose N개를 균등하게 뽑습니다(ICRA 실험에서는 20,000개). tracking이라면 알려진 시작 위치 주변에서 뽑습니다.
+@@ 51
+<strong>Predict.</strong> 각 sample을 odometry 측정값만큼 움직이고, motion noise에서 뽑은 무작위 값을 더합니다. 이것이 sampling으로 계산한 적분입니다.
+@@ 52
+<strong>Weight.</strong> 로봇이 그 sample의 pose에 있었다면 실제 센서 측정값이 나왔을 확률을 각 sample에 줍니다.
+@@ 53
+<strong>Resample.</strong> 이전 sample들에서 새 sample N개를 뽑습니다. 각 sample이 뽑힐 확률은 weight에 비례합니다. 모든 weight는 1/N로 돌아갑니다.
+@@ 54
+상태를 빠르게 점검하는 지표는 effective sample size, ESS = 1 / Σ w<sub>i</sub>²입니다. weight가 (0.7, 0.1, 0.1, 0.1)이면 1 / (0.49 + 0.03) = 1.92이므로, sample 4개 중 쓸모 있는 것은 1.92개입니다. <a class="src" href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">Doucet 2008</a>
+@@ 55
+AAAI 버전은 한 가지를 더 다듬었습니다. sample 수가 상황에 맞춰 바뀝니다. 정규화하지 않은 weight의 합이 임계값을 넘을 때까지 sample을 계속 뽑습니다. 측정값이 sample들이 예상한 대로라면 몇 개로 충분하고, 측정값이 뜻밖이면 집합이 커집니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 56
+직접 해 보기: 다음 단계를 몇 번 눌러 2-D 평면도 위에서 predict, weight, resample을 지켜보십시오. 그다음 재생을 누르고, 로봇을 kidnap한 뒤 injection을 켜 보십시오.
+@@ 57
+눈여겨볼 점: 시작할 때 particle 1000개가 빈 바닥 전체를 덮고 있습니다. 평균 위치는 로봇에서 4.48 m 떨어져 있고, 0.5 m 안에 있는 particle은 13개뿐입니다. 다음 단계를 세 번 누르면, 첫 scan 뒤 ESS는 1000 중 2.9가 되고 resampling에서 살아남는 서로 다른 particle은 22개뿐입니다. 50 seed 실행을 누르면 N = 1000일 때 5 step 뒤 0.5 m 안에 들어온 경우가 50번 중 44번(88%)이지만, N = 200일 때는 18번(36%)뿐이라고 출력됩니다. 이 숫자들은 논문이 아니라 이 페이지의 시뮬레이션에서 나온 것입니다.
+@@ 58 attr
+sonar와 레이저의 평균 추정 오차를 센티미터로 나타낸 그래프 두 개. 왼쪽: grid localization의 오차는 cell 크기가 4에서 64 cm로 커질수록 올라갑니다. 오른쪽: MCL의 오차는 sample 수가 10에서 약 1,000으로 늘면서 내려가고, 약 5,000까지 평평하다가, 레이저에서는 그 뒤로 조금씩 올라갑니다.
+@@ 59
+<a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Figure 6, Fox 1999</a> 왼쪽: grid 방식은 cell이 아주 작아야만 정확해집니다. 오른쪽: 실시간으로 돌린 MCL은 sample 1,000~5,000개로 같은 몇 센티미터 수준에 도달합니다. 맨 오른쪽에서 레이저 곡선(점선)이 다시 올라가는 것을 보십시오. sample이 많다고 항상 좋은 것은 아닙니다.
+@@ 60
+<strong>정확도.</strong> 기준 위치 22곳과 비교했을 때, grid 방식은 4 cm cell을 써야만 MCL의 정확도와 같아졌습니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a> 그리고 8 cm보다 촘촘한 grid는 실시간으로 update할 수 없었습니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 61
+<strong>비용.</strong> 20 cm grid는 sample 5,000개를 쓰는 MCL보다 메모리가 약 열 배 필요했습니다. global localization에서 scan 하나를 처리하는 데 grid는 최대 120 s, MCL은 3 s 미만이 걸렸습니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 62
+<strong>사람들 앞에서.</strong> 관람객 안내 로봇 MINERVA는 Smithsonian의 National Museum of American History에서 레이저 데이터로 추적되었습니다. 최대 1.6 m/s로 75분 동안 2,200 m 넘게 움직이면서 한 번도 위치를 잃지 않았고, sample은 5,000개를 썼습니다. global localization에는 10초가 채 걸리지 않았습니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 63
+<strong>카메라로.</strong> 천장을 향한 카메라 하나만 쓰고 최대 163 cm/s로 700 m path를 달리는 동안, MCL은 가끔 1 m가 넘는 오차를 냈지만 추적을 이어 갔고 다시 회복했습니다. grid 방식은 로봇을 놓쳤습니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 64
+<strong>Adaptive sampling.</strong> 로봇을 무작위로 "순간이동"시켰을 때(1미터당 확률 0.01), adaptive 버전은 sample 수를 고정한 어떤 설정보다도 길을 잃은 시간이 짧았습니다. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 65
+MCL 덕분에 global localization은 실제 로봇이 박물관 관람객들 사이에서 실시간으로 해낼 수 있는 일이 되었습니다. 로봇의 belief가 가질 수 있는 모습도 바뀌었습니다. 어떤 모양이든 되고, 비용은 N을 골라서 직접 정합니다. <a href="#d8">Day 8</a>의 particle filter가 바로 이 알고리즘입니다.
+@@ 66
+같은 기법은 곧 localization에서 mapping으로 넘어갔습니다. <a href="#p-fastslam">FastSLAM</a>은 particle마다 자기 지도를 들고 다니게 합니다. 그리고 "Gaussian 하나로 충분한가?"라는 질문은 그 뒤로 나온 모든 추정기가 받게 되었습니다.
+@@ 67
+<strong>resampling은 다양성을 잃습니다.</strong> resampling step마다 sample이 버려집니다. 논문은 이를 향후 과제로 적어 두었습니다. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 68
+<strong>Kidnapping.</strong> 구름이 한번 한곳으로 모이고 나면 새 pose 근처에 sample이 하나도 없을 수 있고, 그러면 weight를 올려 줄 대상이 없습니다. 저자들은 나중에 일반 MCL이 "kidnapped robot problem에도 맞지 않는다"고 썼습니다. <a class="src" href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Thrun 2001</a> 이 페이지의 위젯에서 step 30에 kidnap한 뒤 step 60에 0.5 m 안으로 돌아온 경우는, 기본 MCL에서는 50번 중 0번입니다. step마다 무작위 particle을 2% 주입하면 42번(84%) 회복합니다.
+@@ 69
+<strong>너무 좋은 센서.</strong> likelihood가 아주 뾰족하면 거의 모든 sample의 weight가 0이 됩니다. 그래서 기본 MCL은 센서가 정확해질수록 오히려 나빠집니다. 센서 측정값에서도 pose를 sampling하는 Mixture-MCL이 이 문제를 고쳤고, sample 50개만으로도 동작했습니다. <a class="src" href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Thrun 2001</a>
+@@ 70
+<strong>지도가 필요합니다.</strong> MCL은 이미 알고 있는 정적인 지도 안에서 로봇을 찾습니다. 지도를 동시에 만드는 것은 SLAM입니다(<a href="#d10">Day 10</a>).
+@@ 71
+같은 저자 네 명이 1999년에 낸 논문이 두 편 있습니다. AAAI 논문("Monte Carlo Localization: Efficient Position Estimation for Mobile Robots")부터 읽으십시오. adaptive sampling을 설명하고, 가장 강한 숫자가 실려 있습니다.
+@@ 72
+그다음 ICRA 논문의 "Graphical Example"(이 논문의 Figure 1이 고리 모양 belief로 한 step을 따라갑니다)과 결과 부분을 읽으십시오.
+@@ 73
+표기법: AAAI 논문은 pose를 l("location"), 센서 측정값을 s로 씁니다. 그래서 P(l | s)는 센서로 측정한 뒤의 belief입니다. 이후의 글은 대부분 x와 z를 씁니다.
+@@ 74
+함정: AAAI 본문은 그 박물관을 "Museum of Natural History"라고 부르지만, 같은 논문의 Figure 7과 ICRA 논문은 National Museum of American History라고 적습니다.
+@@ 75
+마지막으로 Thrun et al. 2001에서 실패 사례와 그 해결책을 읽으십시오.
+@@ 76
+Q1. 똑같은 문이 두 개 있는 복도에서 Kalman filter는 왜 global localization을 풀 수 없습니까?
+@@ 77
+너무 느려서 실시간으로 돌릴 수 없습니다
+@@ 78
+odometry를 무시합니다
+@@ 79
+Gaussian 하나만 유지하므로, 서로 떨어진 두 가설을 담을 수 없습니다
+@@ 80
+4 cm cell의 grid 지도가 필요합니다
+@@ 81
+Gaussian 하나에는 봉우리가 하나뿐입니다. "문 A 아니면 문 B"인 상황에서는 평균을 두 문 사이, 곧 로봇이 없는 곳에 둘 수밖에 없습니다. 속도는 Kalman filter의 문제가 아니라 강점입니다.
+@@ 82
+Q2. MCL 한 step에서 센서 측정값이 바꾸는 것은 무엇입니까?
+@@ 83
+weight: 각 sample은 측정값을 얼마나 잘 설명하는지로 점수를 받습니다
+@@ 84
+위치: 모든 sample이 측정된 장소로 건너뜁니다
+@@ 85
+지도: 센서가 본 cell이 update됩니다
+@@ 86
+motion noise: 측정값이 들어올 때마다 줄어듭니다
+@@ 87
+측정값은 sample의 weight만 다시 매깁니다. 그 뒤 resampling이 sample 집단을 무거운 쪽으로 옮깁니다. range scan은 건너뛸 장소를 알려 주지 않으며, localization에서 지도는 고정되어 있습니다.
+@@ 88
+Q3. 논문의 실시간 실험에서 레이저 오차는 sample 1,000개와 5,000개 사이에서 가장 낮고, 그보다 많아지면 다시 올라갑니다. 왜입니까?
+@@ 89
+sample 집합이 크면 지도에 overfit합니다
+@@ 90
+난수 생성기가 같은 값을 되풀이합니다
+@@ 91
+sample이 5,000개를 넘으면 resampling이 동작하지 않습니다
+@@ 92
+update 한 번이 더 오래 걸려서, 쓸 수 있는 센서 측정값이 줄어듭니다
+@@ 93
+filter가 계산하는 동안에도 로봇은 계속 움직입니다. sample이 너무 많으면 측정값을 건너뛰어야 하고, 건너뛴 정보로 잃는 것이 추가 sample로 얻는 것보다 큽니다. 파라미터를 학습하지 않는 filter에는 overfitting이 없습니다.
+@@ 94
+Q4. MCL이 수렴한 뒤에 로봇이 kidnap됩니다. 기본 MCL에서는 어떤 일이 일어나며, 그 이유는 무엇입니까?
+@@ 95
+매 step weight를 다시 계산하므로 곧바로 회복합니다
+@@ 96
+대개 길을 잃은 채로 남습니다. 새 pose 근처에 sample이 남아 있지 않아, weight를 얻을 sample이 없습니다
+@@ 97
+resampling step 한 번이면 sample이 다시 퍼지므로 회복합니다
+@@ 98
+모든 weight가 음수가 되어 프로그램이 죽습니다
+@@ 99
+resampling은 이미 있는 sample만 복사합니다. 실제 pose 근처에 sample이 하나도 없으면 모든 sample이 측정값을 비슷하게 나쁘게 설명하므로, 구름은 있던 자리에 머뭅니다. step마다 무작위 sample을 몇 개 주입하면 filter가 weight를 올려 줄 대상이 생깁니다.
+@@ 100
+F. Dellaert, D. Fox, W. Burgard, S. Thrun, "Monte Carlo Localization for Mobile Robots", Proc. IEEE ICRA 1999, vol. 2, pp. 1322–1328. <a href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">PDF</a> · <a href="https://publications.ri.cmu.edu/monte-carlo-localization-for-mobile-robots">CMU 논문 페이지</a> (2026-10-26 접속)
+@@ 101
+D. Fox, W. Burgard, F. Dellaert, S. Thrun, "Monte Carlo Localization: Efficient Position Estimation for Mobile Robots", Proc. AAAI-99, pp. 343–349. <a href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">공식 PDF</a> · <a href="https://aaai.org/?p=75597">AAAI 페이지</a> (2026-11-09 접속)
+@@ 102
+S. Thrun, D. Fox, W. Burgard, F. Dellaert, "Robust Monte Carlo Localization for Mobile Robots", Artificial Intelligence 128(1):99–141, 2001. <a href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">CMU 논문 페이지</a> (2026-10-26 접속)
+@@ 103
+A. Doucet, A. M. Johansen, "A Tutorial on Particle Filtering and Smoothing: Fifteen years later", 2008. <a href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">PDF</a> (2026-10-26 접속)

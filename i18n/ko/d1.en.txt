@@ -1,0 +1,779 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 1</span>
+@@ 2
+What is a robot?
+@@ 3
+After today you can say what counts as a robot, count a mechanism's degrees of freedom with Grübler's formula, tell C-space from workspace and task space, and read a robot's software as loops running at different rates on ROS 2.
+@@ 4
+About 75 min · No prerequisites
+@@ 5
+A robot is a machine that closes a loop on its own: it senses the world, decides and acts, with no person in that loop. Its body is measured in degrees of freedom, which you count by giving every free body its freedoms and letting each joint take some away. Its software is not one loop but a stack of loops, from about 1 Hz for planning to 1 kHz for joint control, wired together with ROS 2.
+@@ 6
+1. What makes a machine a robot?
+@@ 7
+Try it: tap any part of the robot, or pick one from the list. The chips light up a whole category, and <em>Next part</em> walks through all fourteen. Drag to turn the model.
+@@ 8
+Notice: the default selection is the pair of safety laser scanners, with the 360° plane they watch around the base. The panel counts 14 parts: 8 sensors, 3 actuators, 2 computers and 1 battery. The robot's configuration takes 9 numbers (3 for the base, 6 for the arm) while its gripper's task takes 6, so 3 degrees of freedom are spare.
+@@ 9
+Every part falls into one of four groups. A <strong>sensor</strong> measures something, either the world (laser scanners, cameras) or the robot itself (encoders, the IMU). An <strong>actuator</strong> turns energy into motion: wheel motors, joint motors, the gripper. Computers turn measurements into commands, and the battery powers everything. The model is a composite, a UR5e-class arm on a MiR250-class base, and the panel's numbers come from the makers' spec sheets. <a class="src" href="https://mobile-industrial-robots.com/products/robots/mir250/specifications">MiR 2026</a> <a class="src" href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR 2024</a>
+@@ 10
+Wiring the four groups into a loop is what turns a machine into a robot. Which machines count? ISO's robotics vocabulary gives a precise test.
+@@ 11 attr
+Flowchart of the robot test from the ISO 8373 definition quoted by IFR. Is it programmed? Is it actuated? Does it have some autonomy, acting on its own sensing? Does it do locomotion, manipulation or positioning? Failing the actuated test or the autonomy test makes it a robotic device, such as an unpowered exoskeleton or a teleoperated manipulator. Passing all four makes it a robot, such as a welding arm, a robot vacuum or a warehouse robot.
+@@ 12
+① Programmed?
+@@ 13
+it follows a stored program
+@@ 14
+② Actuated?
+@@ 15
+it has motors that move it
+@@ 16
+③ Some autonomy?
+@@ 17
+acts on sensing, with no person
+@@ 18
+④ Locomotion, manipulation
+@@ 19
+or positioning?
+@@ 20
+no
+@@ 21
+Not a robot
+@@ 22
+a plain machine
+@@ 23
+Robotic device
+@@ 24
+e.g. an unpowered exoskeleton
+@@ 25
+e.g. a teleoperated manipulator
+@@ 26
+it does not move or handle things
+@@ 27
+Robot: passes all four tests
+@@ 28
+e.g. a UR5e welding cell, a robot vacuum, a MiR250 warehouse robot
+@@ 29
+The four tests packed into the ISO 8373 definition, as IFR quotes it. A machine that fails one of them can still be a "robotic device". <a class="src" href="https://ifr.org/standardisation">IFR</a> <a class="src" href="https://ifr.org/service-robots/">IFR</a>
+@@ 30
+The International Federation of Robotics (IFR) quotes the vocabulary standard ISO 8373: a <strong>robot</strong> is "a programmed actuated mechanism with a degree of autonomy to perform locomotion, manipulation or positioning". <a class="src" href="https://ifr.org/standardisation">IFR</a> Here <strong>autonomy</strong> is the "ability to perform intended tasks based on current state and sensing, without human intervention". A mechanism "not fulfilling all characteristics of a robot", such as a teleoperated manipulator or an unpowered exoskeleton, is a <strong>robotic device</strong>. All the wording here is IFR's quotation of ISO 8373:2021. <a class="src" href="https://ifr.org/service-robots/">IFR</a>
+@@ 31
+Two subclasses matter for statistics. An <strong>industrial robot</strong> is an "automatically controlled, reprogrammable multipurpose manipulator, programmable in three or more axes", fixed or mobile, in industrial automation. <a class="src" href="https://ifr.org/industrial-robots/">IFR</a> A <strong>service robot</strong> is a "robot in personal use or professional use that performs useful tasks for humans or equipment". <a class="src" href="https://ifr.org/service-robots/">IFR</a> Neither definition asks for a face, legs or a voice.
+@@ 32
+A robot is a machine that can notice things, decide what to do and then do it, all by itself. A toy car you steer with a remote control is not a robot: you are its brain. A robot vacuum is one. It feels the wall, turns, and keeps cleaning while you are at school. Inside, it checks its sensors many times every second.
+@@ 33
+2. Six families of robots
+@@ 34 attr
+Taxonomy tree. Robots split into fixed-base arms and mobile robots; mobile robots split into wheels, legs and rotors. Leaves: UR5e cobot arm, 6 joints, 5 kg payload, 850 mm reach; Franka FR3 research arm, 7 joints, 3 kg, 855 mm; MiR250 warehouse robot, 250 kg payload, 2.0 m/s, 94 kg; Spot quadruped, 12 joints, 14 kg payload, 1.6 m/s; Unitree G1 humanoid, 23 joints, about 35 kg, 1.32 m tall; Crazyflie quadrotor, 4 rotors, 29 g, 7 min flight.
+@@ 35
+Robots
+@@ 36
+Fixed base: arms
+@@ 37
+Mobile base
+@@ 38
+wheels
+@@ 39
+legs
+@@ 40
+rotors
+@@ 41
+UR5e
+@@ 42
+Franka FR3
+@@ 43
+MiR250
+@@ 44
+Spot
+@@ 45
+Unitree G1
+@@ 46
+Crazyflie
+@@ 47
+cobot arm
+@@ 48
+research arm
+@@ 49
+warehouse AMR
+@@ 50
+quadruped
+@@ 51
+humanoid
+@@ 52
+quadrotor
+@@ 53
+6 joints
+@@ 54
+5 kg payload
+@@ 55
+850 mm reach
+@@ 56
+7 joints
+@@ 57
+3 kg payload
+@@ 58
+855 mm reach
+@@ 59
+250 kg payload
+@@ 60
+94 kg
+@@ 61
+12 joints
+@@ 62
+14 kg payload
+@@ 63
+23 joints
+@@ 64
+≈ 35 kg
+@@ 65
+1.32 m tall
+@@ 66
+4 rotors
+@@ 67
+7 min flight
+@@ 68
+arm + base = mobile manipulator
+@@ 69
+Six families, each with three numbers from its maker's spec page (as of Oct 2026). "Joints" counts actuated joints; the walking and flying robots also have a free-floating body, which section 5 adds. <a class="src" href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR 2024</a> <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a> <a class="src" href="https://mobile-industrial-robots.com/products/robots/mir250/specifications">MiR 2026</a> <a class="src" href="https://bostondynamics.com/products/spot/">Boston Dynamics</a> <a class="src" href="https://dev.bostondynamics.com/docs/concepts/about_spot.html">Spot SDK</a> <a class="src" href="https://www.unitree.com/g1/">Unitree</a> <a class="src" href="https://www.bitcraze.io/products/crazyflie-2-1-plus/">Bitcraze</a>
+@@ 70
+The first split is the base: bolted down or mobile. A <strong>cobot</strong> (collaborative robot) such as the UR5e is built to share space with people, and it returns to a taught pose within ±0.03 mm (ISO 9283). <a class="src" href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR 2024</a> The Franka Research 3 adds a seventh joint and a "link-side torque sensor in all 7 axes", so it feels the torque at every joint. <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a> Mobile robots move on wheels, legs or rotors. Spot's 12 joints are "3 per leg" <a class="src" href="https://dev.bostondynamics.com/docs/concepts/about_spot.html">Spot SDK</a>; the G1's 23 are 6 per leg, 1 at the waist and 5 per arm, and it is listed "from $13.5K" (as of Oct 2026). <a class="src" href="https://www.unitree.com/g1/">Unitree</a>
+@@ 71
+Watch one naming trap (as of Oct 2026). Universal Robots now sells this arm as the UR7e and calls it mechanically unchanged. <a class="src" href="https://www.universal-robots.com/insights/faq/?email=&amp;query=1">UR FAQ</a> The UR7e page quotes 920 mm of reach, measured by a revised method UR does not explain, so don't compare it with the 850 mm above. <a class="src" href="https://www.universal-robots.com/products/ur7e-920/">UR 2026</a>
+@@ 72 attr
+Bar charts from IFR World Robotics 2026. Industrial robots installed per year: 542,000 in 2024, 603,000 in 2025, and forecasts of 655,000 for 2026 and 806,000 for 2029. Installations in 2025 by country: China 354,000 (59 percent), USA about 38,500, Japan 36,219, Korea about 30,000. 5.079 million industrial robots were in operation, 9 percent more than a year earlier.
+@@ 73
+Industrial robots installed per year
+@@ 74
+forecast
+@@ 75
+2025 installations by country
+@@ 76
+China
+@@ 77
+USA
+@@ 78
+Japan
+@@ 79
+Korea
+@@ 80
+5.079 million
+@@ 81
+industrial robots in operation
+@@ 82
++9% on a year earlier (4.664 million)
+@@ 83
+IFR World Robotics 2026, released Sep 24, 2026 with data for 2025 (as of Oct 2026). Dashed bars are IFR's forecasts; the US and Korea totals are rounded in the source. <a class="src" href="https://ifr.org/ifr-press-releases/news/presidents-report-by-jane-heffner-3-2026">IFR 2026</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally">IFR 2026</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/global-robot-demand-in-factories-doubles-over-10-years">IFR 2025</a>
+@@ 84
+These numbers count industrial robots only, by the ISO definition. In 2025 factories installed 603,000 of them, 11% more than in 2024 and the first time above 600,000; 5.079 million were at work, 9% more than a year earlier. Cobots made up 11% of the installations. <a class="src" href="https://ifr.org/ifr-press-releases/news/presidents-report-by-jane-heffner-3-2026">IFR 2026</a> China alone installed 354,000, 59% of the world total, and IFR expects 655,000 installations in 2026 and 806,000 in 2029. <a class="src" href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally">IFR 2026</a> Service robots are counted separately: professional service robots grew 24%, to about 250,000. <a class="src" href="https://ifr.org/ifr-press-releases/news/presidents-report-by-jane-heffner-3-2026">IFR 2026</a>
+@@ 85
+3. Sense, plan, act
+@@ 86 attr
+Three ways to organize a robot's software. Shakey, SRI 1966 to 1972: plan execution with error recovery on top, planning with STRIPS in the middle, physical actions at the bottom, sensing through a TV camera, range finder and bump sensors over a radio link to a remote PDP-10. Brooks, MIT 1985: layers 0, 1 and 2 that all run at once, each from sensing to action, with higher layers suppressing the outputs of lower ones. Today: task logic, a 1 hertz planner, a 20 hertz controller and a 0.5 to 1 kilohertz servo loop running at once, with a safety layer on its own.
+@@ 87
+Shakey · SRI 1966–72
+@@ 88
+Brooks · MIT 1985
+@@ 89
+Today
+@@ 90
+a three-level hierarchy
+@@ 91
+layers that run in parallel
+@@ 92
+loops at many rates
+@@ 93
+plan execution
+@@ 94
+with error recovery
+@@ 95
+planning: STRIPS
+@@ 96
+plans the steps
+@@ 97
+physical actions
+@@ 98
+the lowest level
+@@ 99
+TV camera, range finder,
+@@ 100
+bump sensors; a radio link
+@@ 101
+to a remote PDP-10
+@@ 102
+layer 2
+@@ 103
+sense → act
+@@ 104
+layer 1
+@@ 105
+layer 0
+@@ 106
+suppresses
+@@ 107
+all run at once; higher layers
+@@ 108
+suppress lower outputs,
+@@ 109
+and lower layers keep running
+@@ 110
+task · behavior tree
+@@ 111
+plan · 1 Hz
+@@ 112
+control · 20 Hz
+@@ 113
+servo · 0.5–1 kHz
+@@ 114
+safety · on its own
+@@ 115
+every loop runs at once,
+@@ 116
+each at its own rate
+@@ 117
+Three ways to organize a robot's software. Shakey's software was a hierarchy, with planning in the middle; Brooks's layers all run at once; a modern stack runs many loops at once, each at its own rate, with safety beside them. <a class="src" href="https://ieeemilestones.ethw.org/Milestones:Shakey:_The_World%E2%80%99s_First_Mobile,_Intelligent_Robot,_1972">IEEE Milestone</a> <a class="src" href="https://www.computerhistory.org/timeline/1970/">CHM</a> <a class="src" href="https://dspace.mit.edu/entities/publication/362a32d0-a821-4a9d-a5ff-9e2b71c5539d">Brooks 1985</a>
+@@ 118
+The classic picture of a robot's software is a loop: sense the world, plan what to do, act, and repeat. Textbooks call it <strong>sense–plan–act</strong>. Its ancestor is Shakey, built at SRI from 1966 to 1972, which SRI calls "the first mobile robot with the ability to perceive and reason about its surroundings". <a class="src" href="https://www.sri.com/hoi/shakey-the-robot/">SRI</a> Its software was "a multi-level hierarchy", drawn on the left of the figure. <a class="src" href="https://ieeemilestones.ethw.org/Milestones:Shakey:_The_World%E2%80%99s_First_Mobile,_Intelligent_Robot,_1972">IEEE Milestone</a> The project also gave us the A* search algorithm (<a href="#p-astar">Hart, Nilsson &amp; Raphael 1968</a>), the path planner of <a href="#d11">Day 11</a>, and the STRIPS planner. <a class="src" href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">CHM</a>
+@@ 119
+In 1985 Rodney Brooks at MIT turned the picture around. He proposed layers of simple modules that all run at once; higher layers take over by suppressing the outputs of lower ones, and the lower layers keep running. <a class="src" href="https://dspace.mit.edu/entities/publication/362a32d0-a821-4a9d-a5ff-9e2b71c5539d">Brooks 1985</a> This became known as the <strong>subsumption architecture</strong>. Today's robots keep both ideas: deliberate planning on top, fast reactive loops underneath (section 7).
+@@ 120 attr
+Course map. The loop runs sense, plan, act, learn and back to sense. Sense: Day 8 state estimation, Day 9 perception, Day 10 mapping and SLAM. Plan: Day 4 inverse kinematics, Day 11 motion planning. Act: Day 5 dynamics and actuators, Day 6 control, Day 7 grasping, Day 12 wheels, legs and wings. Learn: Day 13 robot learning, Day 14 foundation models. In the middle, the body in space: Day 1 what is a robot, Day 2 frames and rotations, Day 3 forward kinematics.
+@@ 121
+SENSE
+@@ 122
+Day 8 · State estimation
+@@ 123
+Day 9 · Perception
+@@ 124
+Day 10 · Mapping &amp; SLAM
+@@ 125
+PLAN
+@@ 126
+Day 4 · Inverse kinematics
+@@ 127
+Day 11 · Motion planning
+@@ 128
+ACT
+@@ 129
+Day 5 · Dynamics &amp; actuators
+@@ 130
+Day 6 · Control
+@@ 131
+Day 7 · Grasping
+@@ 132
+Day 12 · Wheels, legs, wings
+@@ 133
+LEARN
+@@ 134
+Day 13 · Robot learning
+@@ 135
+Day 14 · Foundation models
+@@ 136
+THE BODY IN SPACE
+@@ 137
+Day 1 · What is a robot?
+@@ 138
+Day 2 · Frames &amp; rotations
+@@ 139
+Day 3 · Forward kinematics
+@@ 140
+map + pose
+@@ 141
+data
+@@ 142
+better models
+@@ 143
+How the course follows the loop. Days 1–3 build the shared language of bodies and frames; every other day adds a station. Tap a day to jump to it.
+@@ 144
+This course walks around that loop. <a href="#d2">Day 2</a> and <a href="#d3">Day 3</a> build the language every station uses: frames, rotations and forward kinematics. <a href="#d4">Day 4</a> turns a goal pose into joint angles, and Days 5 to 7 make the body act: dynamics, control and grasping. <a href="#d8">Day 8</a> estimates the robot's state, <a href="#d9">Day 9</a> perceives objects, and <a href="#d10">Day 10</a> builds maps. <a href="#d11">Day 11</a> plans motion, and <a href="#d12">Day 12</a> moves it on wheels, legs and wings. <a href="#d13">Day 13</a> lets the robot learn from data and <a href="#d14">Day 14</a> reaches the robot foundation models of the frontier.
+@@ 145
+4. Degrees of freedom
+@@ 146 attr
+Top: counting a rigid body's freedoms by pinning three points. In the plane, point A has 2 free coordinates, B 1 because it stays on a circle around A, and C none, so 3 in all. In space, A has 3, B 2 on a sphere around A, and C 1 on a circle around the line AB, so 6. Bottom: six joint types with their freedoms: revolute, prismatic and helical allow 1, cylindrical and universal 2, spherical 3.
+@@ 147
+In the plane
+@@ 148
+x and y
+@@ 149
+on a circle
+@@ 150
+fixed by AC, BC
+@@ 151
+In space
+@@ 152
+x, y and z
+@@ 153
+on a sphere
+@@ 154
+revolute
+@@ 155
+prismatic
+@@ 156
+helical
+@@ 157
+cylindrical
+@@ 158
+universal
+@@ 159
+spherical
+@@ 160
+Top: pin a body's points down one at a time. Each new point has fewer free coordinates than the last, because its distances to the earlier points are fixed: 3 in the plane, 6 in space. Bottom: the six common joints and the freedoms f each allows. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 161
+A robot's <strong>configuration</strong> says where every one of its points is. Its number of <strong>degrees of freedom</strong> (DOF) is "the minimum number n of real-valued coordinates needed to represent the configuration", and the set of all configurations is its <strong>configuration space</strong>, or C-space. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> For one rigid body the count above gives 3 DOF in the plane and 6 in space: three points have 3 × 3 = 9 coordinates in space, and the 3 fixed distances between them remove 3. A robot is several such bodies, called links, held together by joints, and each joint lets two links move relative to each other in only f ways.
+@@ 162
+Try it: step through the derivation. Each step's figure shows the part of the count it uses.
+@@ 163
+Notice: step 1, the default, sets m = 3 for a body in the plane and m = 6 for one in space. Step 4 counts the four-bar, 9 − (2 + 2 + 2 + 2) = 1, and step 5 checks the Stewart–Gough platform, 6(14 − 1 − 18) + 36 = 6.
+@@ 164
+The result is <strong>Grübler's formula</strong>, equation 2.4 in Modern Robotics: <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 165
+dof = m(N − 1 − J) + Σ<sub>i</sub> f<sub>i</sub>
+@@ 166
+Here m = 3 for planar mechanisms and 6 for spatial ones, N counts the links including the ground, J is the number of joints and f<sub>i</sub> the freedoms of joint i. For a planar four-bar linkage N = 4 and J = 4 revolute joints, so dof = 3(4 − 1 − 4) + 4 = −3 + 4 = 1: one motor on the crank drives the whole linkage. The formula holds "only if all joint constraints are independent"; otherwise it gives only a lower bound.
+@@ 167
+5. Counting real mechanisms
+@@ 168
+Try it: pick each mechanism in turn and watch the budget bar. For the planar ones, move the sliders: you need exactly as many as the formula's answer. Then try <em>Build your own</em>.
+@@ 169
+Notice: the default four-bar prints dof = 3(4 − 1 − 4) + 4 = −3 + 4 = 1, with one closed loop. The bar shows the same count as a budget: 9 freedoms for the three moving links, 8 removed by the four joints, 1 left over. One slider moves it, and the orange coupler point traces a closed curve.
+@@ 170
+Serial arms are the easy case. An <strong>open chain</strong> has J = N − 1, so dof = Σf<sub>i</sub>: the UR5e's 6 revolute joints give 6 DOF, just enough for any position and orientation within reach. The FR3's 7 joints give 7 DOF for a 6-D task, so it is <strong>redundant</strong>: its elbow can swing while the hand stays still. A <strong>closed chain</strong> is different, because every closed loop costs m freedoms. The Stewart–Gough platform, the motion base of flight simulators, has six legs with a universal, a prismatic and a spherical joint each: 6(14 − 1 − 18) + 36 = 6. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park, Ex. 2.8</a> The parallelogram with an extra bar is the classic trap. The formula says 0, yet it moves, because the extra bar repeats a constraint the others already impose. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park, Ex. 2.6</a>
+@@ 171 attr
+Paired bars comparing degrees of freedom with independent inputs. UR5e arm: 6 and 6, fully actuated. Franka FR3: 7 and 7, one redundant for a 6-D task. Stewart–Gough platform: 6 and 6. Quadrotor: 6 DOF, 4 inputs, underactuated. Car on a plane: 3 DOF, 2 inputs, nonholonomic. Spot: 18 DOF, 12 joint motors, underactuated. Unitree G1: 29 DOF, 23 joint motors, underactuated.
+@@ 172
+UR5e arm
+@@ 173
+Franka FR3 arm
+@@ 174
+Stewart–Gough
+@@ 175
+car on a plane
+@@ 176
+fully actuated
+@@ 177
+1 redundant
+@@ 178
+underactuated
+@@ 179
+nonholonomic
+@@ 180
+DOF (C-space dimension)
+@@ 181
+independent inputs
+@@ 182
+DOF is not the number of motors. Spot's 18 and the G1's 29 add a 6-DOF floating body to their actuated joints; these are our counts, not maker specs. The FR3 is redundant only relative to a 6-D task. <a class="src" href="https://underactuated.csail.mit.edu/intro.html">Tedrake 2024</a> <a class="src" href="https://dev.bostondynamics.com/docs/concepts/about_spot.html">Spot SDK</a> <a class="src" href="https://www.unitree.com/g1/">Unitree</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 183
+Robots that are not bolted down add a floating body. A quadrotor is one free rigid body (N = 2, J = 0), so it has 6 DOF but only 4 rotor thrusts; Tedrake calls such systems "trivially underactuated, having fewer actuators than degrees of freedom". <a class="src" href="https://underactuated.csail.mit.edu/acrobot.html">Tedrake 2024</a> A system is <strong>underactuated</strong> when its inputs cannot command an acceleration in every direction, and "legged robots are underactuated" too. <a class="src" href="https://underactuated.csail.mit.edu/intro.html">Tedrake 2024</a> A car shows the opposite surprise. Its C-space (x, y, φ) has 3 DOF and it has only 2 inputs, speed v and turn rate ω, yet it can reach every pose: rolling without sideways slip, ẋ sin φ − ẏ cos φ = 0, limits its velocities, not its positions. Such a constraint is <strong>nonholonomic</strong>, and Grübler's formula does not cover it. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park §13.3</a>
+@@ 184
+Grübler's formula for the mechanisms above, including the parallelogram trap and a Delta robot: 15 DOF by the formula, but only 3 of them move its platform.
+@@ 185
+6. C-space, workspace, task space
+@@ 186 attr
+One planar two-link arm in three spaces. Left: the arm inside its workspace, an annulus from 0.3 to 1.7 metres with area 8.80 square metres. Middle: the C-space as a square of joint angles from 0 to 360 degrees whose left and right edges, and top and bottom edges, are the same; the pose theta-1 = 40 degrees, theta-2 = 70 degrees is a dot. Right: gluing both pairs of edges gives a torus; the same pose is a dot on it, with the theta-1 circle around the ring and the theta-2 circle around the tube.
+@@ 187
+Workspace
+@@ 188
+C-space
+@@ 189
+Torus T²
+@@ 190
+where the pen tip can go
+@@ 191
+every (θ₁, θ₂) pair
+@@ 192
+the same square, glued
+@@ 193
+area π(1.7² − 0.3²) ≈ 8.80 m²
+@@ 194
+task space: the pen's (x, y)
+@@ 195
+left edge = right edge (θ₁)
+@@ 196
+top edge = bottom edge (θ₂)
+@@ 197
+glue both pairs → a torus
+@@ 198
+θ₁: around the ring
+@@ 199
+θ₂: around the tube
+@@ 200
+One planar arm (l₁ = 1.0 m, l₂ = 0.7 m, no joint limits) in three spaces. The orange dot is the same pose, θ₁ = 40° and θ₂ = 70°, in every panel; the blue and violet lines on the square become the two circles on the torus. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 201
+The C-space holds every configuration of the whole robot. The <strong>workspace</strong> is the set of places the <strong>end-effector</strong>, the tool at the tip, can reach. The <strong>task space</strong> is the space in which the task is described. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park §2.5</a> For this arm each joint angle lives on a circle, so its C-space is S¹ × S¹, a <strong>torus</strong> T²: turn either joint through 360° and you are back where you started. The workspace is an annulus of area π(1.7² − 0.3²) ≈ 8.80 m², and if the arm holds a pen, its task space is the plane ℝ².
+@@ 202
+The map from C-space to workspace is not one-to-one: inside the annulus each tip position has two poses, elbow up and elbow down, which is why inverse kinematics on <a href="#d4">Day 4</a> has two answers. A 7-joint arm's 6-D hand pose "does not fully specify the robot's configuration". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park §2.5</a> Our mobile manipulator's 9-D C-space, ℝ² × S¹ × T⁶, against its 6-D gripper task leaves 3 dimensions spare (our count).
+@@ 203
+Going deeper (optional): the C-space of a free body
+@@ 204
+A rigid body in the plane has the C-space ℝ² × S¹: two coordinates that run off to infinity and one angle that wraps around. In space, position lives in ℝ³ and orientation in SO(3), the set of all 3-D rotations, so the C-space is ℝ³ × SO(3). SO(3) is not a product of three circles. LaValle shows it has the shape of ℝP³, real projective space, and notes that yaw, pitch and roll angles "destroy the topology". <a class="src" href="http://lavalle.pl/planning/node149.html">LaValle 2006</a> Modern Robotics, Chapter 2, writes ℝ³ × S² × S¹ to count the six freedoms, not to give the exact shape. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a href="#d2">Day 2</a> builds rotations from the ground up.
+@@ 205
+7. Loops at many rates
+@@ 206 attr
+Rate pyramid with the slowest loop at the top. Plan, 1 hertz: Nav2 replans the global path, one tick per second, 1 metre at 1 metre per second. See and steer, 10 to 30 hertz: LiDAR at 10 or 20 hertz, camera at 30 frames per second, controller at 20 hertz, 3 to 10 centimetres per tick. Servo the joints, 500 to 1000 hertz: UR RTDE 500 hertz, Franka FCI 1 kilohertz, 1 to 2 millimetres per tick. Drive motor current, about 10 kilohertz, a typical example, 0.1 millimetre per tick.
+@@ 207
+plan
+@@ 208
+see &amp; steer
+@@ 209
+servo the joints
+@@ 210
+drive motor current
+@@ 211
+slower, broader
+@@ 212
+faster, more local
+@@ 213
+1 Hz
+@@ 214
+10–30 Hz
+@@ 215
+500–1000 Hz
+@@ 216
+≈ 10 kHz
+@@ 217
+Nav2 replans the global path
+@@ 218
+LiDAR 10/20 Hz, camera 30 fps
+@@ 219
+UR RTDE 500 Hz, Franka FCI 1 kHz
+@@ 220
+motor current loop (typical)
+@@ 221
+1 s per tick: 1 m at 1 m/s
+@@ 222
+controller 20 Hz: 3–10 cm per tick
+@@ 223
+1–2 ms per tick: 1–2 mm
+@@ 224
+0.1 ms per tick: 0.1 mm
+@@ 225
+A robot's loops, slowest at the top. Each tier runs roughly 10 to 100 times faster than the one above and covers less ground per tick (distances at 1 m/s). The 10 kHz current loop is Modern Robotics' "typical example", not a spec of any robot here. <a class="src" href="https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/detailed_behavior_tree_walkthrough/detailed_behavior_tree_walkthrough/">Nav2 docs</a> <a class="src" href="https://docs.ouster.com/sensor-docs/firmware/lidar-data">Ouster</a> <a class="src" href="https://realsenseai.com/products/depth-camera-d435i/">RealSense</a> <a class="src" href="https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html">UR RTDE</a> <a class="src" href="https://frankarobotics.github.io/docs/overview.html">Franka FCI</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 226
+A modern robot does not run one sense–plan–act loop; it runs many at once, nested inside each other. A <strong>control loop</strong> reads a measurement, computes a command and sends it, over and over at a fixed rate. Nav2, the ROS 2 navigation stack, replans its global path at 1 Hz <a class="src" href="https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/detailed_behavior_tree_walkthrough/detailed_behavior_tree_walkthrough/">Nav2 docs</a> while its controller sends velocity commands at 20 Hz. <a class="src" href="https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/">Nav2 docs</a> An Ouster LiDAR's classic modes scan at 10 or 20 Hz <a class="src" href="https://docs.ouster.com/sensor-docs/firmware/lidar-data">Ouster</a>, and a D435i camera delivers color frames at 30 fps. <a class="src" href="https://realsenseai.com/products/depth-camera-d435i/">RealSense</a> Arm loops run faster: up to 500 Hz over UR's RTDE interface <a class="src" href="https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html">UR RTDE</a>, 1 kHz for a Franka. <a class="src" href="https://frankarobotics.github.io/docs/overview.html">Franka FCI</a> Inside a joint, a "typical example is 10 kHz for the local current control loop and 1 kHz for the outer control loop". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp;
+Park §11.8</a> The slow loops can afford to think because the fast ones keep the robot steady in between.
+@@ 227
+Try it: press Play to run one second in slow motion, then switch the window to 100 ms and 10 ms to watch the arm loops tick. Drag the playhead and the speed slider and see how old each piece of data is.
+@@ 228
+Notice: in one second the planner fires once, the LiDAR 10 times, the controller 20, the camera 30, the UR servo loop 500 and the Franka loop 1,000 times. At 1.0 m/s the robot moves 100 cm between plans but 1.0 mm between Franka ticks. At the paused playhead, t = 370 ms, the newest plan is 370 ms old, so the robot has moved 37 cm since it was made; the newest camera frame is only 3.3 ms old.
+@@ 229
+The widget's rule: between two updates of a loop running at f hertz, a robot moving at speed v covers v / f. At a MiR250's top speed of 2.0 m/s that is 20 cm between scans of a 10 Hz LiDAR, 10 cm per 20 Hz command and 2.0 m between 1 Hz replans. A TurtleBot 4 at 0.31 m/s covers 5.6 cm per turn of its RPLIDAR, which spins at 5.5 Hz. <a class="src" href="https://www.slamtec.com/en/lidar/a1spec">Slamtec</a> <a class="src" href="https://turtlebot.github.io/turtlebot4-user-manual/overview/features.html">TurtleBot 4 manual</a> So the slow planner never steers on its own: the 20 Hz controller corrects for what happened since the plan was made. Safety sits outside the loop altogether. On the MiR250, two safety laser scanners back 12 safety functions, and the robot stops if one is triggered, whatever the planner wants. <a class="src" href="https://mobile-industrial-robots.com/products/robots/mir250/specifications">MiR 2026</a> One way to build the fast middle loop, model predictive control, is the subject of <a href="https://benmsk.github.io/convexopt-school/#d17">ConvexOpt School, Day 17</a>.
+@@ 230
+Think of a ship. The navigator plots the route a few times a day, the officer of the watch sets a new heading every few minutes, and the helmsman corrects the wheel every few seconds. Each trusts the faster ones below to hold steady, and each works with fresher information than the plan above. A mobile robot splits its work the same way among its planner, its controller and its joint servos, only about a thousand times faster.
+@@ 231
+The distance a robot covers between two updates of each loop, at the top speeds of a TurtleBot 4, a Spot and a MiR250.
+@@ 232
+8. ROS 2: how the parts talk
+@@ 233 attr
+A TurtleBot 4 as a ROS 2 graph. Nodes: lidar driver, localization, nav2 with a 1 hertz planner and a 20 hertz controller, the Create 3 base with motors, IMU and wheel encoders, and your app. Topics: laser scans from the lidar driver to localization and nav2, pose from localization to nav2, cmd_vel from nav2 to the base, odom from the base to nav2 and localization. The app sends the dock action, with goal, feedback and result, and the e_stop service, with request and response, to the base. Below, the tf2 frame tree map, odom, base_link, laser, published by localization, odometry and a static transform.
+@@ 234
+lidar driver
+@@ 235
+localization
+@@ 236
+nav2
+@@ 237
+Create 3 base
+@@ 238
+your app
+@@ 239
+RPLIDAR A1
+@@ 240
+map → odom
+@@ 241
+planner 1 Hz
+@@ 242
+controller 20 Hz
+@@ 243
+motors, IMU,
+@@ 244
+wheel encoders
+@@ 245
+missions, buttons, UI
+@@ 246
+laser scans
+@@ 247
+pose
+@@ 248
+/cmd_vel
+@@ 249
+/odom
+@@ 250
+/dock
+@@ 251
+action
+@@ 252
+/e_stop
+@@ 253
+service
+@@ 254
+tf2 frame tree
+@@ 255
+odom
+@@ 256
+base_link
+@@ 257
+laser
+@@ 258
+odometry
+@@ 259
+static
+@@ 260
+topic: a data stream
+@@ 261
+service: a quick call
+@@ 262
+action: a long task
+@@ 263
+A TurtleBot 4 drawn as a ROS 2 graph: boxes are nodes, arrows carry topics, a service and an action, and the strip below is the tf2 frame tree. Names with slashes come from the Create 3 base's ROS 2 API; the lidar topic's name depends on the driver's settings, so it is left out. <a class="src" href="https://iroboteducation.github.io/create3_docs/api/ros2/">Create 3 API</a> <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/Interfaces-Topics-Services-Actions.rst">ROS 2 docs</a> <a class="src" href="https://reps.openrobotics.org/rep-0105/">REP 105</a>
+@@ 264
+Every part of a robot's software has to talk to the others, and <strong>ROS 2</strong> (Robot Operating System 2) is the framework this course uses to wire them together. A <strong>node</strong> is "a participant in the ROS 2 graph", and "each node should do one logical thing". <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/About-Nodes.rst">ROS 2 docs</a> Nodes talk in three ways. A <strong>topic</strong> carries "continuous data streams", strongly typed and anonymous, with any number of publishers and subscribers. A <strong>service</strong> is a remote procedure call "expected to return quickly", with one server per name. An <strong>action</strong> is for "long-running tasks with feedback", and it can be cancelled. <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/Interfaces-Topics-Services-Actions.rst">ROS 2 docs</a> The <strong>tf2</strong> library keeps "track of multiple coordinate frames over time" in "a tree structure buffered in time". <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">ROS 2 docs</a>
+@@ 265 attr
+Timeline of ROS 2 distributions as of October 2026. Humble, long-term support, May 2022 to May 2027. Jazzy, long-term support, May 2024 to May 2029. Kilted, May 2025 to late 2026. Lyrical, long-term support, May 2026 to May 2031. Makoa, planned, May 2027 to December 2028. Rolling, the continuous development distribution. A line marks today, October 2026.
+@@ 266
+Humble (LTS)
+@@ 267
+Jazzy (LTS)
+@@ 268
+Kilted
+@@ 269
+Lyrical (LTS)
+@@ 270
+Makoa (planned)
+@@ 271
+Rolling
+@@ 272
+May 2022 – May 2027
+@@ 273
+May 2026 – May 2031
+@@ 274
+May 2024 – May 2029
+@@ 275
+end of life: late 2026
+@@ 276
+May 2027 – Dec 2028
+@@ 277
+continuous development distro
+@@ 278
+today: Oct 2026
+@@ 279
+ROS 2 distributions as of Oct 2026. Long-term-support (LTS) releases, in green, get five years. Kilted's end of life is December 2026 on the docs page but November 2026 in REP 2000, hence "late 2026"; Makoa's dates are planned. <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases.rst">ROS 2 docs</a> <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases/Release-Lyrical-Luth.rst">ROS 2 docs</a> <a class="src" href="https://reps.openrobotics.org/rep-2000/">REP 2000</a>
+@@ 280
+On a real robot the mapping is concrete. The iRobot Create 3 base under a TurtleBot 4 publishes /odom, /imu, /tf and /battery_state, subscribes to /cmd_vel, offers actions such as /dock and /undock, and services such as /e_stop. <a class="src" href="https://iroboteducation.github.io/create3_docs/api/ros2/">Create 3 API</a> A stream is a topic, a quick call is a service, a long task with feedback is an action, and every frame goes through tf2. By the REP 105 convention, odometry publishes odom → base_link and localization corrects its drift through map → odom. <a class="src" href="https://reps.openrobotics.org/rep-0105/">REP 105</a> A <strong>launch file</strong>, written in XML, YAML or Python, starts and configures many nodes at once. <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Developer-Tools/Launch/Launch-Main.rst">ROS 2 docs</a> ROS 2 ships in named releases, each one a <strong>distribution</strong>. As of Oct 2026 the newest long-term-support one is Lyrical Luth, released May 22, 2026 and supported until May 2031. <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases.rst">ROS 2 docs</a> <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases/Release-Lyrical-Luth.rst">ROS 2 docs</a>
+@@ 281 attr
+Day 1 cheat sheet in six panels: what counts as a robot; degrees of freedom and Grübler's formula; the three spaces; loops at many rates; ROS 2; and the robot families.
+@@ 282
+What counts as a robot
+@@ 283
+Degrees of freedom
+@@ 284
+Three spaces
+@@ 285
+Loops at many rates
+@@ 286
+ROS 2
+@@ 287
+Robot families
+@@ 288
+programmed, actuated, some autonomy,
+@@ 289
+and moves, handles or positions
+@@ 290
+miss a test → a robotic device
+@@ 291
+sensors, actuators, compute, power
+@@ 292
+m = 3 in a plane, 6 in space
+@@ 293
+a lower bound if constraints repeat
+@@ 294
+C-space: all joint values (2R → T²)
+@@ 295
+workspace: where the tool can reach
+@@ 296
+task space: what the task specifies
+@@ 297
+more DOF than the task → redundant
+@@ 298
+plan ≈ 1 Hz · see, steer 10–30 Hz
+@@ 299
+servo 0.5–1 kHz · current ≈ 10 kHz
+@@ 300
+moved per tick = v / f
+@@ 301
+the safety stop runs on its own
+@@ 302
+node: one program, one job
+@@ 303
+topic: stream · service: quick call
+@@ 304
+action: long task, feedback, cancel
+@@ 305
+tf2: frames · LTS: Lyrical, to 2031
+@@ 306
+arms: UR5e 6 joints, FR3 7
+@@ 307
+wheels: MiR250, TurtleBot 4
+@@ 308
+legs: Spot 12 joints, G1 23
+@@ 309
+rotors: quadrotor, 6 DOF, 4 inputs
+@@ 310
+dof = m(N − 1 − J) + Σfᵢ
+@@ 311
+The whole day on one page.
+@@ 312
+<em>"A robot has to look like a person."</em> The definition asks for a program, actuators, some autonomy and motion. A robot vacuum and a bolted-down welding arm both qualify.
+@@ 313
+<em>"DOF = the number of motors."</em> DOF is the dimension of the C-space. A quadrotor has 4 motors and 6 DOF; Spot has 12 joint motors and, counting its floating body, 18 DOF.
+@@ 314
+<em>"Grübler's answer is always exact."</em> It is a lower bound when constraints repeat: the parallelogram with an extra bar gives 0, yet it moves with 1 DOF.
+@@ 315
+<em>"Workspace and C-space are the same thing."</em> A 2R arm's C-space is a torus of joint angles; its workspace is an annulus of tip positions.
+@@ 316
+<em>"Sense–plan–act is one loop at one speed."</em> Real stacks nest loops from 1 Hz planning through 1 kHz servoing to about 10 kHz current control.
+@@ 317
+<em>"A car needs 3 controls to reach any pose."</em> Two, speed and turn rate, reach every (x, y, φ). The no-slip constraint limits velocities, not poses, which is how parallel parking works.
+@@ 318
+Q1. By the ISO 8373 definition that IFR quotes, which of these is a robotic device rather than a robot?
+@@ 319
+A robot vacuum that cleans while you are out
+@@ 320
+A welding arm that repeats the same program all day
+@@ 321
+A manipulator steered live by a person with a joystick
+@@ 322
+A warehouse robot that plans its own route
+@@ 323
+A teleoperated manipulator has no autonomy, because a person closes the loop, so IFR lists it as a robotic device. The welding arm is the tempting answer since it never decides anything new, but it is programmed, actuated, positions its tool and runs on its own sensing with no human in the loop, so it counts.
+@@ 324
+Q2. A Stewart–Gough platform has 14 links, counting the ground, and 18 joints: 6 universal (f = 2), 6 prismatic (f = 1) and 6 spherical (f = 3). How many degrees of freedom does it have?
+@@ 325
+6(14 − 1 − 18) + (12 + 6 + 18) = −30 + 36 = 6. 36 is Σf<sub>i</sub> alone, and 12 is the count for the variant with spherical joints at both ends of each leg, which adds 6 idle spins of the legs about their own axes.
+@@ 326
+Q3. A quadrotor has four motors. How many degrees of freedom does it have, and what does that make it?
+@@ 327
+4 DOF, one per motor, so it is fully actuated
+@@ 328
+6 DOF and 6 independent inputs
+@@ 329
+3 DOF, since it only moves in x, y and z
+@@ 330
+6 DOF with 4 inputs, so it is underactuated
+@@ 331
+As a free rigid body it has 6 DOF (Grübler with N = 2, J = 0). Four thrusts cannot push it in all six directions independently, which is why it must tilt to move sideways. "One DOF per motor" is the trap: DOF is the dimension of the C-space, not a count of motors.
+@@ 332
+Q4. A planar arm has two revolute joints and no joint limits. What is the shape of its C-space?
+@@ 333
+A plane, ℝ²
+@@ 334
+A torus, T²
+@@ 335
+A sphere, S²
+@@ 336
+An annulus from 0.3 m to 1.7 m
+@@ 337
+Each joint angle lives on a circle, and the pair lives on S¹ × S¹ = T². The annulus is the workspace, the set of tip positions, which is a different space; a plane misses that each angle wraps around after 360°.
+@@ 338
+Q5. A mobile robot drives at 2.0 m/s and its LiDAR scans at 10 Hz. How far does it move between two scans?
+@@ 339
+2 cm
+@@ 340
+5 cm
+@@ 341
+20 cm
+@@ 342
+Distance per tick = v / f = 2.0 m/s ÷ 10 Hz = 0.2 m. 2 m is the distance between two 1 Hz replans, and 2 cm would need a 100 Hz sensor.
+@@ 343
+Q6. A robot must drive to its charging dock, report its progress on the way, and let the user cancel. Which ROS 2 interface fits?
+@@ 344
+An action
+@@ 345
+A topic
+@@ 346
+A service
+@@ 347
+A launch file
+@@ 348
+Actions are for long-running tasks with feedback that can be cancelled; the Create 3 base offers exactly this as /dock. A service is expected to return quickly, a topic has no notion of a goal or a result, and a launch file only starts nodes.
+@@ 349
+A robot is a programmed, actuated mechanism with some autonomy that moves, handles or positions things (ISO 8373, as IFR quotes it). Miss a test and it is a robotic device.
+@@ 350
+A robot is built from sensors, actuators, computers and power, wired into sense–plan–act loops. Real stacks run many loops at once, from about 1 Hz planning to 1 kHz servoing and about 10 kHz current control; between ticks a robot moves v / f.
+@@ 351
+DOF is the dimension of the C-space. Grübler's formula, dof = m(N − 1 − J) + Σf<sub>i</sub>, counts it, and gives only a lower bound when constraints repeat. Open chains have dof = Σf<sub>i</sub>.
+@@ 352
+C-space (all joint values; a torus for a 2R arm) is not the workspace (where the tool reaches) or the task space (where the task is described). More DOF than the task means redundancy; fewer inputs than DOF means underactuation.
+@@ 353
+ROS 2 wires a robot out of nodes that talk over topics (streams), services (quick calls) and actions (long tasks with feedback), while tf2 tracks every frame. As of Oct 2026, Lyrical Luth is the newest LTS release, supported until May 2031.
+@@ 354
+<a href="https://ifr.org/standardisation">Standardisation</a>, International Federation of Robotics (IFR), n.d. (accessed 2026-10-26).
+@@ 355
+<a href="https://ifr.org/service-robots/">Service robots</a>, IFR, n.d. (accessed 2026-10-26).
+@@ 356
+<a href="https://ifr.org/industrial-robots/">Industrial robots</a>, IFR, n.d. (accessed 2026-10-26).
+@@ 357
+<a href="https://ifr.org/ifr-press-releases/news/presidents-report-by-jane-heffner-3-2026">President's Report by Jane Heffner</a>, IFR, Sep 24, 2026 (accessed 2026-10-26).
+@@ 358
+<a href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally">Five Million Robots now Operate in Factories Globally</a>, IFR press release, Sep 24, 2026 (accessed 2026-10-26).
+@@ 359
+<a href="https://ifr.org/ifr-press-releases/news/global-robot-demand-in-factories-doubles-over-10-years">Global Robot Demand in Factories Doubles over 10 Years</a>, IFR press release (World Robotics 2025), Sep 25, 2025 (accessed 2026-10-26).
+@@ 360
+<a href="https://www.sri.com/hoi/shakey-the-robot/">Shakey the Robot</a>, SRI International, n.d. (accessed 2026-10-26).
+@@ 361
+<a href="https://ieeemilestones.ethw.org/Milestones:Shakey:_The_World%E2%80%99s_First_Mobile,_Intelligent_Robot,_1972">Milestones: Shakey, the World's First Mobile, Intelligent Robot, 1972</a>, IEEE History Center (ETHW), n.d. (accessed 2026-10-26).
+@@ 362
+<a href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">Shakey</a>, Computer History Museum, Revolution exhibit, n.d. (accessed 2026-10-26).
+@@ 363
+<a href="https://www.computerhistory.org/timeline/1970/">Timeline of Computer History: 1970</a>, Computer History Museum, n.d. (accessed 2026-10-26).
+@@ 364
+<a href="https://dspace.mit.edu/entities/publication/362a32d0-a821-4a9d-a5ff-9e2b71c5539d">A Robust Layered Control System for a Mobile Robot</a>, R. A. Brooks, MIT AI Memo 864, 1985; DSpace record (accessed 2026-10-26).
+@@ 365
+<a href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR5e Technical Specification</a>, Universal Robots, datasheet, 2024 (accessed 2026-10-26).
+@@ 366
+<a href="https://www.universal-robots.com/manuals/EN/HTML/SW5_19/Content/prod-usr-man/complianceUR5e/H_g5_sections/appendix_g5/tech_spec_sheet.htm">Technical Specifications UR5e</a>, Universal Robots, PolyScope 5.19 manual, n.d. (accessed 2026-10-26).
+@@ 367
+<a href="https://www.universal-robots.com/insights/faq/?email=&amp;query=1">FAQ</a>, Universal Robots, n.d. (accessed 2026-10-26).
+@@ 368
+<a href="https://www.universal-robots.com/products/ur7e-920/">UR7e-920</a>, Universal Robots, product page, n.d. (accessed 2026-10-26).
+@@ 369
+<a href="https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html">Real-Time Data Exchange (RTDE) Guide</a>, Universal Robots, n.d. (accessed 2026-10-26).
+@@ 370
+<a href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Datasheet Franka Research 3</a>, Franka Robotics, R02212 v2.6, July 2026 (accessed 2026-10-26).
+@@ 371
+<a href="https://frankarobotics.github.io/docs/overview.html">Franka Control Interface Overview</a>, Franka Robotics, n.d. (accessed 2026-10-26).
+@@ 372
+<a href="https://mobile-industrial-robots.com/products/robots/mir250/specifications">Specifications MiR250</a>, Mobile Industrial Robots, n.d. (accessed 2026-10-26).
+@@ 373
+<a href="https://turtlebot.github.io/turtlebot4-user-manual/overview/features.html">TurtleBot 4 User Manual: Features</a>, Clearpath Robotics, n.d. (accessed 2026-10-26).
+@@ 374
+<a href="https://iroboteducation.github.io/create3_docs/api/ros2/">Create 3 ROS 2 API</a>, iRobot Education, n.d. (accessed 2026-10-26).
+@@ 375
+<a href="https://www.slamtec.com/en/lidar/a1spec">RPLIDAR-A1 parameters</a>, Slamtec, n.d. (accessed 2026-10-26).
+@@ 376
+<a href="https://bostondynamics.com/products/spot/">Spot</a>, Boston Dynamics, product page, n.d. (accessed 2026-10-26).
+@@ 377
+<a href="https://dev.bostondynamics.com/docs/concepts/about_spot.html">About Spot</a>, Boston Dynamics, Spot SDK documentation, n.d. (accessed 2026-10-26).
+@@ 378
+<a href="https://www.bitcraze.io/products/crazyflie-2-1-plus/">Crazyflie 2.1+</a>, Bitcraze, n.d. (accessed 2026-10-26).
+@@ 379
+<a href="https://www.unitree.com/g1/">G1</a>, Unitree Robotics, product page, n.d. (accessed 2026-10-26).
+@@ 380
+<a href="https://underactuated.csail.mit.edu/intro.html">Underactuated Robotics, Ch. 1</a>, and <a href="https://underactuated.csail.mit.edu/acrobot.html">Acrobots, Cart-Poles, and Quadrotors</a>, R. Tedrake, MIT, 2024 (accessed 2026-10-26).
+@@ 381
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch and F. C. Park, Cambridge University Press, 2017 (preprint; accessed 2026-10-26).
+@@ 382
+<a href="http://lavalle.pl/planning/node149.html">Planning Algorithms, §4.2.2 "3D Rigid Bodies: SE(3)"</a>, S. M. LaValle, Cambridge University Press, 2006 (accessed 2026-10-26).
+@@ 383
+<a href="https://realsenseai.com/products/depth-camera-d435i/">Depth Camera D435i</a>, RealSense, product page, n.d. (accessed 2026-10-26).
+@@ 384
+<a href="https://docs.ouster.com/sensor-docs/firmware/lidar-data">Lidar Data</a>, Ouster, firmware documentation, n.d. (accessed 2026-10-26).
+@@ 385
+<a href="https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/">Controller Server</a> and <a href="https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/detailed_behavior_tree_walkthrough/detailed_behavior_tree_walkthrough/">Detailed Behavior Tree Walkthrough</a>, Nav2 documentation, n.d. (accessed 2026-10-26).
+@@ 386
+<a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases.rst">Releases</a> and <a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases/Release-Lyrical-Luth.rst">Lyrical Luth</a>, ROS 2 documentation source, Open Robotics, 2026 (accessed 2026-10-26).
+@@ 387
+<a href="https://reps.openrobotics.org/rep-2000/">REP 2000: ROS 2 Releases and Target Platforms</a>, Open Robotics, updated Jul 8, 2026 (accessed 2026-10-26).
+@@ 388
+<a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/About-Nodes.rst">About Nodes</a>, <a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/Interfaces-Topics-Services-Actions.rst">Topics, Services and Actions</a>, <a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">About tf2</a> and <a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Developer-Tools/Launch/Launch-Main.rst">Launch</a>, ROS 2 documentation source, 2026 (accessed 2026-10-26).
+@@ 389
+<a href="https://reps.openrobotics.org/rep-0105/">REP 105: Coordinate Frames for Mobile Platforms</a>, W. Meeussen, 2010, updated Oct 18, 2025 (accessed 2026-10-26).

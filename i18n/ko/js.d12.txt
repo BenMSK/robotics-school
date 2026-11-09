@@ -1,0 +1,620 @@
+@@ diffdrive
+"Differential drive: two wheel speeds, one circle"
+==
+"Differential drive: 바퀴 속도 둘, 원 하나"
+@@ diffdrive
+"Set the wheel speeds and the axle length L. The whole robot turns about the ICC; the dashed line through the tips of the two wheel-speed arrows points at it. Press Play to drive for 10 s."
+==
+"바퀴 속도와 axle 길이 L을 정하세요. 로봇 전체가 ICC를 중심으로 돕니다. 두 바퀴 속도 화살표의 끝을 지나는 점선이 ICC를 가리킵니다. 재생을 누르면 10 s 동안 주행합니다."
+@@ diffdrive
+"Top view of a differential-drive robot with its instantaneous centre of curvature, turning radius and path"
+==
+"differential-drive 로봇의 평면도. instantaneous centre of curvature, 회전 반지름, path를 표시합니다"
+@@ diffdrive
+"∞ (straight line)"
+==
+"∞ (직선)"
+@@ diffdrive
+"Forward speed"
+==
+"전진 속도"
+@@ diffdrive
+"Turn rate"
+==
+"회전율"
+@@ diffdrive
+"Turning radius"
+==
+"회전 반지름"
+@@ diffdrive
+"the ICC is at infinity"
+==
+"ICC가 무한대에 있음"
+@@ diffdrive
+"spins in place"
+==
+"제자리 spin"
+@@ diffdrive
+"ICC on the "+(m.w>0?"left":"right")
+==
+"ICC는 "+(m.w>0?"왼쪽":"오른쪽")
+@@ diffdrive
+"Pose at time t"
+==
+"시간 t의 pose"
+@@ diffdrive
+"Arc length"
+==
+"호 길이"
+@@ diffdrive
+"a full circle takes "+(2*Math.PI/Math.abs(m.w)).toFixed(2)+" s"
+==
+"한 바퀴에 "+(2*Math.PI/Math.abs(m.w)).toFixed(2)+" s"
+@@ diffdrive
+"no turning"
+==
+"회전 없음"
+@@ diffdrive
+"Left wheel speed"
+==
+"왼쪽 바퀴 속도"
+@@ diffdrive
+"Right wheel speed"
+==
+"오른쪽 바퀴 속도"
+@@ diffdrive
+"Axle length L"
+==
+"axle 길이 L"
+@@ diffdrive
+"Time t"
+==
+"시간 t"
+@@ diffdrive
+"Straight"
+==
+"직진"
+@@ diffdrive
+"Spin in place"
+==
+"제자리 spin"
+@@ diffdrive
+"Pivot on the left wheel"
+==
+"왼쪽 바퀴로 pivot"
+@@ purepursuit
+"Pure pursuit on an L-shaped path"
+==
+"L자 path 위의 pure pursuit"
+@@ purepursuit
+"A kinematic car (wheelbase 2.5 m) starts 2 m to the right of the path. Every 10 ms it picks the goal point one lookahead L<sub>d</sub> ahead and steers onto the arc through it, through a steering actuator that lags by τ. Press Play."
+==
+"kinematic 자동차(wheelbase 2.5 m)가 path 오른쪽 2 m에서 출발합니다. 10 ms마다 lookahead L<sub>d</sub> 앞의 goal point를 골라, τ만큼 lag가 있는 steering actuator를 통해 그 점을 지나는 호로 조향합니다. 재생을 누르세요."
+@@ purepursuit
+"Top view of the path, the car, its lookahead circle, goal point and commanded arc"
+==
+"path, 자동차, lookahead circle, goal point, 명령된 호의 평면도"
+@@ purepursuit
+"start"
+==
+"시작"
+@@ purepursuit
+"finish"
+==
+"끝"
+@@ purepursuit
+"Left: signed cross-track error against time. Right: damping ratio of the steering loop against lookahead distance"
+==
+"왼쪽: 시간에 따른 부호 있는 cross-track error. 오른쪽: lookahead distance에 따른 steering loop의 damping ratio"
+@@ purepursuit
+"cross-track error (m), + = left of the path"
+==
+"cross-track error (m), + = path 왼쪽"
+@@ purepursuit
+"damping ζ of the steering loop"
+==
+"steering loop의 damping ζ"
+@@ purepursuit
+"time"
+==
+"시간"
+@@ purepursuit
+"over the whole run"
+==
+"전체 주행 기준"
+@@ purepursuit
+"did not reach the end in 60 s"
+==
+"60 s 안에 끝에 도달 못함"
+@@ purepursuit
+"Worst error"
+==
+"최대 오차"
+@@ purepursuit
+"the start is 2 m off the path"
+==
+"시작점은 path에서 2 m 벗어남"
+@@ purepursuit
+"Time to the finish"
+==
+"끝까지 걸린 시간"
+@@ purepursuit
+"not in 60 s"
+==
+"60 s 안에 못함"
+@@ purepursuit
+"80 m of path at "+v+" m/s"
+==
+"path 80 m, "+v+" m/s"
+@@ purepursuit
+"Lag limit"
+==
+"lag 한계"
+@@ purepursuit
+"none (τ = 0)"
+==
+"없음 (τ = 0)"
+@@ purepursuit
+"no lag: ζ = 0.71 for every L<sub>d</sub>"
+==
+"lag 없음: 모든 L<sub>d</sub>에서 ζ = 0.71"
+@@ purepursuit
+"L<sub>d</sub> = "+Ld+" m is above it: stable"
+==
+"L<sub>d</sub> = "+Ld+" m는 한계 위: 안정"
+@@ purepursuit
+"L<sub>d</sub> is below it: unstable"
+==
+"L<sub>d</sub>가 한계 아래: 불안정"
+@@ purepursuit
+"Damping ratio"
+==
+"damping ratio"
+@@ purepursuit
+"of τs³ + s² + (2v/L<sub>d</sub>)s + 2v²/L<sub>d</sub>²"
+==
+"τs³ + s² + (2v/L<sub>d</sub>)s + 2v²/L<sub>d</sub>²의 값"
+@@ purepursuit
+"of s² + (2v/L<sub>d</sub>)s + 2v²/L<sub>d</sub>²"
+==
+"s² + (2v/L<sub>d</sub>)s + 2v²/L<sub>d</sub>²의 값"
+@@ purepursuit
+"Lookahead distance"
+==
+"lookahead distance"
+@@ purepursuit
+"Speed v"
+==
+"속도 v"
+@@ purepursuit
+"Steering actuator"
+==
+"steering actuator"
+@@ purepursuit
+"lags: τ = 0.3 s"
+==
+"lag 있음: τ = 0.3 s"
+@@ purepursuit
+"ideal: τ = 0"
+==
+"이상적: τ = 0"
+@@ purepursuit
+"Time t"
+==
+"시간 t"
+@@ mppi
+"MPPI: steer by averaging random futures"
+==
+"MPPI: 무작위 미래를 평균해 조향"
+@@ mppi
+"A unicycle robot (radius 0.2 m, v ≤ 1.5 m/s, |ω| ≤ 2 rad/s) must reach the flag. Every 0.1 s it rolls out K noisy versions of its 2.5 s plan (H = 25 steps), weights each by exp(−(S − S<sub>min</sub>)/λ) and averages. Faint lines are low-weight rollouts; amber is the averaged plan."
+==
+"unicycle 로봇(반지름 0.2 m, v ≤ 1.5 m/s, |ω| ≤ 2 rad/s)이 깃발에 도달해야 합니다. 0.1 s마다 2.5 s plan(H = 25 step)에 noise를 더한 K개 버전을 rollout하고, 각각에 exp(−(S − S<sub>min</sub>)/λ)로 weight를 매겨 평균합니다. 흐린 선은 weight가 낮은 rollout이고, 호박색은 평균한 plan입니다."
+@@ mppi
+"Top view: three disc obstacles, the robot, its sampled rollouts faded by weight, the averaged plan and the goal flag"
+==
+"평면도: 원판 장애물 세 개, 로봇, weight에 따라 흐려지는 sampling된 rollout, 평균한 plan, 목표 깃발"
+@@ mppi
+"start"
+==
+"시작"
+@@ mppi
+"goal"
+==
+"목표"
+@@ mppi
+"t = "+(k*0.1).toFixed(1)+" s: "+run.o.K+" rollouts drawn"+(run.o.K>256?" (all high-weight ones, a sample of the rest)":"")+"; effective sample size "+ess.toFixed(1)+" of "+run.o.K+"."
+==
+"t = "+(k*0.1).toFixed(1)+" s: rollout "+run.o.K+"개 표시"+(run.o.K>256?" (weight가 큰 것은 전부, 나머지는 일부)":"")+"; effective sample size "+run.o.K+"개 중 "+ess.toFixed(1)+"."
+@@ mppi
+"Arrived at t = "+run.T.toFixed(1)+" s."
+==
+"t = "+run.T.toFixed(1)+" s에 도착."
+@@ mppi
+"Gave up at t = 20.0 s, "+Math.hypot(xs[0]-8,xs[1]).toFixed(2)+" m from the goal."
+==
+"t = 20.0 s에 포기, 목표에서 "+Math.hypot(xs[0]-8,xs[1]).toFixed(2)+" m."
+@@ mppi
+"Computing"
+==
+"계산 중"
+@@ mppi
+"seeded run "+run.o.seed
+==
+"seed "+run.o.seed+" 실행"
+@@ mppi
+"Reaches the goal"
+==
+"목표 도달"
+@@ mppi
+"not within 20 s"
+==
+"20 s 안에 못함"
+@@ mppi
+"within 0.2 m of the flag"
+==
+"깃발에서 0.2 m 이내"
+@@ mppi
+"stopped at 20 s"
+==
+"20 s에서 중단"
+@@ mppi
+"Path length"
+==
+"path 길이"
+@@ mppi
+"straight line: 8.00 m"
+==
+"직선: 8.00 m"
+@@ mppi
+"Closest approach"
+==
+"최단 접근 거리"
+@@ mppi
+"collided ("+run.coll+" steps)"
+==
+"충돌 ("+run.coll+" step)"
+@@ mppi
+"to an inflated disc"
+==
+"부풀린 원판까지"
+@@ mppi
+"Median ESS"
+==
+"median ESS"
+@@ mppi
+med.toFixed(1)+" of "+run.o.K
+==
+run.o.K+"개 중 "+med.toFixed(1)
+@@ mppi
+"effective samples, 1/Σw²"
+==
+"유효 sample, 1/Σw²"
+@@ mppi
+"Temperature λ"
+==
+"temperature λ"
+@@ mppi
+"Samples K"
+==
+"sample K"
+@@ mppi
+"Noise σ, times the default"
+==
+"noise σ, 기본값의 배수"
+@@ mppi
+"Time t"
+==
+"시간 t"
+@@ mppi
+"New seed"
+==
+"새 seed"
+@@ lipm
+"Push recovery: ankle or step?"
+==
+"Push recovery: 발목이냐 step이냐?"
+@@ lipm
+"A linear inverted pendulum: the centre of mass rides at z<sub>c</sub> = 0.8 m over a foot 0.20 m long. Pick a push and press Push. The ankle can move the centre of pressure (violet) only within the foot. If the capture point ξ (amber) leaves the foot, press Step: the new foot lands on ξ, if ξ is within 0.40 m."
+==
+"linear inverted pendulum입니다. centre of mass가 길이 0.20 m인 발 위 z<sub>c</sub> = 0.8 m 높이에 있습니다. push 크기를 고르고 밀기!를 누르세요. 발목은 centre of pressure(보라색)를 발 안에서만 옮길 수 있습니다. capture point ξ(호박색)가 발을 벗어나면 지금 step을 누르세요. ξ가 0.40 m 이내이면 새 발이 ξ에 놓입니다."
+@@ lipm
+"Side view: the centre of mass on a massless leg above the foot, its velocity arrow and the capture point on the ground"
+==
+"측면도: 발 위 질량 없는 다리에 올라간 centre of mass, 속도 화살표, 지면의 capture point"
+@@ lipm
+"Chart of the centre of mass x and the capture point ξ against time, with the foot as a band"
+==
+"시간에 따른 centre of mass x와 capture point ξ의 차트. 발은 띠로 표시합니다"
+@@ lipm
+"leg "+d12_n(Math.abs(ang)/D2R,1)+"° from vertical"
+==
+"다리, 수직에서 "+d12_n(Math.abs(ang)/D2R,1)+"°"
+@@ lipm
+"Natural rate"
+==
+"고유 증가율"
+@@ lipm
+"√(g/z<sub>c</sub>); time constant "+(1/w0).toFixed(3)+" s"
+==
+"√(g/z<sub>c</sub>); 시간 상수 "+(1/w0).toFixed(3)+" s"
+@@ lipm
+"Capture point after the push"
+==
+"push 후 capture point"
+@@ lipm
+"push/ω₀; the toe is at +0.100 m"
+==
+"push/ω₀; 발끝은 +0.100 m"
+@@ lipm
+"Verdict"
+==
+"판정"
+@@ lipm
+"ankle is enough"
+==
+"발목으로 충분"
+@@ lipm
+"must step"
+==
+"step 필요"
+@@ lipm
+"for "+push.toFixed(2)+" m/s: "+(q<=FOOT+1e-9?"ξ stays on the foot":"ξ is "+(100*(q-FOOT)).toFixed(1)+" cm past the toe")
+==
+push.toFixed(2)+" m/s: "+(q<=FOOT+1e-9?"ξ가 발 위에 머묾":"ξ가 발끝을 "+(100*(q-FOOT)).toFixed(1)+" cm 넘음")
+@@ lipm
+"Largest push without a step"
+==
+"step 없이 가능한 최대 push"
+@@ lipm
+"toe × ω₀"
+==
+"발끝 × ω₀"
+@@ lipm
+"Press Push. Then decide: trust the ankle, or step?"
+==
+"밀기!를 누르세요. 그다음 결정하세요. 발목을 믿을까요, step을 내디딜까요?"
+@@ lipm
+"t = "+t.toFixed(2)+" s · ξ = "+q.toFixed(3)+" m · "+(Math.abs(q-f)<=FOOT+1e-9?"on the foot: the ankle can stop you.":"off the foot by "+(100*(Math.abs(q-f)-FOOT)).toFixed(1)+" cm: step!")
+==
+"t = "+t.toFixed(2)+" s · ξ = "+q.toFixed(3)+" m · "+(Math.abs(q-f)<=FOOT+1e-9?"발 위: 발목으로 멈출 수 있습니다.":"발에서 "+(100*(Math.abs(q-f)-FOOT)).toFixed(1)+" cm 벗어남: step!")
+@@ lipm
+"Fell: the centre of mass passed "+FALL.toFixed(2)+" m from the ankle at t = "+t.toFixed(2)+" s. "+(stepT===null?"ξ was off the foot, so only a step could save you.":"")
+==
+"넘어짐: t = "+t.toFixed(2)+" s에 centre of mass가 발목에서 "+FALL.toFixed(2)+" m를 넘었습니다. "+(stepT===null?"ξ가 발 밖에 있어서 step만이 살릴 수 있었습니다.":"")
+@@ lipm
+(stepT===null?(push/w0<=FOOT+1e-9?"Recovered with the ankle alone: ξ was on the foot, so no step was needed.":"Recovered."):"Recovered with a "+Math.abs(f-old).toFixed(2)+" m step at t = "+stepT.toFixed(2)+" s.")+" The centre of mass settled at x = "+x.toFixed(3)+" m."
+==
+(stepT===null?(push/w0<=FOOT+1e-9?"발목만으로 회복: ξ가 발 위에 있어 step이 필요 없었습니다.":"회복."):"t = "+stepT.toFixed(2)+" s에 "+Math.abs(f-old).toFixed(2)+" m step으로 회복.")+" centre of mass는 x = "+x.toFixed(3)+" m에 멈췄습니다."
+@@ lipm
+"Still balancing after 3 s."
+==
+"3 s 후에도 균형 유지 중."
+@@ lipm
+"Push!"
+==
+"밀기!"
+@@ lipm
+"Too late: ξ = "+q.toFixed(2)+" m is beyond the longest step ("+REACH.toFixed(2)+" m). The capture point runs away exponentially, so step early."
+==
+"너무 늦음: ξ = "+q.toFixed(2)+" m는 가장 긴 step("+REACH.toFixed(2)+" m)을 넘었습니다. capture point는 지수적으로 달아나므로 일찍 step해야 합니다."
+@@ lipm
+"Step now"
+==
+"지금 step"
+@@ lipm
+"Push (CoM speed right after)"
+==
+"push (직후의 CoM 속도)"
+@@ lipm
+"Speed"
+==
+"속도"
+@@ lipm
+"slow motion ×0.25"
+==
+"슬로 모션 ×0.25"
+@@ lipm
+"very slow ×0.1"
+==
+"아주 느리게 ×0.1"
+@@ lipm
+"real time"
+==
+"실시간"
+@@ lipm
+"↺ Reset"
+==
+"↺ 초기화"
+@@ quad3d
+"A quadruped walks: gaits and the support polygon"
+==
+"quadruped의 보행: gait와 support polygon"
+@@ quad3d
+"12 joints: hip ab/ad, hip pitch and knee on each leg, set every frame by 2-link IK from the gait's foot paths. Green: support polygon of the feet on the ground; amber: the CoM projected down; the line shows the static margin. Drag to turn the model."
+==
+"joint 12개: 다리마다 hip ab/ad, hip pitch, knee가 있고, 매 프레임 gait의 foot path에서 2-link IK로 정해집니다. 초록: 땅에 닿은 발의 support polygon, 호박색: 아래로 투영한 CoM, 선은 static margin을 나타냅니다. 드래그해서 모델을 돌려 보세요."
+@@ quad3d
+"3-D quadruped with four 3-joint legs, its support polygon and centre-of-mass projection; drag to turn it"
+==
+"3-joint 다리 네 개를 가진 3-D quadruped, support polygon, centre-of-mass 투영. 드래그해서 돌릴 수 있습니다"
+@@ quad3d
+"Left: top view of the feet, support polygon, CoM and margin. Right: gait diagram, stance bars of each leg over one cycle, with the current phase"
+==
+"왼쪽: 발, support polygon, CoM, margin의 평면도. 오른쪽: gait 다이어그램, 한 주기 동안 각 다리의 stance 막대와 현재 phase"
+@@ quad3d
+"top view (x forward)"
+==
+"평면도 (x 전방)"
+@@ quad3d
+"gait diagram: bars = foot on the ground"
+==
+"gait 다이어그램: 막대 = 접지한 발"
+@@ quad3d
+"1 cycle"
+==
+"1 주기"
+@@ quad3d
+"flight: no foot down"
+==
+"flight: 접지 없음"
+@@ quad3d
+"Feet on the ground"
+==
+"접지한 발"
+@@ quad3d
+"Support area"
+==
+"support 면적"
+@@ quad3d
+"the full rectangle is 960 cm²"
+==
+"전체 사각형은 960 cm²"
+@@ quad3d
+"two feet: a line"
+==
+"두 발: 선"
+@@ quad3d
+"no polygon"
+==
+"polygon 없음"
+@@ quad3d
+"Static margin"
+==
+"static margin"
+@@ quad3d
+"airborne"
+==
+"공중"
+@@ quad3d
+"CoM inside: statically stable"
+==
+"CoM 안쪽: statically stable"
+@@ quad3d
+"CoM outside: it would tip if frozen"
+==
+"CoM 바깥쪽: 멈추면 넘어짐"
+@@ quad3d
+"Over one cycle"
+==
+"한 주기 동안"
+@@ quad3d
+"statically stable "+Math.round(100*cyc.ok)+"% of the time"+(cyc.fl?", flight "+Math.round(100*cyc.fl)+"%":"")
+==
+"statically stable 비율 "+Math.round(100*cyc.ok)+"%"+(cyc.fl?", flight "+Math.round(100*cyc.fl)+"%":"")
+@@ quad3d
+"LF leg joints"
+==
+"LF 다리 joint"
+@@ quad3d
+"2-link IK, thigh = calf = 0.20 m"
+==
+"2-link IK, 허벅지 = 종아리 = 0.20 m"
+@@ quad3d
+"Gait"
+==
+"gait"
+@@ quad3d
+"Phase in the cycle"
+==
+"주기 내 phase"
+@@ d12derive
+"Pure pursuit geometry: rear axle, heading, goal point at the lookahead distance, and the circle through the goal point; highlighted parts are used in this step"
+==
+"pure pursuit 기하: rear axle, heading, lookahead distance의 goal point, goal point를 지나는 원. 강조된 부분이 이 step에서 쓰입니다"
+@@ d12derive
+"C, centre (0, 7.31)"
+==
+"C, 중심 (0, 7.31)"
+@@ d12derive
+"C, centre"
+==
+"C, 중심"
+@@ d12derive
+"bisector ⟂ chord"
+==
+"이등분선 ⟂ 현"
+@@ d12derive
+"The setup"
+==
+"설정"
+@@ d12derive
+"goal g at distance L<sub>d</sub>, angle α off the heading"
+==
+"goal g는 거리 L<sub>d</sub>, heading에서 각도 α"
+@@ d12derive
+"Work in the car's own frame: origin at the rear axle O, x<sub>v</sub> forward, y<sub>v</sub> to the left. The goal point g is where the lookahead circle of radius L<sub>d</sub> (dashed) cuts the path. α is the angle between the heading and the line to g."
+==
+"자동차 자체 frame에서 생각합니다. 원점은 rear axle O, x<sub>v</sub>는 전방, y<sub>v</sub>는 왼쪽입니다. goal point g는 반지름 L<sub>d</sub>인 lookahead circle(점선)이 path와 만나는 점입니다. α는 heading과 g를 잇는 선 사이의 각도입니다."
+@@ d12derive
+"Arcs that fit the car"
+==
+"자동차에 맞는 호"
+@@ d12derive
+"centre C = (0, R) on the axle line"
+==
+"중심 C = (0, R)은 axle line 위"
+@@ d12derive
+"the arc leaves O along the heading"
+==
+"호는 heading 방향으로 O를 출발"
+@@ d12derive
+"A car that holds its steering still drives a circle. The circle must be tangent to the heading at O, so its centre C lies on the line through the rear axle, at distance R. Only R is unknown."
+==
+"조향을 고정한 자동차는 원을 그립니다. 이 원은 O에서 heading에 접해야 하므로, 중심 C는 rear axle을 지나는 선 위 거리 R에 있습니다. 미지수는 R뿐입니다."
+@@ d12derive
+"An isosceles triangle"
+==
+"이등변삼각형"
+@@ d12derive
+"tangent–chord angle α  ⇒  angle at C = 2α"
+==
+"접선–현 각 α  ⇒  C의 각 = 2α"
+@@ d12derive
+"g is on the circle too, so C, O and g form an isosceles triangle with two sides R. The chord Og makes angle α with the tangent at O, and an angle between a tangent and a chord is half the central angle it cuts off. So the apex angle at C is 2α."
+==
+"g도 원 위에 있으므로 C, O, g는 두 변이 R인 이등변삼각형을 이룹니다. 현 Og는 O에서 접선과 각도 α를 이루고, 접선과 현이 이루는 각은 그 현이 만드는 중심각의 절반입니다. 따라서 C의 꼭지각은 2α입니다."
+@@ d12derive
+"Halve it"
+==
+"절반으로 나누기"
+@@ d12derive
+"the bisector from C splits the chord in half at a right angle"
+==
+"C에서 내린 이등분선은 현을 직각으로 이등분"
+@@ d12derive
+"Drop the bisector of the apex angle. It meets the chord at its midpoint, at 90°, and makes two right triangles with hypotenuse R, angle α at C, and opposite side L<sub>d</sub>/2."
+==
+"꼭지각의 이등분선을 내립니다. 이 선은 현의 중점에서 90°로 만나며, 빗변이 R, C의 각이 α, 대변이 L<sub>d</sub>/2인 직각삼각형 두 개를 만듭니다."
+@@ d12derive
+"The curvature"
+==
+"곡률"
+@@ d12derive
+"= 2g<sub>y</sub> / L<sub>d</sub><sup>2</sup>, with g<sub>y</sub> = L<sub>d</sub> sin α the goal's sideways offset"
+==
+"= 2g<sub>y</sub> / L<sub>d</sub><sup>2</sup>, g<sub>y</sub> = L<sub>d</sub> sin α는 goal의 옆 방향 offset"
+@@ d12derive
+"Curvature is 1/R. Coulter writes the second form as γ = 2x/l², with x for the same sideways offset: pure pursuit is a proportional controller on the sideways error measured L<sub>d</sub> ahead, with gain 2/L<sub>d</sub><sup>2</sup>. Algebra agrees: put g on the circle, g<sub>x</sub><sup>2</sup> + (g<sub>y</sub> − R)<sup>2</sup> = R<sup>2</sup>, use g<sub>x</sub><sup>2</sup> + g<sub>y</sub><sup>2</sup> = L<sub>d</sub><sup>2</sup>, and get R = L<sub>d</sub><sup>2</sup>/(2g<sub>y</sub>)."
+==
+"곡률은 1/R입니다. Coulter는 두 번째 형태를 γ = 2x/l²로 쓰며, x는 같은 옆 방향 offset입니다. 즉 pure pursuit는 L<sub>d</sub> 앞에서 측정한 옆 방향 오차에 대한 gain 2/L<sub>d</sub><sup>2</sup>의 비례 제어기입니다. 대수로도 같은 결과가 나옵니다. g를 원 위에 놓아 g<sub>x</sub><sup>2</sup> + (g<sub>y</sub> − R)<sup>2</sup> = R<sup>2</sup>, 여기에 g<sub>x</sub><sup>2</sup> + g<sub>y</sub><sup>2</sup> = L<sub>d</sub><sup>2</sup>를 쓰면 R = L<sub>d</sub><sup>2</sup>/(2g<sub>y</sub>)를 얻습니다."
+@@ d12derive
+"Worked number"
+==
+"숫자로 확인"
+@@ d12derive
+"car with wheelbase 2.5 m:  δ = atan(κ · 2.5) = 18.88°"
+==
+"wheelbase 2.5 m인 자동차:  δ = atan(κ · 2.5) = 18.88°"
+@@ d12derive
+"The drawing is to scale. For a car, the bicycle model turns curvature into a steering angle, δ = atan(κL<sub>wb</sub>). The same α with a lookahead twice as long asks for half the curvature: a longer L<sub>d</sub> steers more gently."
+==
+"그림은 실제 축척입니다. 자동차에서는 bicycle model이 곡률을 steering angle로 바꿉니다: δ = atan(κL<sub>wb</sub>). α가 같고 lookahead가 두 배이면 곡률은 절반이 됩니다. L<sub>d</sub>가 길수록 더 부드럽게 조향합니다."
+@@ d12derive
+"Derivation: the pure pursuit steering law"
+==
+"유도: pure pursuit steering law"
+@@ d12derive
+"Six steps from the chord geometry to the steering command. Highlighted parts of the drawing are the ones each step uses; it is drawn to scale for a 5 m lookahead and α = 20°."
+==
+"현의 기하에서 steering 명령까지 여섯 단계입니다. 그림에서 강조된 부분이 각 단계에서 쓰는 곳이며, 5 m lookahead와 α = 20°에 맞춘 실제 축척입니다."

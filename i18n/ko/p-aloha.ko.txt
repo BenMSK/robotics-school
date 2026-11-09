@@ -1,0 +1,156 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+$20k 미만의 양팔 teleoperation 장비(ALOHA)와 한 번에 action 100개를 예측하는 policy(ACT)가 약 10분 분량의 demonstration만으로 까다로운 task를 학습합니다.
+@@ 4
+값싸고 정밀하지 않은 팔도 정교한 양손 task를 해낼 수 있습니다. 조건은 두 가지입니다. demonstration을 joint 단위의 인형 조종으로 모으고, policy가 action을 하나씩 고르는 대신 다음 100개의 joint 목표를 chunk로 한꺼번에 예측해야 합니다.
+@@ 5
+작은 로봇 팔 두 개를 손에 쥐고 인형처럼 움직이면, 더 큰 팔 두 개가 모든 동작을 그대로 따라 해요. 로봇은 여러분이 어떤 일을 50번 하는 모습을 지켜봐요. 그다음에는 아주 작은 동작을 하나씩 고르다가 한 번 삐끗해서 길을 잃는 대신, 앞으로 2초 동안 할 일을 한 번에 계획해요. 노래를 음 하나씩 부르지 않고 한 소절을 통째로 부르는 것처럼요.
+@@ 6
+zip tie를 끼우거나 배터리를 슬롯에 밀어 넣으려면 밀리미터 단위의 정밀도와 두 손이 필요합니다. 2023년까지만 해도 이런 task에는 비싼 팔, 힘 센서, 세심한 calibration이 필요했습니다. 이 논문에서 쓴 follower 팔은 저가형으로, payload 750 g, 정확도 5–8 mm입니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 7
+demonstration으로 학습하면 이 격차를 메울 수 있지만, 평범한 behaviour cloning은 이런 task에서 두 가지 약점을 보입니다. 첫째, 작은 오차가 쌓입니다. 한 번 삐끗하면 로봇은 어떤 demonstration에도 없던 state로 들어갑니다(<a href="#p-dagger">Ross 2011</a>, <a href="#d13">Day 13</a>). 둘째, 사람의 demonstration은 지저분합니다. 사람은 중간에 멈추기도 하고, 같은 일을 다른 style로 하기도 합니다.
+@@ 8 attr
+왼쪽: 사람이 작은 leader 팔 두 개를 잡고 있고, 카메라를 단 구조물 안의 테이블 위에서 follower 팔 두 개가 그 동작을 따라 합니다. 오른쪽: teleoperation으로 해낸 skill(zip cable tie 끼우기, NIST 보드, 탁구공 저글링)과 학습된 skill(뚜껑 열기, 배터리 끼우기, 테이프 다루기)의 사진
+@@ 9
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 1, Zhao 2023</a> ALOHA. 왼쪽에서는 작업자가 작은 leader 팔 두 개를 backdrive하고, follower 팔 두 개가 이를 따라 합니다. 오른쪽의 윗줄은 사람이 장비를 통해 수행한 것이고, 아랫줄은 학습된 policy가 수행한 것입니다.
+@@ 10
+이 논문은 두 부분으로 나뉩니다. <strong>ALOHA</strong>는 하드웨어입니다. 사람이 손으로 움직이는 leader 팔 두 개, 이를 50 Hz로 joint마다 따라 하는 follower 팔 두 개, 웹캠 네 대로 이루어지며 가격은 $20k 미만입니다. follower joint는 leader joint를 그대로 따라 하기만 하므로 inverse kinematics가 필요 없고, 덕분에 IK 실패와 추가 지연을 피합니다. <strong>ACT</strong>(Action Chunking with Transformers)는 policy이고, 핵심 기법은 다음 그림에 있습니다.
+@@ 11 attr
+50 Hz로 돌아가는 8초짜리 episode 하나, 즉 control step 400개를 나타낸 타임라인 세 개. chunk size k가 1이면 policy는 결정을 400번 내리고, 논문의 ablation에서 성공률은 1퍼센트입니다. k가 10이면 0.2초 분량의 결정을 40번 내리고 약 21퍼센트입니다. k가 100이면 2초 분량의 결정을 4번 내리고 44퍼센트이며, ACT가 쓰는 값입니다.
+@@ 12
+50 Hz의 8 s episode 하나 = control step 400개
+@@ 13
+결정 400번 · 논문 ablation에서 성공률 1%
+@@ 14
+결정 40번, 각각 0.2 s 분량 · 약 21%
+@@ 15
+결정 4번, 각각 2 s 분량 · 44% (ACT가 쓰는 값)
+@@ 16
+블록 하나가 policy의 결정 하나입니다. chunking을 해도 로봇이 느려지지는 않습니다. joint는 여전히 20 ms마다 새 목표를 받기 때문입니다. 줄어드는 것은 policy가 demonstration의 path에서 벗어날 수 있는 기회의 수입니다. 성공률은 논문 Fig. 8a의 chunk size ablation 값입니다(temporal ensembling 없음, 시뮬레이션 task 평균). <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 17 attr
+왼쪽: transformer encoder가 CLS token, joint, action sequence를 받아 style 변수 z를 출력합니다. 오른쪽: 카메라 이미지 네 장이 CNN을 거쳐 joint, z와 함께 transformer encoder로 들어가고, transformer decoder가 action sequence를 출력합니다
+@@ 18
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 4, Zhao 2023</a> ACT의 아키텍처. 왼쪽의 주황색 블록은 학습할 때만 쓰입니다. demonstration의 action sequence를 "style" 변수 z로 압축합니다. 파란색 블록이 policy입니다. 이미지 네 장, joint 각도, z가 들어가고 action sequence 전체가 나옵니다.
+@@ 19
+<strong>수집.</strong> task마다 demonstration 50개(Thread Velcro는 100개)를 모읍니다. 각각 8–14 s, 즉 50 Hz로 400–700 step입니다. 기록하는 action은 follower가 아니라 <em>leader</em>의 joint 각도입니다. 둘의 차이가 follower의 PID 제어기에게 얼마나 세게 밀어야 하는지 알려 주기 때문입니다(<a href="#d6">Day 6</a>).
+@@ 20
+<strong>chunk 예측.</strong> 480 × 640 이미지 네 장과 현재 joint 각도로부터 양팔의 다음 k = 100개 목표 joint 위치를 예측합니다. step마다 숫자 14개짜리 벡터입니다. 그러면 8 s episode에 필요한 결정은 다음과 같습니다.
+@@ 21
+T / k = 400 step / 100 = 결정 4번,  각각 100 × 20 ms = 2 s 분량
+@@ 22
+<strong>겹치는 chunk 섞기.</strong> chunk를 2 s 동안 눈감고 실행하면 새 이미지를 무시하게 됩니다. 그래서 ACT는 매 step 새 chunk를 요청하고, 현재 step에 대해 나온 예측을 모두 평균합니다. 이것이 <strong>temporal ensembling</strong>이고, 가중치는 다음과 같습니다.
+@@ 23
+w<sub>i</sub> = exp(−m · i),   가장 오래된 예측이 i = 0
+@@ 24
+논문은 m 값을 정하지 않았고, 공개된 코드는 m = 0.01을 씁니다. <a class="src" href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">ACT code</a>
+@@ 25 attr
+위: action chunking. t = 0의 예측이 step 0부터 3까지, 다음 t = 4의 예측이 step 4부터 7까지를 맡습니다. 아래: temporal ensemble을 쓴 chunking. 매 step action 네 개짜리 새 chunk를 예측하고, step 3에 대한 예측 네 개를 가중치 0.5, 0.3, 0.2, 0.1로 합칩니다
+@@ 26
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 5, Zhao 2023</a> chunking만 쓴 경우(위)와 temporal ensembling을 함께 쓴 경우(아래)를 k = 4로 그린 것입니다. 세로로 긴 검은 상자를 보세요. chunk 네 개에 각각 step 3에 대한 추측이 들어 있고, 실제로 실행되는 action은 이들의 가중 평균입니다. 그림의 가중치는 예시입니다.
+@@ 27
+<strong>사람의 style 모델링.</strong> ACT는 conditional variational autoencoder (CVAE)로 학습합니다. 학습 때만 쓰는 encoder가 이 demonstration이 어떻게 수행되었는지를 변수 z에 요약합니다. 테스트 때는 z를 평균 style인 0으로 둡니다. loss는 다음과 같습니다.
+@@ 28
+L = L1( 예측한 chunk, demonstration chunk ) + β · KL( q(z | actions, joints) ‖ N(0, I) ),   β = 10
+@@ 29
+<strong>작게 유지.</strong> 카메라마다 ResNet18을 하나씩 두어 encoder layer 4개, decoder layer 7개인 transformer에 입력합니다. 파라미터는 약 80M개이고, RTX 2080 Ti 한 장에서 학습에 약 5시간, 예측 한 번에 약 0.01 s가 걸립니다.
+@@ 30
+직접 해 보기: k를 1에서 400까지 움직이면서 오차와 반응 시간이 서로 반대 방향으로 움직이는 것을 지켜보세요. 그런 다음 temporal ensembling을 켜고 재생을 누르세요.
+@@ 31
+눈여겨볼 점: ACT의 k = 100에서 이 toy 모델은 8 s episode마다 결정을 4번 내리고, 400 step 중 9.9 step(2.5%)을 demonstration 밖에서 보냅니다. 대가는 반응 시간입니다. open-loop chunk는 disturbance를 평균 990 ms, 최악의 경우 1,980 ms 뒤에야 알아채고, 3.30 s에 옮겨진 물체는 700 ms 뒤에야 보입니다. <a href="#d13">Day 13</a>에서 쓴, 횟수만 세는 toy 모델이므로 정확한 숫자보다 경향을 믿으세요.
+@@ 32 attr
+차트 네 개. a: ACT, BC-ConvMLP, VINN의 chunk size k에 따른 성공률. ACT는 k = 100에서 44퍼센트로 최고입니다. b: temporal ensembling 유무에 따른 성공률. c: scripted 데이터와 사람 데이터에서 CVAE 유무에 따른 성공률. d: 5 Hz와 50 Hz teleoperation의 작업 시간
+@@ 33
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 8, Zhao 2023</a> ablation 결과. (a) 성공률은 k = 1의 1%에서 k = 100의 44%(별표)까지 오른 뒤 조금 떨어집니다. (b) temporal ensembling은 ACT의 성공률을 3.3 포인트 올립니다. (c) CVAE가 없으면 사람 데이터에서 성공률이 35.3%에서 2%로 떨어집니다. (d) 50 Hz 대신 5 Hz로 teleoperation하면 사람의 작업이 62% 느려집니다.
+@@ 34
+실제 task
+@@ 35
+ACT, 마지막 단계
+@@ 36
+최고 baseline
+@@ 37
+=
+@@ 38
+=
+@@ 39
+=
+@@ 40
+=
+@@ 41
+=
+@@ 42
+=
+@@ 43
+Table I은 실제 task마다 평가 25회의 결과를 보고합니다. baseline(테스트한 task에 한해 BC-ConvMLP, BeT, RT-1, VINN)은 어떤 실제 task에서도 마지막 단계를 완수하지 못합니다. 시뮬레이션에서 ACT는 Transfer Cube에서 scripted 데이터로 86%, 사람 데이터로 50%를 기록하고, Bimanual Insertion에서는 각각 32%와 20%를 기록합니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 44
+ALOHA는 양손 imitation learning을 저렴하고 재현 가능하게 만들었고, action chunking은 이후 policy의 기본 재료가 되었습니다. <a href="#p-diffpolicy">Diffusion Policy</a>도 action sequence를 예측하고, <a href="#p-pi0">π0</a>는 50 Hz에서 50-step chunk를 생성합니다(저자들은 temporal ensembling을 시도했다가 오히려 나빠지는 것을 확인하고 chunk를 open-loop로 실행합니다). Google DeepMind의 Gemini Robotics는 ALOHA 2라는 로봇 fleet에서 모은 데이터로 학습했습니다. <a class="src" href="https://arxiv.org/abs/2503.20020">Gemini Robotics 2025</a> <a href="#d14">Day 14</a>에서 이 흐름을 이어 갑니다.
+@@ 45
+abstract의 "80–90% 성공률"은 실제 task 여섯 개 중 네 개에만 해당합니다. Thread Velcro는 20%, Prep Tape는 64%에 그칩니다.
+@@ 46
+task마다 policy가 따로 있고, 각각 해당 task의 demonstration 50개로 처음부터 학습합니다.
+@@ 47
+하드웨어는 의도적으로 약하게 설계되었습니다. 저자들은 이 장비로 할 수 없는 task를 밝힙니다. 양손의 여러 손가락, 큰 힘, 손톱이 필요한 task입니다. ACT가 학습하지 못한 task도 두 가지 보고하는데, 사탕 포장 벗기기(10회 중 0회)가 그 예입니다.
+@@ 48
+chunk를 쓰면 반응 시간을 잃고, ensembling은 이를 조금 완화할 뿐입니다. chunk size 곡선은 k = 200과 400에서 떨어집니다.
+@@ 49
+Fig. 1과 Fig. 3(하드웨어)부터 보고, 핵심인 Section IV로 넘어가세요. IV-A는 Fig. 5와 함께 chunking과 ensembling을, IV-B는 Fig. 4와 함께 CVAE를 다룹니다. 이어서 Tables I–II와 Section VI의 ablation을 Fig. 8과 함께 읽으세요. hyperparameter는 appendix의 Table III에 있습니다.
+@@ 50
+여기의 Figure 번호는 PDF를 따릅니다. arXiv HTML 버전에서는 일부 Figure의 번호가 하나 작을 수 있습니다.
+@@ 51
+성공률 표에는 task의 모든 세부 단계가 나옵니다. 대표 수치는 각 task의 마지막 열입니다.
+@@ 52
+논문의 표에는 k = 100으로, 프로젝트 페이지에는 "chunk size of 90"으로 되어 있습니다. <a class="src" href="https://tonyzhaozh.github.io/aloha/">ALOHA page</a>
+@@ 53
+"TE"는 temporal ensembling입니다. "scripted data"는 시뮬레이션에서 프로그램이 생성한 demonstration을, "human data"는 사람이 만든 demonstration을 뜻합니다.
+@@ 54
+Q1. ACT는 50 Hz, chunk size k = 100으로 동작합니다. 예측 한 번이 담당하는 동작은 얼마만큼입니까?
+@@ 55
+=
+@@ 56
+100 step × 20 ms = 2 s입니다. 0.5 s는 나눗셈을 거꾸로 한 값(50 / 100)이고, 20 ms는 chunk 하나가 아니라 step 하나입니다.
+@@ 57
+Q2. ablation에서 CVAE 목적 함수를 없애면 사람 demonstration에서의 성공률은 어떻게 됩니까?
+@@ 58
+모델이 단순해진 만큼 조금 상승
+@@ 59
+변화 없음
+@@ 60
+약 3 포인트 하락
+@@ 61
+35.3%에서 2%로 급락
+@@ 62
+사람의 demonstration은 style이 제각각이고, style 변수 z가 이 차이를 흡수합니다. deterministic한 scripted 데이터에서는 CVAE를 없애도 거의 달라지지 않습니다. 3 포인트는 temporal ensembling의 효과입니다.
+@@ 63
+Q3. temporal ensembling 가중치가 w<sub>i</sub> = exp(−0.01 · i)이고 가장 오래된 예측이 i = 0일 때, 어떤 예측의 비중이 가장 큽니까?
+@@ 64
+가장 오래된 예측
+@@ 65
+가장 최근 예측
+@@ 66
+모두 같은 비중
+@@ 67
+가운데 예측만 사용
+@@ 68
+exp(0) = 1이 가장 큰 가중치이고, 가장 오래된 예측의 몫입니다. 그래서 ensembling은 움직임을 부드럽게 하지만 새로운 일에는 서서히 반응합니다.
+@@ 69
+Q4. abstract는 "80–90% 성공률"을 보고합니다. 어떻게 읽어야 정확합니까?
+@@ 70
+모든 실제 task가 80% 이상 달성
+@@ 71
+시뮬레이션 task의 평균
+@@ 72
+실제 task 여섯 개 중 네 개에만 해당. Thread Velcro는 20%, Prep Tape는 64%
+@@ 73
+baseline의 도움을 받아 측정한 값
+@@ 74
+Slide Ziploc 88, Slot Battery 96, Open Cup 84, Put On Shoe 92는 주장에 부합합니다. 가장 어려운 두 task는 그렇지 않습니다. abstract 뒤에 있는 표를 항상 확인하세요.
+@@ 75
+T. Z. Zhao, V. Kumar, S. Levine, C. Finn. "Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware." Robotics: Science and Systems (RSS), 2023. <a href="https://arxiv.org/abs/2304.13705">arXiv 2304.13705</a> (v1; 그림 출처: PDF와 <a href="https://arxiv.org/html/2304.13705v1">HTML rendering</a>).
+@@ 76
+=
+@@ 77
+=
+@@ 78
+=

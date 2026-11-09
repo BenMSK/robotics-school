@@ -1,0 +1,586 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 3</span>
+@@ 2
+Forward kinematics
+@@ 3
+After today you can compute where a robot's tool is from its joint angles, by hand for a two-link arm and with a Denavit–Hartenberg table for a real six-axis UR5e.
+@@ 4
+About 80 min · Needs Day 2
+@@ 5
+A robot arm is a chain: base, joint, link, joint, link, …, tool. Give every link its own frame and the tool's pose becomes a product of 4×4 transforms, one per joint: T = A<sub>1</sub>(θ<sub>1</sub>)·A<sub>2</sub>(θ<sub>2</sub>)⋯A<sub>n</sub>(θ<sub>n</sub>). Denavit and Hartenberg's rules squeeze each A into four numbers, so a six-axis arm fits in a six-row table, provided you know which of the two conventions the table was written in.
+@@ 6
+1. Links, joints and the chain
+@@ 7 attr
+Six tiles: revolute, prismatic and helical joints have 1 degree of freedom and 5 constraints in space; cylindrical and universal joints have 2 and 4; the spherical joint has 3 and 3.
+@@ 8
+Revolute (R)
+@@ 9
+1 DOF
+@@ 10
+one rotation
+@@ 11
+5 constraints in space
+@@ 12
+Prismatic (P)
+@@ 13
+one slide
+@@ 14
+Helical (H)
+@@ 15
+turn and advance, locked
+@@ 16
+Cylindrical (C)
+@@ 17
+2 DOF
+@@ 18
+turn and slide, free
+@@ 19
+4 constraints in space
+@@ 20
+Universal (U)
+@@ 21
+two rotations
+@@ 22
+Spherical (S)
+@@ 23
+3 DOF
+@@ 24
+three rotations
+@@ 25
+3 constraints in space
+@@ 26
+DOF + constraints = 6, the freedoms of a free body in space
+@@ 27
+The six common joints. A free body in space has 6 DOF, so a joint that leaves f freedoms imposes 6 − f constraints. Industrial arms are built almost entirely from motor-driven revolute joints, with the odd prismatic one. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Table 2.1</a>
+@@ 28
+<a href="#d1">Day 1</a> counted how many freedoms a mechanism has. Today asks a different question: given the joint values, where is the tool? Arms answer it with 1-DOF joints, because one motor and one encoder can drive and measure exactly one number. A revolute joint turns, and its number is an angle θ. A prismatic joint slides, and its number is a length d. Five of the six joints above are the "lower pairs" in the title of Denavit and Hartenberg's 1955 paper; the universal joint is really two revolute joints with crossing axes. <a class="src" href="https://doi.org/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a>
+@@ 29
+A <strong>serial chain</strong> puts n joints in a row from the base to the tool, and its configuration is the joint vector q = (θ<sub>1</sub>, …, θ<sub>n</sub>). <strong>Forward kinematics (FK)</strong> maps q to the pose T(q) of the tool frame, a 4×4 transform as on <a href="#d2">Day 2</a>. It always has exactly one answer. The way back, from a wanted pose to joint values, is inverse kinematics: <a href="#d4">Day 4</a>.
+@@ 30
+2. Two links, by hand
+@@ 31 attr
+A two-link arm with l1 = 1.0 m at 30 degrees and l2 = 0.7 m at 45 degrees relative to link 1, inside a shaded quarter of its annular workspace; bars on the right show x = 0.866 + 0.181 = 1.047 m and y = 0.500 + 0.676 = 1.176 m.
+@@ 32
+reachable: 0.3 ≤ r ≤ 1.7 m
+@@ 33
+x = l₁cos θ₁ + l₂cos(θ₁+θ₂)
+@@ 34
+y = l₁sin θ₁ + l₂sin(θ₁+θ₂)
+@@ 35
+r² = l₁² + l₂² + 2l₁l₂ cos θ₂
+@@ 36
+tool angle φ = θ₁ + θ₂ = 75°
+@@ 37
+elbow e = (0.866, 0.500)
+@@ 38
+tip p = (1.047, 1.176)
+@@ 39
+The worked example. θ<sub>2</sub> is measured from link 1's extension (dashed), so link 2 points at θ<sub>1</sub> + θ<sub>2</sub> = 75°. Right: x and y are each a sum of two link "shadows".
+@@ 40
+Take the smallest arm that still teaches everything: two links in a plane, l<sub>1</sub> = 1.0 m and l<sub>2</sub> = 0.7 m (the course arm, back on Days 4–6). The elbow motor rides on link 1 and turns with it, so θ<sub>2</sub> is measured from link 1, not from the x axis. Step 1, the elbow, at the end of link 1:
+@@ 41
+e = (l<sub>1</sub> cos θ<sub>1</sub>, l<sub>1</sub> sin θ<sub>1</sub>)
+@@ 42
+Step 2, the tip. Link 2 points at θ<sub>1</sub> + θ<sub>2</sub>, so add its vector to e:
+@@ 43
+x = l<sub>1</sub> cos θ<sub>1</sub> + l<sub>2</sub> cos(θ<sub>1</sub> + θ<sub>2</sub>)
+@@ 44
+y = l<sub>1</sub> sin θ<sub>1</sub> + l<sub>2</sub> sin(θ<sub>1</sub> + θ<sub>2</sub>)
+@@ 45
+The tool's orientation comes free: it points at φ = θ<sub>1</sub> + θ<sub>2</sub>. Textbooks write c<sub>1</sub> for cos θ<sub>1</sub> and s<sub>12</sub> for sin(θ<sub>1</sub> + θ<sub>2</sub>), so x = l<sub>1</sub>c<sub>1</sub> + l<sub>2</sub>c<sub>12</sub> and y = l<sub>1</sub>s<sub>1</sub> + l<sub>2</sub>s<sub>12</sub>. In numbers, for θ<sub>1</sub> = 30° and θ<sub>2</sub> = 45°: the elbow is at (0.8660, 0.5000), link 2 points at 75°, and the tip is at (0.8660 + 0.7·0.2588, 0.5000 + 0.7·0.9659) = <strong>(1.0472, 1.1761) m</strong>.
+@@ 46 attr
+The triangle base, elbow, tip with sides l1, l2 and r and the interior angle 180 degrees minus theta2 at the elbow, next to the law of cosines; on the right the folded arm with r = 0.3 m and the straight arm with r = 1.7 m.
+@@ 47
+r² = l₁² + l₂² − 2l₁l₂ cos(180° − θ₂)
+@@ 48
+= l₁² + l₂² + 2l₁l₂ cos θ₂
+@@ 49
+θ₁ never appears: the shoulder
+@@ 50
+only swings the tip round a circle
+@@ 51
+the two extremes
+@@ 52
+The distance from the base depends on the elbow angle only. Folded, the tip is 0.3 m away; straight, 1.7 m.
+@@ 53
+How far is the tip from the base? The law of cosines on the triangle base–elbow–tip answers without θ<sub>1</sub>. At the example pose:
+@@ 54
+r² = 1 + 0.49 + 2·0.7·cos 45° = 2.47995, r = 1.5748 m
+@@ 55
+So r runs from |l<sub>1</sub> − l<sub>2</sub>| = 0.3 m to l<sub>1</sub> + l<sub>2</sub> = 1.7 m. With no joint limits the reachable set is the annulus 0.3 ≤ r ≤ 1.7 m, area π(1.7² − 0.3²) = 8.80 m², the workspace of Day 1.
+@@ 56
+Try it: drag the elbow or the tip, or use the sliders. Watch the coloured bars on the axes: link 1's share of x and y stays put while only θ<sub>2</sub> moves. Then switch on the workspace and fold the elbow to θ<sub>2</sub> = 180°: the tip lands on the inner circle.
+@@ 57
+Notice: at θ<sub>1</sub> = 30°, θ<sub>2</sub> = 45° the read-out fills in x = 0.8660 + 0.1812 = 1.0472 m and y = 0.5000 + 0.6761 = 1.1761 m, with r = 1.5748 m and a tool angle of 75°. "Other elbow" draws the second pose, (66.6°, −45.0°), that reaches the same tip: that is Day 4's problem.
+@@ 58
+Directions to a friend: "Face 30° and walk 1.0 m. Then turn 45° to your left and walk 0.7 m." The second instruction only makes sense relative to where the first one left you, which is exactly why link 2 points at θ<sub>1</sub> + θ<sub>2</sub>. Every serial arm, however many joints it has, is a list of such turn-and-walk instructions.
+@@ 59
+3. Forward kinematics is a product
+@@ 60 attr
+The two-link arm drawn as three frames: base frame 0, frame 1 at the elbow with x along link 1, frame 2 at the tip with x along link 2. Curved arrows A1 and A2 link consecutive frames and a dashed arrow T02 = A1 A2 links base and tip. Below, a general chain of frames 0 to n joined by A1(q1) to An(qn).
+@@ 61
+{0} base
+@@ 62
+{1} elbow
+@@ 63
+{2} tip
+@@ 64
+Each joint adds one moving frame
+@@ 65
+A₁(θ₁) = Rz(θ₁)·Tx(l₁)
+@@ 66
+turn θ₁ at the base, walk l₁ along x
+@@ 67
+A₂(θ₂) = Rz(θ₂)·Tx(l₂)
+@@ 68
+turn θ₂ at the elbow, walk l₂ along x
+@@ 69
+each move is made in the frame
+@@ 70
+left by the moves before it
+@@ 71
+{n} tool
+@@ 72
+The same arm as a chain of frames. A<sub>1</sub> carries frame {0} to {1}, A<sub>2</sub> carries {1} to {2}, and their product carries the base to the tip. Every serial arm works this way, with one A<sub>i</sub> per joint.
+@@ 73
+Trigonometry was fine for two links, but six links in 3-D would bury you in sines. The general method is <a href="#d2">Day 2</a>'s: give every link a frame and chain the transforms. Each planar joint does two things in its own frame, turn by θ<sub>i</sub> about z and then walk l<sub>i</sub> along the new x. In 3×3 homogeneous form (x, y and a 1):
+@@ 74
+A<sub>1</sub> = Rot<sub>z</sub>(θ<sub>1</sub>)·Trans<sub>x</sub>(l<sub>1</sub>) = <span class="mx" style="--n:3"><span>c<sub>1</sub></span><span>−s<sub>1</sub></span><span>l<sub>1</sub>c<sub>1</sub></span><span>s<sub>1</sub></span><span>c<sub>1</sub></span><span>l<sub>1</sub>s<sub>1</sub></span><span>0</span><span>0</span><span>1</span></span>
+@@ 75
+The angle-sum identities do the bookkeeping (c<sub>1</sub>c<sub>2</sub> − s<sub>1</sub>s<sub>2</sub> = c<sub>12</sub>). The last column is the tip found by hand, and the rotation block says the tool points at θ<sub>1</sub> + θ<sub>2</sub>. For any serial arm with n joints: <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App. C</a>
+@@ 76
+Each A<sub>i</sub> is a <strong>link transform</strong>: the pose of link i's frame seen from link i−1's frame. It depends on one joint variable, and the order matters: reading left to right, each move is made in the frame left by the moves before it, Day 2's body-frame rule.
+@@ 77
+Hold your arm out and bend your elbow a little. If I say "shoulder up a bit, elbow bent halfway", you can point to where your hand will be without looking. A robot does the same thing with numbers. Each joint says "turn this much, and the next part is this long", and the robot adds up the steps from its shoulder to its hand. That adding-up is forward kinematics: from bends to hand position.
+@@ 78
+4. Denavit–Hartenberg: four numbers per link
+@@ 79 attr
+Two skew joint axes. Frame i−1 sits on the joint i axis. The common normal runs from the joint i axis to the joint i+1 axis. The offset d is drawn along the first axis, the length a along the common normal, the angle theta about the first axis and the twist alpha about the common normal; frame i sits where the normal meets the joint i+1 axis.
+@@ 80
+joint i axis (zᵢ₋₁)
+@@ 81
+joint i+1 axis (zᵢ)
+@@ 82
+common normal
+@@ 83
+frame i−1 → frame i
+@@ 84
+1  turn θᵢ about z
+@@ 85
+2  slide dᵢ along z
+@@ 86
+3  slide aᵢ along x
+@@ 87
+4  twist αᵢ about x
+@@ 88
+θᵢ  joint angle
+@@ 89
+about zᵢ₋₁, from xᵢ₋₁ to xᵢ
+@@ 90
+dᵢ  link offset
+@@ 91
+along zᵢ₋₁, from oᵢ₋₁ to the normal
+@@ 92
+aᵢ  link length
+@@ 93
+along xᵢ, from axis i to axis i+1
+@@ 94
+αᵢ  link twist
+@@ 95
+about xᵢ, from zᵢ₋₁ to zᵢ
+@@ 96
+The four DH parameters between two joint axes, in the standard convention. The blue pair, θ and d, acts along the joint i axis z<sub>i−1</sub>. The pink pair, a and α, acts along the common normal x<sub>i</sub>. Frame i lands on joint i+1's axis.
+@@ 97
+A general rigid transform needs six numbers, three for position and three for orientation. In 1955 Denavit and Hartenberg (<a href="#p-dh">Paper Bible</a>) showed that four are enough if every frame is placed by fixed rules. <a class="src" href="https://doi.org/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a> In the standard form used by Universal Robots:
+@@ 98
+z<sub>i−1</sub> lies along the axis of joint i, so frame i−1 sits on joint i.
+@@ 99
+x<sub>i</sub> lies along the <strong>common normal</strong>, the one line that meets both joint axes at right angles, pointing from axis i to axis i+1.
+@@ 100
+y completes a right-handed frame.
+@@ 101
+Four <strong>DH parameters</strong> then carry frame i−1 onto frame i: the <strong>joint angle</strong> θ<sub>i</sub> turns about z<sub>i−1</sub> and the <strong>link offset</strong> d<sub>i</sub> slides along it; the <strong>link length</strong> a<sub>i</sub> slides along the common normal and the <strong>link twist</strong> α<sub>i</sub> turns about it. A revolute joint varies θ<sub>i</sub>, a prismatic one d<sub>i</sub>; the other three are fixed by the hardware.
+@@ 102
+Try it: step through the four moves. Each step multiplies one elementary matrix onto the right of the product so far, and the picture shows where the moving frame has got to.
+@@ 103
+Notice: the two slides change only the last column (the origin) and the two turns change only the first three (the axes). The last step checks A<sub>1</sub> against the UR5e's first row: z<sub>1</sub> = (0, −1, 0) and o<sub>1</sub> = (0, 0, 0.1625) m.
+@@ 104
+Why are four numbers enough? The rules force x<sub>i</sub> to be perpendicular to z<sub>i−1</sub> and to cross it, so no move along y and no turn about y is ever needed. Two placement rules buy back two numbers, and Denavit and Hartenberg showed that "four is the minimum". The price is freedom: Modern Robotics' Figure C.3 shows two frames related by a pure slide along y, which no set of DH parameters can describe. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.2</a>
+@@ 105
+5. A real arm: the UR5e
+@@ 106 attr
+Top and side views of the UR5e at zero joint angles, drawn from its DH table. The arm lies along minus x at 0.1625 m height; the wrist steps 0.1333 m and 0.0996 m sideways and drops 0.0997 m. A dashed line marks the 0.8497 m distance from the base axis to the flange.
+@@ 107
+Top view (looking down z₀)
+@@ 108
+UR5e at q = 0
+@@ 109
+o₆ (flange)
+@@ 110
+0.8497 m from the base axis
+@@ 111
+Side view (looking along +y₀)
+@@ 112
+The UR5e at q = 0, drawn from its DH table alone. Top: the arm lies along −x, and the wrist offsets d<sub>4</sub> and d<sub>6</sub> push the flange 0.2329 m sideways. Side: the wrist drops d<sub>5</sub> = 0.0997 m. The flange ends up 0.8497 m from the base axis. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a>
+@@ 113
+Universal Robots publishes the UR5e's standard-DH table on its support site; the page notes that UR's "a" is Wikipedia's "r". <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a> All six joints are revolute. The a column holds the two long links; the minus signs only say that, with UR's frames, the arm stretches along −x at q = 0. The wrist has a = 0, and its offsets live in d<sub>4</sub>, d<sub>5</sub> and d<sub>6</sub>. Joints 2, 3 and 4 are parallel, so α<sub>2</sub> = α<sub>3</sub> = 0.
+@@ 114
+Joint i
+@@ 115
+α<sub>i</sub> (rad)
+@@ 116
+1 (base)
+@@ 117
+2 (shoulder)
+@@ 118
+3 (elbow)
+@@ 119
+4 (wrist 1)
+@@ 120
+5 (wrist 2)
+@@ 121
+6 (wrist 3)
+@@ 122
+At q = 0 every A<sub>i</sub> is a constant matrix and the product can be followed in the figure: up d<sub>1</sub>, out a<sub>2</sub> + a<sub>3</sub>, sideways d<sub>4</sub>, down d<sub>5</sub>, sideways d<sub>6</sub>.
+@@ 123
+Its distance from the base axis is √(0.8172² + 0.2329²) = 0.8497 m, which matches the 850 mm <strong>reach</strong> on the UR5e datasheet. <a class="src" href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR5e datasheet 2024</a> Reach is a definition, not the farthest point the flange can touch: with the wrist swung outward, a numerical search over all six angles finds the flange centre up to 0.969 m from the base axis (our computation, not a UR figure).
+@@ 124
+Try it: start at "ready" and press <em>frame →</em> to walk the table one row at a time; the matching row lights up under the model. Then press "zero" and compare the flange with the numbers above.
+@@ 125
+Notice: at "ready", q = (0, −90°, 90°, −90°, −90°, 0), the flange is at (−0.4919, −0.1333, 0.4879) m, 0.5096 m from the base axis, and its z axis points straight down: the third column of R<sub>06</sub> is (0, 0, −1). "zero" gives (−0.8172, −0.2329, 0.0628) m and 0.8497 m.
+@@ 126
+"Day 4 target" is the pose that Day 4's inverse kinematics will try to recover. As of Oct 2026 Universal Robots has renamed the UR5e the UR7e, to reflect the 7.5 kg payload it actually carries. The arm is mechanically unchanged, and the reach in the new names comes from a revised measurement method. <a class="src" href="https://www.universal-robots.com/insights/faq/?email=&amp;query=1">Universal Robots FAQ 2026</a>
+@@ 127
+6. Same arm, different tables
+@@ 128 attr
+Two panels with the same three joints and links. Left, standard DH: frame i sits at the far end of link i, on joint i+1. Right, modified DH: frame i sits at the near end of link i, on joint i. Below each panel its link-transform formula and who uses it.
+@@ 129
+Standard (distal) DH
+@@ 130
+frame i at the far end of link i
+@@ 131
+link i
+@@ 132
+joint i
+@@ 133
+joint i+1
+@@ 134
+joint i+2
+@@ 135
+Aᵢ = Rz(θᵢ)·Tz(dᵢ)·Tx(aᵢ)·Rx(αᵢ)
+@@ 136
+Universal Robots, Corke's toolbox
+@@ 137
+Modified (proximal) DH
+@@ 138
+frame i at the near end of link i
+@@ 139
+Rx(αᵢ₋₁)·Tx(aᵢ₋₁)·Rz(θᵢ)·Tz(dᵢ)
+@@ 140
+Craig 1986, Modern Robotics, Franka
+@@ 141
+Dots are joint axes (z, out of the page); x runs along a link.
+@@ 142
+The same three joints, two conventions. Standard DH puts frame i at the far end of link i; modified DH puts it at the near end. The numbers in the two tables therefore land in different rows. <a class="src" href="https://en.wikipedia.org/wiki/Denavit%E2%80%93Hartenberg_parameters">Wikipedia, DH parameters</a>
+@@ 143
+Two DH conventions are in daily use. In <strong>standard DH</strong> (also called distal or classic), frame i sits at the far end of link i, on joint i+1's axis, with the order of section 4. Universal Robots' table uses it, and Peter Corke's Robotics Toolbox prints the same Rz·tz·tx·Rx order. <a class="src" href="https://petercorke.github.io/robotics-toolbox-python/arm_dh.html">Corke, Robotics Toolbox</a> In <strong>modified DH</strong>, from Craig's 1986 textbook, frame i sits at the near end of link i, on joint i's own axis, and the order changes. <a class="src" href="https://ci.nii.ac.jp/ncid/BA00617070">Craig 1986</a> Modern Robotics' Appendix C uses it, and Franka specifies its FR3 arm "following Craig's convention". <a class="src" href="https://frankarobotics.github.io/docs/robot_specifications.html">Franka FCI docs</a>
+@@ 144
+T<sub>i−1,i</sub> = Rot<sub>x</sub>(α<sub>i−1</sub>)·Trans<sub>x</sub>(a<sub>i−1</sub>)·Rot<sub>z</sub>(θ<sub>i</sub>)·Trans<sub>z</sub>(d<sub>i</sub>)
+@@ 145
+For one arm the two tables differ by a shift. Write out the standard product A<sub>1</sub>A<sub>2</sub>⋯A<sub>6</sub> and regroup each Trans<sub>x</sub>(a<sub>i</sub>)·Rot<sub>x</sub>(α<sub>i</sub>) with the next joint's Rot<sub>z</sub>·Trans<sub>z</sub>: each group is one modified row, with a and α taken from the row above. Here is the UR5e both ways; FK from the two tables agrees to 10<sup>−16</sup> m (our check).
+@@ 146
+Row i
+@@ 147
+Standard (UR): a<sub>i</sub>, α<sub>i</sub>, d<sub>i</sub>
+@@ 148
+Modified: a<sub>i−1</sub>, α<sub>i−1</sub>, d<sub>i</sub>
+@@ 149
+Run UR's table through the modified formula by mistake and, at the "ready" pose, the computed flange lands 0.35 m from the real one (our computation). Tables also differ in base frame and zero pose: the UR5 example in Modern Robotics uses a base frame turned 180° about z from UR's. Hence the book's advice to always give "a concise description of the link frames together with the parameter values". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.2</a>
+@@ 150
+7. When DH breaks: nearly parallel axes
+@@ 151 attr
+Left: two exactly parallel axes 0.425 m apart with many possible common normals; the chosen one has a = 0.425 m and d = 0. Right: the second axis tilted by 0.1 degrees, drawn exaggerated; the axes meet 243.5 m up, so the DH row becomes a = 0, d = 243.5 m. Bottom: d = a cot epsilon gives 24.35 m, 243.51 m and 2,435.07 m for tilts of 1, 0.1 and 0.01 degrees.
+@@ 152
+Exactly parallel
+@@ 153
+UR5e joints 2 and 3
+@@ 154
+axis 2
+@@ 155
+axis 3
+@@ 156
+any height works: pick d = 0
+@@ 157
+Tilted by ε = 0.1°
+@@ 158
+(tilt drawn 70× larger)
+@@ 159
+old normal
+@@ 160
+axes meet
+@@ 161
+243.5 m up
+@@ 162
+new DH row: a = 0, d = 243.5 m
+@@ 163
+d ≈ a·cot ε for axes a = 0.425 m apart
+@@ 164
+Exactly parallel axes have a whole family of common normals, and DH lets you pick d = 0. Tilt one axis by 0.1° in their shared plane and the axes meet 243.5 m away: the DH row jumps from (a, d) = (0.425 m, 0) to (0, 243.5 m).
+@@ 165
+DH has a weak spot: parallel joint axes, like the UR5e's joints 2, 3 and 4. Exactly parallel axes have a whole family of common normals, and Modern Robotics advises picking the one that gives the most zero parameters. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.1</a> But no real arm is exactly parallel. Tilt axis 3 by a small angle ε toward axis 2, in their common plane, and the axes now meet a distance a·cot ε away. A 0.1° tilt turns (a, d) = (0.425 m, 0) into (0, 243.51 m).
+@@ 166
+A tiny physical change, a huge jump in the parameters: here DH is <strong>ill-conditioned</strong>, because "the common normal between the joint axes can vary wildly with small changes in the axes' orientation". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.6</a> Universal Robots' FAQ agrees: "The standard DH is singular when describing parallel joints." That is why its calibration data hold "big numbers here to represent a small angle adjustment". <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a> Each UR arm is measured at the factory and its deviations are stored in a calibration file. <a class="src" href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Universal Robots, robot motion</a> Hayati (1983) studied how to estimate these link parameters and is credited in the calibration literature with a fix for near-parallel axes. <a class="src" href="https://api.crossref.org/works/10.1109/CDC.1983.269783">Hayati 1983</a>
+@@ 167
+Going deeper (optional): the product of exponentials
+@@ 168 attr
+The UR5 of Modern Robotics at its home position, stretched along x, with six violet arrows marking the screw axes S1 to S6 and a frame M at the flange. A side panel lists what the formula needs and the arm&#x27;s dimensions in millimetres.
+@@ 169
+M: flange at home
+@@ 170
+base
+@@ 171
+What PoE needs
+@@ 172
+M: flange pose at home
+@@ 173
+Sᵢ = (ωᵢ, vᵢ): screw
+@@ 174
+axis of joint i, in the
+@@ 175
+base frame
+@@ 176
+UR5 sizes (mm)
+@@ 177
+Modern Robotics' UR5 at home. Each arrow is a joint's screw axis S<sub>i</sub>, written in the base frame; M is the flange pose. No link frames are needed. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Ex. 4.5</a>
+@@ 178
+Modern Robotics builds FK without link frames at all. Put the robot at its home position and record M, the flange pose, and for each joint its <strong>screw axis</strong> S<sub>i</sub> = (ω<sub>i</sub>, v<sub>i</sub>) in the base frame: ω<sub>i</sub> is the axis direction and v<sub>i</sub> = −ω<sub>i</sub> × q<sub>i</sub> for any point q<sub>i</sub> on the axis. Turning joint i by θ<sub>i</sub> is a screw motion e<sup>[S<sub>i</sub>]θ<sub>i</sub></sup>, and the whole arm is the <strong>product of exponentials (PoE)</strong>: <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §4.1</a>
+@@ 179
+Six arrows and one pose, each with a physical meaning; revolute and prismatic joints are handled alike, and nearly parallel axes cause no jumps. "Unlike the D–H representation, no link reference frames need to be defined." The formula goes back to Brockett. <a class="src" href="https://api.crossref.org/works/10.1007/bfb0031048">Brockett, MTNS</a> The book's verdict: "there is little practical or other reason to use the D–H parameters".
+@@ 180 attr
+Two boxes: the product of exponentials from Modern Robotics gives the flange at 0.095, 0.109, 0.988 m; Universal Robots&#x27; standard DH table for the UR5 gives minus 0.0947, minus 0.1091, 0.9887 m. A double arrow between them says: turn the base 180 degrees about z. Below, the two base frames drawn from above, pointing in opposite directions.
+@@ 181
+Product of exponentials
+@@ 182
+Modern Robotics, Ex. 4.5
+@@ 183
+Standard DH
+@@ 184
+Universal Robots' UR5 table
+@@ 185
+turn the base 180° about z
+@@ 186
+MR base
+@@ 187
+UR base
+@@ 188
+θ = (0, −90°, 0, 0, 90°, 0): one point, two descriptions
+@@ 189
+Two methods and two sources give the same point once the base frames are lined up. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a>
+@@ 190
+The cross-check: Modern Robotics' Example 4.5 is a UR5 (dimensions in the figure above). At θ = (0, −90°, 0, 0, 90°, 0) its PoE puts the flange at (0.095, 0.109, 0.988) m. Universal Robots' standard-DH table for the older UR5 (d<sub>1</sub> = 0.089159, a<sub>2</sub> = −0.425, a<sub>3</sub> = −0.39225, d<sub>4</sub> = 0.10915, d<sub>5</sub> = 0.09465, d<sub>6</sub> = 0.0823 m) gives (−0.0947, −0.1091, 0.9887) m. The book's base frame is turned 180° about z, which flips the signs of x and y, so this is one point.
+@@ 191
+8. Workspace: reachable and dexterous
+@@ 192 attr
+Upper half of the workspace of a planar arm with links 1.0, 0.7 and 0.2 m. The tool tip reaches the blue ring from 0.1 to 1.9 m; the green ring from 0.5 to 1.5 m is reachable in every orientation. A point inside the green ring shows a full circle of tool directions; a point at 1.8 m shows only outward-pointing directions.
+@@ 193
+every tool angle
+@@ 194
+only tools
+@@ 195
+pointing out
+@@ 196
+reachable 0.1 ≤ r ≤ 1.9 m  ·  dexterous 0.5 ≤ r ≤ 1.5 m
+@@ 197
+reachable: 11.31 m²
+@@ 198
+dexterous: 6.28 m²
+@@ 199
+A planar arm with a short tool link (1.0, 0.7 and 0.2 m). The tool tip reaches the whole blue ring, 0.1–1.9 m. Only in the green ring, 0.5–1.5 m, can it arrive pointing in every direction. Near the outer edge only tools pointing outward fit.
+@@ 200
+<a href="#d1">Day 1</a> defined the workspace; two refinements matter in practice. The <strong>reachable workspace</strong> is every position the tool can reach in at least one orientation. The <strong>dexterous workspace</strong> is the part it can reach in every orientation. For the arm above, the wrist joint must be able to sit anywhere on a circle of radius 0.2 m around the target, so the target needs r − 0.2 ≥ 0.3 and r + 0.2 ≤ 1.7: the ring 0.5 ≤ r ≤ 1.5 m, 6.28 m² against 11.31 m² reachable. The two-link arm has no dexterous workspace at all, because at each point its tool angle is fixed by the one or two elbow poses.
+@@ 201
+Joint limits shrink both. Real joints have stops, cables and covers. Give the two-link arm θ<sub>1</sub> ∈ [−90°, 90°] and θ<sub>2</sub> ∈ [−150°, 150°]: the folded poses near θ<sub>2</sub> = 180° disappear, the inner radius grows from 0.3 m to √(1.49 + 1.4 cos 150°) = 0.527 m, and the back of the ring is lost.
+@@ 202
+Try it: drag the limit sliders and watch the joint-space box (right) and its image (left) change together. Compare the three area estimates, then switch to 20,000 samples and to 0.10 m cells.
+@@ 203
+Notice: at the default limits the exact area is 5.53 m², 37% below the 8.80 m² annulus, and the samples reach r = 0.527–1.700 m. Counting the 0.05 m cells that hold one of the 5,000 samples gives only 4.70 m², because sparse samples leave holes. Hit-or-miss sampling gives 5.50 ± 0.08 m².
+@@ 204
+Where does 5.53 m² come from? With these limits, at each radius r the arm keeps an arc of angular width π + 2β(r). Here β = atan2(l<sub>2</sub> sin θ<sub>2</sub>, l<sub>1</sub> + l<sub>2</sub> cos θ<sub>2</sub>) is the angle between link 1 and the line to the tip, for the elbow angle θ<sub>2</sub> that gives that r. Add up the arcs:
+@@ 205
+A = ∫ (π + 2β(r)) r dr, r from 0.527 to 1.7 m, = 5.53 m²
+@@ 206 attr
+Dot plot of area estimates against the exact 5.53 square metres: occupied 0.05 m cells give 4.70 at 5,000 samples and 5.72 at 20,000; 0.10 m cells give 5.92 and 6.02; hit-or-miss gives 5.50 plus or minus 0.08 and 5.45 plus or minus 0.04.
+@@ 207
+area estimate (m²)
+@@ 208
+exact 5.53
+@@ 209
+cells 0.05 m, N = 5,000
+@@ 210
+cells 0.05 m, N = 20,000
+@@ 211
+cells 0.10 m, N = 5,000
+@@ 212
+cells 0.10 m, N = 20,000
+@@ 213
+hit-or-miss, N = 5,000
+@@ 214
+hit-or-miss, N = 20,000
+@@ 215
+Three ways to measure the same region. Cell counts depend on the sample count and the cell size; hit-or-miss estimates scatter around the exact value by about their standard error (bars: ±1 standard error). All numbers come from the widget's seeded samplers.
+@@ 216
+Counting occupied cells is biased both ways: holes when the samples are sparse, and partly covered boundary cells counted whole. The honest estimator is hit-or-miss: throw random points into the 3.4 × 3.4 m box around the arm, test each one with inverse kinematics, and multiply the hit fraction by 11.56 m². Notice also that the dots crowd near the outer rim. Near θ<sub>2</sub> = 0 the arm is almost straight and changing θ<sub>2</sub> barely changes r, so many joint samples land in a thin ring. Uniform in joint space is not uniform in the plane; <a href="#d4">Day 4</a> names the cause, the Jacobian.
+@@ 217
+<strong>"DH's a is the length of the link."</strong> It is the length of the common normal between two joint axes, which "does not necessarily correspond to the actual length of the physical link" (Modern Robotics, §C.1). The UR5e's wrist has a = 0; its offsets sit in d<sub>4</sub>, d<sub>5</sub> and d<sub>6</sub>.
+@@ 218
+<strong>"There is one DH convention."</strong> Standard (UR, Corke) and modified (Craig, Modern Robotics' Appendix C, Franka) place the frames differently, so the same arm gets shifted rows. A table without its convention is meaningless.
+@@ 219
+<strong>"Any choice of frames can be written in DH."</strong> Only frames placed by the DH rules. A pure slide along y, as in Modern Robotics' Figure C.3, has no DH description.
+@@ 220
+<strong>"Parallel axes are the easy case."</strong> Their common normal is not unique, and nearly parallel axes make d explode: a 0.1° tilt at 0.425 m spacing gives 243.5 m.
+@@ 221
+<strong>"Reach is the farthest the tool can get."</strong> The UR5e's 850 mm matches the flange distance at q = 0 (0.8497 m). With the wrist swung outward the flange gets to about 0.97 m from the base axis.
+@@ 222
+<strong>"Joint limits barely matter."</strong> Limits of ±90° and ±150° cut the two-link workspace from 8.80 to 5.53 m², a 37% loss.
+@@ 223 attr
+Six tiles summarising the day: the two-link formulas; FK as a product of link transforms; the standard DH transform; the modified DH transform and the row shift; the UR5e zero-pose flange position and reach check; and the traps: nearly parallel axes, the product of exponentials, joint limits and dexterous workspace.
+@@ 224
+Two links, by hand
+@@ 225
+x = l₁cos θ₁ + l₂cos θ₁₂
+@@ 226
+y = l₁sin θ₁ + l₂sin θ₁₂
+@@ 227
+tool angle φ = θ₁ + θ₂
+@@ 228
+A chain of frames
+@@ 229
+one 4×4 per joint, multiplied
+@@ 230
+left to right, base to tool
+@@ 231
+always exactly one answer
+@@ 232
+Standard DH (distal)
+@@ 233
+θ, d: about and along zᵢ₋₁
+@@ 234
+a, α: along and about xᵢ
+@@ 235
+frame i sits on joint i+1's axis
+@@ 236
+Modified DH (Craig)
+@@ 237
+frame i sits on joint i's axis
+@@ 238
+same arm: a, α move down a row
+@@ 239
+never mix the two conventions
+@@ 240
+UR5e, checked
+@@ 241
+≈ the 850 mm datasheet reach
+@@ 242
+Traps and alternatives
+@@ 243
+0.1° tilt of parallel axes: d = 243.5 m
+@@ 244
+PoE: T = e^[S₁]θ₁ ⋯ e^[Sₙ]θₙ · M
+@@ 245
+limits ±90°/±150°: 8.80 → 5.53 m²
+@@ 246
+reachable ⊇ dexterous workspace
+@@ 247
+The whole day on one page.
+@@ 248
+Q1. A two-link arm has l<sub>1</sub> = 1.0 m and l<sub>2</sub> = 0.7 m, with θ<sub>1</sub> = 30° and θ<sub>2</sub> = 45° (θ<sub>2</sub> measured from link 1). Where is the tip?
+@@ 249
+Link 2 points at θ<sub>1</sub> + θ<sub>2</sub> = 75°, so x = 0.866 + 0.7 cos 75° = 1.047 and y = 0.5 + 0.7 sin 75° = 1.176. (1.361, 0.995) treats θ<sub>2</sub> as an angle from the x axis; (1.176, 1.047) swaps sine and cosine.
+@@ 250
+Q2. With no joint limits, what is the reachable workspace of that arm?
+@@ 251
+The disk r ≤ 1.7 m
+@@ 252
+The ring 0.7 ≤ r ≤ 1.7 m
+@@ 253
+The ring 1.0 ≤ r ≤ 1.7 m
+@@ 254
+The ring 0.3 ≤ r ≤ 1.7 m
+@@ 255
+r² = l<sub>1</sub>² + l<sub>2</sub>² + 2l<sub>1</sub>l<sub>2</sub> cos θ<sub>2</sub> runs from (l<sub>1</sub> − l<sub>2</sub>)² at θ<sub>2</sub> = 180° to (l<sub>1</sub> + l<sub>2</sub>)² at θ<sub>2</sub> = 0. The tip can never get closer than 0.3 m, so it is not a full disk.
+@@ 256
+Q3. In which order are the four elementary moves of a standard DH link transform multiplied?
+@@ 257
+Rot<sub>z</sub>(θ)·Trans<sub>z</sub>(d)·Trans<sub>x</sub>(a)·Rot<sub>x</sub>(α)
+@@ 258
+Rot<sub>x</sub>(α)·Trans<sub>x</sub>(a)·Rot<sub>z</sub>(θ)·Trans<sub>z</sub>(d)
+@@ 259
+Trans<sub>x</sub>(a)·Rot<sub>z</sub>(θ)·Trans<sub>z</sub>(d)·Rot<sub>x</sub>(α)
+@@ 260
+Rot<sub>z</sub>(θ)·Rot<sub>x</sub>(α)·Trans<sub>z</sub>(d)·Trans<sub>x</sub>(a)
+@@ 261
+Standard DH works along the joint axis z first (θ, d), then along the common normal x (a, α). The second option is modified (Craig) DH, which uses the previous row's a and α.
+@@ 262
+Q4. Using Universal Robots' DH table, where is the UR5e's flange at q = 0?
+@@ 263
+p = (a<sub>2</sub> + a<sub>3</sub>, −(d<sub>4</sub> + d<sub>6</sub>), d<sub>1</sub> − d<sub>5</sub>). The first option forgets the wrist offsets d<sub>4</sub>–d<sub>6</sub>; the second is the upright pose (0, −90°, 0, −90°, 0, 0).
+@@ 264
+Q5. Which joint has 2 DOF: a rotation and an independent slide along the same axis?
+@@ 265
+Universal
+@@ 266
+Cylindrical
+@@ 267
+Helical
+@@ 268
+Spherical
+@@ 269
+Cylindrical. A helical joint also turns and slides along one axis, but its pitch locks the two together, so it has 1 DOF. A universal joint has two rotations about crossing axes; a spherical joint has three.
+@@ 270
+Q6. A real arm's joints 2 and 3 are tilted 0.1° from parallel, 0.425 m apart. What happens to the DH row between them?
+@@ 271
+θ becomes undefined
+@@ 272
+a turns negative
+@@ 273
+DH can no longer describe revolute joints
+@@ 274
+d jumps from 0 to about 243 m and a drops to 0
+@@ 275
+Tilted in their common plane, the axes meet 0.425·cot 0.1° = 243.5 m away, so the common normal moves there and shrinks to zero length. A tiny physical change, a huge parameter jump: that is why calibrated UR tables contain "big numbers".
+@@ 276
+Forward kinematics maps joint values to the tool pose. It always has one answer, and for a serial arm it is a product of one 4×4 per joint: T<sub>0n</sub> = A<sub>1</sub>(q<sub>1</sub>)⋯A<sub>n</sub>(q<sub>n</sub>).
+@@ 277
+Two links: x = l<sub>1</sub>c<sub>1</sub> + l<sub>2</sub>c<sub>12</sub>, y = l<sub>1</sub>s<sub>1</sub> + l<sub>2</sub>s<sub>12</sub>, tool angle θ<sub>1</sub> + θ<sub>2</sub>. At (30°, 45°) the tip is at (1.0472, 1.1761) m.
+@@ 278
+Standard DH: A<sub>i</sub> = Rot<sub>z</sub>(θ<sub>i</sub>)·Trans<sub>z</sub>(d<sub>i</sub>)·Trans<sub>x</sub>(a<sub>i</sub>)·Rot<sub>x</sub>(α<sub>i</sub>). θ and d act along the joint axis, a and α along the common normal. Modified DH shifts a and α by one row, so always check which one a table uses.
+@@ 279
+The UR5e's table puts the zero-pose flange at (−0.8172, −0.2329, 0.0628) m, 0.8497 m from the base axis, matching the 850 mm datasheet reach.
+@@ 280
+Nearly parallel axes make DH ill-conditioned (a 0.1° tilt gives d = 243.5 m). The product of exponentials avoids link frames altogether.
+@@ 281
+The dexterous workspace sits inside the reachable one, and joint limits shrink both: ±90° and ±150° cut the two-link workspace from 8.80 to 5.53 m².
+@@ 282
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch and F. C. Park, Cambridge University Press, 2017; preprint PDF, Table 2.1, Ch. 4 and App. C (accessed 2026-10-26).
+@@ 283
+<a href="https://doi.org/10.1115/1.4011045">A Kinematic Notation for Lower-Pair Mechanisms Based on Matrices</a>, J. Denavit and R. S. Hartenberg, Journal of Applied Mechanics 22(2):215–221, 1955. Paper Bible: <a href="#p-dh">Denavit &amp; Hartenberg 1955</a>.
+@@ 284
+<a href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">DH Parameters for calculations of kinematics and dynamics</a>, Universal Robots support article (accessed 2026-10-26).
+@@ 285
+<a href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Robot motion: DH parameters</a>, Universal Robots developer site (accessed 2026-10-26).
+@@ 286
+<a href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR5e Technical Specification</a>, Universal Robots datasheet, 2024 (accessed 2026-10-26).
+@@ 287
+<a href="https://www.universal-robots.com/insights/faq/?email=&amp;query=1">Universal Robots FAQ</a>: the UR5e and UR10e renamed UR7e and UR12e (accessed 2026-10-26).
+@@ 288
+<a href="https://frankarobotics.github.io/docs/robot_specifications.html">Control Interface Specification and Robot Limits</a>, Franka Robotics FCI documentation (accessed 2026-10-26).
+@@ 289
+<a href="https://ci.nii.ac.jp/ncid/BA00617070">Introduction to Robotics: Mechanics &amp; Control</a>, J. J. Craig, Addison-Wesley, 1986; CiNii Books record (accessed 2026-10-26).
+@@ 290
+<a href="https://api.crossref.org/works/10.1109/CDC.1983.269783">Robot arm geometric link parameter estimation</a>, S. Hayati, 22nd IEEE Conference on Decision and Control, 1983, pp. 1477–1483; Crossref record (accessed 2026-10-26).
+@@ 291
+<a href="https://api.crossref.org/works/10.1007/bfb0031048">Robotic manipulators and the product of exponentials formula</a>, R. W. Brockett, in Mathematical Theory of Networks and Systems, Springer LNCIS, pp. 120–129; Crossref record (accessed 2026-10-26).
+@@ 292
+<a href="https://petercorke.github.io/robotics-toolbox-python/arm_dh.html">DH robots</a>, Robotics Toolbox for Python documentation, P. Corke (accessed 2026-10-26).
+@@ 293
+<a href="https://en.wikipedia.org/wiki/Denavit%E2%80%93Hartenberg_parameters">Denavit–Hartenberg parameters</a>, Wikipedia, used only for the two multiplication orders (accessed 2026-10-26).

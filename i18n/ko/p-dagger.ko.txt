@@ -1,0 +1,168 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+learner가 직접 주행하게 하고, 도달한 state에서 어떻게 했어야 하는지 전문가에게 물어서, 그 label을 데이터에 더하기를 반복합니다.
+@@ 4
+DAgger(Dataset Aggregation)는 policy가 스스로 방문하는 state로 policy를 훈련하고, 각 state에 전문가의 action을 label로 붙입니다. 그 결과 전문가를 따라 할 때의 최악 오차가 T step의 episode에서 T²ε로 늘어나던 것이 Tε로 늘어나는 데 그칩니다.
+@@ 5
+완벽하게 타는 사람의 영상만 보고 자전거를 배운다고 해 봐요. 연석 쪽으로 비틀거릴 때 어떻게 하는지는 영상에 절대 안 나와요. 완벽한 사람은 비틀거리지 않으니까요. 그래서 처음 비틀거리는 순간 끝이에요. 이제 다르게 해 봐요. 내가 자전거를 타고, 코치가 옆에서 뛰면서 지금 자기라면 어떻게 할지 말해 줘요. "왼쪽으로 기울여!" 친구는 내가 어디 있었는지와 코치가 뭐라고 했는지 적어요. 밤에는 그 쪽지도 같이 공부해요. 다음 날 내 쪽지에는 비틀거릴 때의 일도 들어 있어요.
+@@ 6 attr
+위에서 본 트랙. 전문가는 중앙을 따라 주행하고, 그 선을 둘러싼 좁은 초록색 띠는 훈련에서 본 state를 나타냅니다. behaviour cloning learner는 작은 실수 한 번으로 띠를 벗어나 본 적 없는 state로 들어가고, 점점 더 벗어나 트랙을 이탈합니다. DAgger learner도 같은 실수를 하지만 돌아옵니다. 전문가가 그 state에 label을 붙여 두었기 때문입니다.
+@@ 7
+demonstration에 없음
+@@ 8
+첫 작은 실수
+@@ 9
+DAgger에서 전문가가 label
+@@ 10
+트랙 이탈
+@@ 11
+전문가
+@@ 12
+=
+@@ 13
+훈련에서 본 state
+@@ 14
+전문가를 따라 하면 왜 점점 벗어나는가. 훈련 state는 모두 초록색 띠 안에 있습니다. 전문가가 그 띠를 벗어난 적이 없기 때문입니다. 실수 한 번이면 learner는 빨간 영역에 들어가고, 거기에는 데이터가 없으니 또 실수합니다. DAgger의 learner도 같은 실수를 하지만, 그 state에는 앞선 round에서 이미 label이 붙어 있습니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 15
+Behaviour cloning은 모방을 평범한 supervised learning으로 취급합니다. 전문가의 (state, action) 쌍을 기록하고 거기에 policy를 fit합니다(<a href="#d13">Day 13</a>). Supervised learning은 테스트 입력이 훈련 입력과 같은 분포에서 나온다고 가정합니다. 로봇은 이 가정을 깨뜨립니다. 로봇 자신의 action이 다음에 볼 state를 결정하기 때문입니다.
+@@ 16
+논문은 이 피해를 정리로 서술합니다. learner가 전문가 자신의 state에서 확률 ε로 전문가와 다른 action을 고르면, T step 동안의 총 cost J는 최악의 경우 다음과 같이 나빠질 수 있습니다.
+@@ 17
+이 bound는 tight합니다. 추가 cost가 실제로 horizon의 제곱으로 늘어나는 문제가 존재합니다. T = 100, ε = 0.01이면 T²ε = 100이 되어, 매 step마다 실수해도 된다는 말이 됩니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011, Thm 2.1</a>
+@@ 18
+이전에도 해결책은 있었지만 모두 불편했습니다. Forward training은 시간 step마다 policy를 따로 학습하므로 T가 크면 비현실적입니다. SMILe과 SEARN은 policy들의 무작위 혼합을 학습하는데, 그중 일부는 다른 것보다 나빠서 제어기가 불안정해질 수 있습니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 19 attr
+DAgger의 세 round를 행으로 나타낸 그림. Round 1: 전문가가 주행하고, 방문한 state는 중앙선 위에 있으며, training set은 D1입니다. Round 2: learner가 주행하며 선 위쪽으로 벗어나고, 전문가가 방문한 state마다 수정 label을 붙이며, training set은 D1과 D2입니다. Round 3: learner는 덜 벗어나 선 아래쪽에 있고, training set은 D1, D2, D3입니다. N round가 끝나면 validation 데이터에서 가장 좋은 policy를 남깁니다.
+@@ 20
+=
+@@ 21
+주행 주체
+@@ 22
+방문 state + label
+@@ 23
+훈련 데이터
+@@ 24
+=
+@@ 25
+=
+@@ 26
+N round 반복 후 validation 점수가 가장 높은 policy를 남김
+@@ 27
+전문가는 round 1 뒤로 주행하지 않지만 방문 state에 모두 label을 붙임
+@@ 28
+가장 단순한 설정(전문가는 round 1에서만 주행)의 DAgger를 round별로 나타냈습니다. 빨간 점은 learner가 스스로 주행해 도달한 state이고, 초록색 화살표는 "여기서 어떻게 하겠습니까?"에 대한 전문가의 답입니다. 가장 새로운 batch(주황색)는 앞선 모든 batch에 합쳐지고, 다음 policy는 그 전부로 훈련합니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011, Alg. 3.1</a>
+@@ 29
+올바른 training set은 learner가 주행할 때 만나게 될 state의 집합입니다. 이 집합은 learner에 달려 있으므로 미리 모을 수 없습니다. 그래서 round로 나누어 모읍니다. policy를 훈련하고, 주행시키고, 도달한 state에 전문가가 label을 붙이게 하고, 데이터에 더하고, 다시 훈련합니다.
+@@ 30
+이 논문의 기여는 이 방법이 통한다는 증명이며, online learning으로의 <strong>reduction</strong>을 이용합니다. 각 round를 반복 게임의 한 수로 봅니다. 이 게임의 loss는 "이번 round의 state에서 policy가 전문가를 얼마나 못 따라 하는가"입니다. <strong>no regret</strong> 알고리즘은 평균적으로, 사후에 고른 최선의 단일 policy만큼 잘합니다. 지금까지의 데이터 전부로 훈련하는 것("follow the leader")이 그런 알고리즘입니다. 따라서 일련의 policy 가운데 적어도 하나는 자신이 방문하는 state에서 잘할 수밖에 없습니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 31
+Algorithm 3.1입니다. 전문가는 π*, round i의 learner는 π̂<sub>i</sub>, 데이터셋은 D입니다.
+@@ 32
+D를 비우고 임의의 policy π̂<sub>1</sub>에서 시작합니다.
+@@ 33
+round i에서 혼합 policy π<sub>i</sub>로 T step을 주행합니다. 각 step에서 확률 β<sub>i</sub>로 전문가를, 그 밖에는 learner를 씁니다.
+@@ 34
+방문한 모든 state에서 전문가에게 action을 묻고, 그 쌍들을 D에 더합니다.
+@@ 35
+behaviour cloning처럼 D 전체로 π̂<sub>i+1</sub>을 훈련합니다.
+@@ 36
+N round가 끝나면 validation 데이터에서 가장 좋은 policy를 돌려줍니다.
+@@ 37
+혼합 가중치 β<sub>i</sub>는 1에서 시작해 줄어듭니다. 가장 단순한 선택은 β<sub>1</sub> = 1이고 그 뒤로는 0인 것으로, 튜닝할 파라미터가 없고 "실제로 자주 가장 좋은 성능을 냅니다". round 2부터 전문가가 하는 일에 주목하세요. label만 붙일 뿐, 전문가의 action은 실행되지 않습니다.
+@@ 38
+보장(Theorem 3.2): N = Õ(uT) round 뒤에, 일련의 policy 가운데 어떤 π̂는 다음을 만족합니다.
+@@ 39
+여기서 ε<sub>N</sub>은 learner들이 방문한 state에 대해 사후에 고른 최선의 policy가 갖는 loss입니다. u는 전문가에게서 한 번 벗어날 때 남은 cost가 얼마나 늘 수 있는지의 상한입니다. horizon은 T²이 아니라 T로 들어갑니다. T = 100, ε = 0.01, u = 1이면 bound는 추가 실수 약 1회로, behaviour cloning의 100과 대비됩니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 40
+직접 해 보기: T를 움직이면서 behaviour cloning 곡선은 위로 휘고 DAgger 곡선은 곧게 유지되는 것을 보세요. 재생을 누르면 두 learner가 정확히 같은 실수를 하는 rollout 하나를 볼 수 있습니다.
+@@ 41
+눈여겨볼 점: ε = 0.01, T = 100에서 정확한 toy 모델은 behaviour cloning에 나쁜 step 37.2개(episode의 37.2%), DAgger에 1.00개를 줍니다. 37× 차이입니다. seed를 고정한 20,000회 시뮬레이션은 37.26과 1.00을 출력합니다. rollout 1에서는 실수가 step 22와 33에서 일어납니다. behaviour cloning은 마지막 79 step을 demonstration 밖에서 보내고, DAgger는 나쁜 step 2개로 끝납니다. 이것은 논문의 결과가 아니라 최악의 경우를 나타낸 toy 모델입니다.
+@@ 42 attr
+훈련 데이터 양에 따른 그래프 두 개. 왼쪽, 카트 레이싱: 랩당 평균 추락 횟수가 supervised learning은 3 이상에 머물고, SMILe은 약 2로 떨어지며, DAgger는 0까지 내려갑니다. 오른쪽, Super Mario: 스테이지당 평균 거리가 supervised learning은 1,450 근처에 머물고, 가장 좋은 DAgger 설정 두 개는 약 3,000까지 올라갑니다.
+@@ 43
+<a class="src" href="https://arxiv.org/abs/1011.0686">Figures 2 and 4, Ross 2011</a> 왼쪽: Super Tux Kart, 랩당 트랙 추락 횟수(낮을수록 좋음). 오른쪽: Super Mario Bros., 스테이지당 이동 거리(높을수록 좋음). D0, D0.5, D0.9는 β schedule이 다른 DAgger이고, Se는 SEARN, Sm은 SMILe, Sup은 supervised learning입니다. 두 그래프 모두 평평한 supervised 선을 보세요. 전문가 데이터가 많아져도 도움이 되지 않습니다.
+@@ 44
+<strong>Super Tux Kart.</strong> 선형 제어기가 25 × 19 픽셀 이미지를 보고 5 Hz로 조향하며, 전문가는 조이스틱을 잡은 사람입니다. round마다 한 랩(약 1,000 sample), 모두 20 round입니다. DAgger는 5 round 뒤로 거의 추락하지 않았고 15 round 뒤로는 전혀 추락하지 않았습니다. SMILe은 20 round 뒤에도 랩당 약 2번 추락했습니다. supervised baseline은 데이터가 늘어도 나아지지 않았습니다.
+@@ 45
+<strong>Super Mario Bros.</strong> 전문가는 거의 최적인 planner이고, learner는 27,152개의 binary feature를 쓰는 선형 classifier 네 개입니다. DAgger는 β<sub>i</sub> = 0.5<sup>i−1</sup>일 때 스테이지당 평균 3,030 거리 단위, 가장 단순한 schedule에서 2,980에 도달해 그림의 다른 방법들을 크게 웃돌았습니다.
+@@ 46
+<strong>손글씨 인식.</strong> 각 글자를 예측할 때 이전 예측을 추가 입력으로 받으므로 실수가 연쇄될 수 있습니다. 글자 정확도는 DAgger 85.5%, supervised 훈련 83.6%, 글자를 하나씩 따로 분류할 때 82%입니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 47
+이 논문은 두 가지 주제의 표준 참고문헌입니다. 모방에서 오차가 왜 쌓이는가, 그리고 그 가장 깔끔한 해결책입니다. "learner가 행동하게 하고 더 나은 무언가가 label을 붙이는" loop는 이제 로봇 학습 전반에 등장합니다. 다리 로봇의 teacher–student 훈련에서, 실제 센서만 보는 student는 시뮬레이터의 숨은 state를 본 teacher를 따라 하도록 DAgger 방식으로 훈련됩니다. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a>
+@@ 48
+<a href="#d13">Day 13</a>의 다른 해결책들은 같은 T²ε를 다른 방향에서 공략합니다. action chunking은 유효 horizon을 줄이고(<a href="#p-aloha">ALOHA/ACT</a>), generative policy는 여러 전략이 섞인 demonstration을 더 충실하게 따라 합니다(<a href="#p-diffpolicy">Diffusion Policy</a>).
+@@ 49
+<strong>전문가를 늘 불러야 합니다.</strong> 전문가는 learner가 도달하는 어떤 state에서도 올바른 action을 줄 수 있어야 합니다. planner나 시뮬레이터는 할 수 있습니다. 사람은 자기가 직접 조종하지 않으면 어떻게 할지 말하기 어렵습니다.
+@@ 50
+<strong>초반 round는 위험할 수 있습니다.</strong> 덜 학습된 policy가 실제 로봇을 움직이기 때문입니다. β<sub>i</sub>로 전문가를 섞으면 위험이 줄지만 없어지지는 않습니다.
+@@ 51
+<strong>보장에는 조건이 붙습니다.</strong> no-regret learner와, 좋은 모방자를 포함하는 policy class가 있어서 ε<sub>N</sub>이 작아야 합니다. class 안의 어떤 policy도 전문가를 따라 할 수 없다면 DAgger도 도움이 되지 않습니다.
+@@ 52
+<strong>모방일 뿐입니다.</strong> 결과는 아무리 좋아야 전문가만큼입니다.
+@@ 53
+Section 2를 먼저 읽으세요. T²ε bound, 이 bound가 왜 tight한지, 이전 방법들이 무엇을 했는지가 나옵니다.
+@@ 54
+그다음 Algorithm 3.1과 Theorem 3.1부터 3.4까지의 서술을 읽습니다. Section 4의 증명은 처음 읽을 때 건너뛰세요.
+@@ 55
+마지막으로 Section 5와 Figure 2, 4, 5를 읽습니다.
+@@ 56
+표기: π*는 전문가, π̂<sub>i</sub>는 round i 이후의 learner, d<sub>π</sub>는 π를 실행할 때 만나는 state의 분포, J는 T step 동안의 총 cost입니다. Õ는 log factor를 숨깁니다.
+@@ 57
+함정: 여기서 "regret"은 online learning의 전문 용어입니다(사후에 본 최선의 고정 선택보다 얼마나 못했는가). 로봇의 감정을 말하는 것이 아닙니다.
+@@ 58
+Q1. T = 100 step, ε = 0.01, u = 1일 때 두 최악 bound, 곧 behaviour cloning의 T²ε와 DAgger의 uTε는 추가 cost를 얼마까지 허용합니까?
+@@ 59
+100과 1
+@@ 60
+10과 1
+@@ 61
+1과 1
+@@ 62
+10,000과 100
+@@ 63
+T²ε = 100² × 0.01 = 100이고, uTε = 1 × 100 × 0.01 = 1입니다. 10,000은 ε를 곱하는 것을 잊은 값입니다. 100 step에 대한 bound 100은 아무것도 말해 주지 않습니다. 바로 그것이 요점입니다.
+@@ 64
+Q2. β<sub>3</sub> = 0인 DAgger의 round 3에서 누가 주행하고 누가 label을 줍니까?
+@@ 65
+전문가가 주행하고 learner가 label을 붙입니다
+@@ 66
+round 1처럼 전문가가 주행하고 label도 붙입니다
+@@ 67
+learner가 주행하고, learner가 도달한 state에 전문가가 label을 붙입니다
+@@ 68
+learner가 주행하고 자기 state에 스스로 label을 붙입니다
+@@ 69
+state는 learner의 주행에서 나와야 합니다. learner가 나중에 만날 state가 바로 그것이기 때문입니다. label은 전문가에게서 나와야 합니다. 고쳐야 할 것이 learner 자신의 action이기 때문입니다.
+@@ 70
+Q3. 카트 실험에서 supervised baseline은 전문가의 랩이 늘어나도 나아지지 않습니다. 왜 그렇습니까?
+@@ 71
+선형 제어기가 카트를 조향하기에 너무 단순합니다
+@@ 72
+전문가의 랩을 늘려도 트랙 위의 비슷한 state만 늘어나고, 가장자리 근처 state에는 여전히 label이 없습니다
+@@ 73
+전문가가 지치면 실수가 늘어납니다
+@@ 74
+데이터가 늘수록 ridge regression이 overfit합니다
+@@ 75
+전문가의 랩은 모두 비슷해서, 나쁜 위치에서 회복하는 방법을 전혀 보여 주지 않습니다. DAgger가 그런 state를 공급하자 같은 선형 제어기가 추락을 멈췄으므로, 문제는 model class가 아니었습니다.
+@@ 76
+Q4. 사람 teleoperator에게 기록된 로봇 state를 보여 주고 "여기서 어떻게 했겠습니까?"라는 label을 붙이게 합니다. 가장 큰 어려움은 무엇입니까?
+@@ 77
+label을 정확히 5 Hz로 주어야 합니다
+@@ 78
+데이터셋이 너무 커져서 저장할 수 없습니다
+@@ 79
+사람의 label은 항상 로봇의 action과 똑같습니다
+@@ 80
+자기가 직접 조종하지 않으면 사람은 부실하거나 일관성 없는 수정 action을 줍니다
+@@ 81
+사람은 자기 action의 결과를 느끼면서 조향합니다. feedback 없이 자기가 만들지 않은 state에 label을 붙이라고 하면, 실제로 했을 action을 말하기 어렵습니다. planner나 시뮬레이터에는 이런 문제가 없습니다.
+@@ 82
+S. Ross, G. J. Gordon, J. A. Bagnell, "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning", Proc. AISTATS 2011. <a href="https://arxiv.org/abs/1011.0686">arXiv:1011.0686</a> · <a href="https://arxiv.org/html/1011.0686v3">HTML</a> (2026-11-09 접속)
+@@ 83
+S. Ross, J. A. Bagnell, "Efficient Reductions for Imitation Learning", Proc. AISTATS 2010, PMLR 9:661–668. <a href="https://proceedings.mlr.press/v9/ross10a.html">PMLR</a> (2026-10-26 접속)
+@@ 84
+J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter, "Learning Quadrupedal Locomotion over Challenging Terrain", Science Robotics 5(47), 2020. <a href="https://arxiv.org/abs/2010.11251">arXiv:2010.11251</a> (2026-10-26 접속)

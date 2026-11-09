@@ -1,0 +1,1296 @@
+@@ vla
+"Inputs"
+==
+"입력"
+@@ vla
+"Text tokens"
+==
+"텍스트 token"
+@@ vla
+"Execute"
+==
+"실행"
+@@ vla
+"one arm + gripper"
+==
+"팔 1개 + gripper"
+@@ vla
+"two arms + grippers"
+==
+"팔 2개 + gripper"
+@@ vla
+"two arms, mobile base, torso"
+==
+"팔 2개, mobile base, 몸통"
+@@ vla
+"From pixels and words to motor commands"
+==
+"픽셀과 단어에서 모터 명령으로"
+@@ vla
+"One control cycle of a vision-language-action model. Step through it, and flip the action head between RT-2's discrete tokens and π0's flow-matching chunk."
+==
+"vision-language-action model의 제어 주기 한 번입니다. 단계별로 따라가면서 action head를 RT-2의 이산 token과 π0의 flow-matching chunk 사이에서 바꿔 보세요."
+@@ vla
+"RT-2: discrete action tokens"
+==
+"RT-2: 이산 action token"
+@@ vla
+"The six stages of a VLA: inputs, vision encoder, text tokens, backbone, action head and execution; the current stage is highlighted"
+==
+"VLA의 6단계: 입력, vision encoder, 텍스트 token, backbone, action head, 실행. 현재 단계가 강조됩니다"
+@@ vla
+"1 inputs"
+==
+"1 입력"
+@@ vla
+"3 text"
+==
+"3 텍스트"
+@@ vla
+"6 execute"
+==
+"6 실행"
+@@ vla
+"ViT patches"
+==
+"ViT patch"
+@@ vla
+nTxt()+" tokens"
+==
+nTxt()+" token"
+@@ vla
+"8 tokens"
+==
+"8 token"
+@@ vla
+"the vector layout"
+==
+"벡터 배치"
+@@ vla
+"One camera image and one instruction, “"
+==
+"카메라 이미지 1장과 instruction 1개, “"
+@@ vla
+"”. RT-2 moves a 7-DoF arm through its end effector, so each action is 8 numbers: a flag that ends the episode, the change in position (Δx, Δy, Δz) and in orientation (Δroll, Δpitch, Δyaw), and the gripper."
+==
+"”입니다. RT-2는 end-effector를 통해 7-DoF 팔을 움직이므로 action 하나는 숫자 8개입니다. episode를 끝내는 flag, 위치 변화(Δx, Δy, Δz), orientation 변화(Δroll, Δpitch, Δyaw), 그리고 gripper입니다."
+@@ vla
+used+" of 18 numbers used, "+(18-used)+" padded with zeros, so one network fits every robot."
+==
+"숫자 18개 중 "+used+"개 사용, "+(18-used)+"개는 0으로 padding. 그래서 네트워크 하나가 모든 로봇에 맞습니다."
+@@ vla
+"Robot"
+==
+"로봇"
+@@ vla
+"Up to three camera images (for example one base and two wrist cameras), the instruction, and the robot's joint state q. π0 zero-pads every state and action vector to 18 numbers, the size of its largest robot, and masks missing camera slots."
+==
+"카메라 이미지 최대 3장(예: base 카메라 1대와 wrist 카메라 2대), instruction, 로봇의 joint state q입니다. π0는 모든 state와 action 벡터를 가장 큰 로봇의 크기인 숫자 18개로 0-padding하고, 없는 카메라 슬롯은 mask합니다."
+@@ vla
+"A 224 by 224 camera image cut into a 16 by 16 grid of 14-pixel patches; one patch is highlighted"
+==
+"224 × 224 카메라 이미지를 14픽셀 patch의 16 × 16 격자로 자른 모습. patch 하나가 강조됩니다"
+@@ vla
+"224 × 224 pixels, 14-pixel patches"
+==
+"224 × 224 픽셀, 14픽셀 patch"
+@@ vla
+"224 / 14 = 16 patches per side"
+==
+"224 / 14 = 한 변에 patch 16개"
+@@ vla
+"16 × 16 = 256 tokens per image"
+==
+"16 × 16 = 이미지당 token 256개"
+@@ vla
+"this patch: row "+r+", column "+c
+==
+"이 patch: 행 "+r+", 열 "+c
+@@ vla
+"pixels x "
+==
+"픽셀 x "
+@@ vla
+"3 cameras × 256 = 768 image tokens"
+==
+"카메라 3대 × 256 = 이미지 token 768개"
+@@ vla
+"(PaliGemma's numbers; RT-2's ViTs differ)"
+==
+"(PaliGemma 기준, RT-2의 ViT는 다름)"
+@@ vla
+"Each patch becomes one token: a vector that the transformer reads like a word."
+==
+"patch 하나가 token 하나가 됩니다. transformer가 단어처럼 읽는 벡터입니다."
+@@ vla
+"A vision transformer cuts the image into square patches and turns each patch into one vector, a token. Tap a patch, or use the slider."
+==
+"vision transformer가 이미지를 정사각형 patch로 자르고 patch 하나를 벡터 하나, 즉 token으로 바꿉니다. patch를 탭하거나 slider를 써 보세요."
+@@ vla
+p.length+" text tokens (illustrative split; real tokenizers also cut words into pieces)."
+==
+"텍스트 token "+p.length+"개 (예시용 분할이며, 실제 tokenizer는 단어도 조각으로 자릅니다)."
+@@ vla
+p.length+" text tokens (illustrative) · prefix so far: 768 image + "+p.length+" text = "+(768+p.length)+" tokens."
+==
+"텍스트 token "+p.length+"개 (예시) · 지금까지의 prefix: 이미지 768 + 텍스트 "+p.length+" = "+(768+p.length)+" token."
+@@ vla
+"RT-2 phrases every example as a question for the VLM, and the instruction (highlighted) sits inside it. Type a new one:"
+==
+"RT-2는 모든 예를 VLM에 던지는 질문 형식으로 씁니다. instruction(강조 표시)은 그 안에 들어갑니다. 새 instruction을 입력해 보세요:"
+@@ vla
+"The instruction is split into tokens like any sentence and appended after the image tokens, in the same embedding space. Type a new one:"
+==
+"instruction은 여느 문장처럼 token으로 쪼개져 이미지 token 뒤에 붙습니다. 이들은 같은 embedding 공간에 있습니다. 새 instruction을 입력해 보세요:"
+@@ vla
+"An attention mask drawn as a grid; filled cells mark which tokens may attend to which"
+==
+"격자로 그린 attention mask. 채워진 칸은 어떤 token이 어떤 token에 attention할 수 있는지를 나타냅니다"
+@@ vla
+"P = image + prompt tokens"
+==
+"P = 이미지 + prompt token"
+@@ vla
+"a1…a8 = the 8 action tokens"
+==
+"a1…a8 = action token 8개"
+@@ vla
+"filled = may attend, white = masked"
+==
+"채움 = attention 가능, 흰색 = mask"
+@@ vla
+"each new token sees P and the tokens"
+==
+"새 token은 P와 앞선 token만 봄:"
+@@ vla
+"before it: one decoding pass per token"
+==
+"token당 decoding 1회"
+@@ vla
+"8 decoding passes per action; at 1–3 Hz that is 8–24 action tokens per second. A 14-D arm at 50 Hz would need 700."
+==
+"action당 decoding 8회입니다. 1–3 Hz에서는 초당 action token 8–24개입니다. 14-D 팔이 50 Hz로 움직이면 700개가 필요합니다."
+@@ vla
+"A pretrained VLM: PaLI-X (5B or 55B parameters) or PaLM-E (12B). RT-2 co-fine-tunes it on robot data mixed with its web data (robot share about 50% for PaLI-X, 66% for PaLM-E) and adds no new parameters. The action comes out one token at a time."
+==
+"pretrained VLM입니다. PaLI-X(5B 또는 55B 파라미터)나 PaLM-E(12B)를 씁니다. RT-2는 로봇 데이터와 웹 데이터를 섞어 co-fine-tuning하며(로봇 비율은 PaLI-X에서 약 50%, PaLM-E에서 66%) 새 파라미터를 추가하지 않습니다. action은 token 하나씩 나옵니다."
+@@ vla
+"P = images + text: "+fmtInt(Pn)+" tokens"
+==
+"P = 이미지 + 텍스트: "+fmtInt(Pn)+" token"
+@@ vla
+"S = robot state: 1 token"
+==
+"S = 로봇 state: token 1개"
+@@ vla
+"A = noisy actions: 50 tokens"
+==
+"A = noisy action: token 50개"
+@@ vla
+"(rows attend to columns; not to scale)"
+==
+"(행이 열에 attention, 축척 없음)"
+@@ vla
+"Sequence "+fmtInt(Pn)+" + 1 + 50 = "+fmtInt(L)+" tokens. Token passes for 10 Euler steps: "+fmtInt(noC)+" without caching, "+fmtInt(Pn)+" + 10 × 51 = "+fmtInt(withC)+" with the prefix cached ("+(noC/withC).toFixed(1)+"× fewer; a rough proxy for compute)."
+==
+"Sequence "+fmtInt(Pn)+" + 1 + 50 = "+fmtInt(L)+" token. Euler step 10회의 token 통과 수: cache 없이 "+fmtInt(noC)+", prefix를 cache하면 "+fmtInt(Pn)+" + 10 × 51 = "+fmtInt(withC)+" ("+(noC/withC).toFixed(1)+"배 적음, 연산량의 대략적 대리 지표)."
+@@ vla
+"PaliGemma 3B, the SigLIP-So400m image encoder plus the Gemma-2B language model, with a 300M-parameter action expert attached: 3.3B in all. The mask is blockwise causal: P attends only to itself, S also sees P, and A sees everything."
+==
+"SigLIP-So400m 이미지 encoder와 Gemma-2B 언어 모델로 된 PaliGemma 3B에 300M 파라미터 action expert를 붙였습니다. 전체 3.3B입니다. mask는 blockwise causal입니다. P는 자기 자신에만 attention하고, S는 P도 보며, A는 전부 봅니다."
+@@ vla
+"Zoom on the bins around the chosen value; the value, its bin centre and the error between them"
+==
+"선택한 값 주변의 bin 확대. 값, bin 중심, 그 사이의 오차"
+@@ vla
+"tokens: "
+==
+"token: "
+@@ vla
+"decoded: ["
+==
+"decode: ["
+@@ vla
+"Decoded"
+==
+"Decode 값"
+@@ vla
+"the bin's centre"
+==
+"bin의 중심"
+@@ vla
+"Error"
+==
+"오차"
+@@ vla
+"decoded − value"
+==
+"decode 값 − 값"
+@@ vla
+"Worst case w/2"
+==
+"최악의 경우 w/2"
+@@ vla
+"value "
+==
+"값 "
+@@ vla
+" · centre "
+==
+" · 중심 "
+@@ vla
+"Δz value"
+==
+"Δz 값"
+@@ vla
+"Bins N"
+==
+"Bin 수 N"
+@@ vla
+"The VLM writes 8 integers, one bin index per number. Drag Δz or change the number of bins: every token and the error are recomputed."
+==
+"VLM은 숫자 하나당 bin index 하나, 모두 정수 8개를 씁니다. Δz를 드래그하거나 bin 수를 바꿔 보세요. 모든 token과 오차가 다시 계산됩니다."
+@@ vla
+"At 50 Hz a 14-D bimanual arm needs 14 × 50 = 700 such tokens per second of motion; FAST compresses that chunk to 53 (FAST paper, Table I)."
+==
+"50 Hz에서 14-D 양팔 로봇은 움직임 1초당 이런 token 14 × 50 = 700개가 필요합니다. FAST는 그 chunk를 53개로 압축합니다(FAST 논문, Table I)."
+@@ vla
+"One 50-step action chunk being integrated from noise; two dashed demonstration modes pass an obstacle at 0.5 s on either side"
+==
+"noise에서 적분되는 50-step action chunk 하나. 점선 demonstration mode 2개가 0.5 s의 장애물을 양쪽으로 지나갑니다"
+@@ vla
+"obstacle, 0.4–0.6 s"
+==
+"장애물, 0.4–0.6 s"
+@@ vla
+kk+" of "+K
+==
+kk+" / "+K
+@@ vla
+"Offset at 0.5 s"
+==
+"0.5 s에서 offset"
+@@ vla
+"obstacle where |offset| < 0.25"
+==
+"|offset| < 0.25이면 장애물"
+@@ vla
+"This chunk"
+==
+"이 chunk"
+@@ vla
+"still being integrated"
+==
+"적분 중"
+@@ vla
+"hits the obstacle"
+==
+"장애물에 충돌"
+@@ vla
+"misses it"
+==
+"장애물 회피"
+@@ vla
+"averaged the two modes"
+==
+"두 mode를 평균함"
+@@ vla
+"committed to one side"
+==
+"한쪽으로 결정됨"
+@@ vla
+"keep stepping"
+==
+"계속 진행하세요"
+@@ vla
+"200 chunks, "+K+" step"+(K>1?"s":"")
+==
+"chunk 200개, "+K+" step"
+@@ vla
+HIT[K]+"% hit"
+==
+"충돌 "+HIT[K]+"%"
+@@ vla
+"After Euler step"
+==
+"진행한 Euler step"
+@@ vla
+"Euler steps K"
+==
+"Euler step 수 K"
+@@ vla
+"New noise"
+==
+"새 noise"
+@@ vla
+"The action expert starts from pure noise, 50 × 18 numbers, and integrates the flow for K Euler steps (τ from 0 to 1, δ = 1/K). The plot shows one of the 18 dimensions, a sideways offset, with demonstrations that pass an obstacle on either side; the exact velocity field stands in for the trained expert."
+==
+"action expert는 숫자 50 × 18개의 순수 noise에서 시작해 flow를 Euler step K회 적분합니다(τ는 0에서 1까지, δ = 1/K). 그래프는 18개 차원 중 옆 방향 offset 하나를 보여 주며, demonstration은 장애물을 양쪽으로 지나갑니다. 학습된 expert 대신 정확한 velocity field를 사용합니다."
+@@ vla
+"A 1.5-second timeline of model calls and executed actions"
+==
+"모델 호출과 실행된 action의 1.5초 타임라인"
+@@ vla
+"model call (55B, ≈ 333 ms at 3 Hz) → one action"
+==
+"모델 호출 (55B, 3 Hz에서 ≈ 333 ms) → action 1개"
+@@ vla
+"Decode each integer to its bin centre, send the end-effector change to the arm's controller, take a new image and run the whole model again. In a cloud TPU service the 55B model ran at 1–3 Hz and the 5B model at about 5 Hz."
+==
+"각 정수를 bin 중심으로 decode하고, end-effector 변화량을 팔 제어기에 보낸 뒤, 새 이미지를 받아 모델 전체를 다시 돌립니다. cloud TPU 서비스에서 55B 모델은 1–3 Hz로, 5B 모델은 약 5 Hz로 돌았습니다."
+@@ vla
+"Actions per model call"
+==
+"모델 호출당 action"
+@@ vla
+"8 tokens decoded"
+==
+"token 8개 decode"
+@@ vla
+"Commands per second"
+==
+"초당 명령 수"
+@@ vla
+"55B; the 5B ran at about 5 Hz"
+==
+"55B, 5B는 약 5 Hz"
+@@ vla
+"Next image"
+==
+"다음 이미지"
+@@ vla
+"every call"
+==
+"호출마다"
+@@ vla
+"closed loop at the model's rate"
+==
+"모델 주기로 closed loop"
+@@ vla
+"chunks of 50, the first 25 executed; orange = 73 ms inference"
+==
+"action 50개 chunk, 앞 25개 실행; 주황 = 73 ms 추론"
+@@ vla
+"Run the first 25 of the 50 actions (0.5 s at 50 Hz) open-loop, then re-plan from a new observation. On an RTX 4090 one chunk takes 73 ms: 14 ms for the image encoders, 32 ms for the prefix and 27 ms for the 10 expert passes (86 ms with the model off-board)."
+==
+"action 50개 중 앞 25개(50 Hz에서 0.5 s)를 open-loop로 실행한 뒤 새 observation에서 re-plan합니다. RTX 4090에서 chunk 하나는 73 ms가 걸립니다. 이미지 encoder 14 ms, prefix 32 ms, expert 10회 통과 27 ms입니다(모델이 로봇 밖에 있으면 86 ms)."
+@@ vla
+"of 50 predicted"
+==
+"예측한 50개 중"
+@@ vla
+"at 50 Hz"
+==
+"50 Hz 기준"
+@@ vla
+"Inference share"
+==
+"추론 비율"
+@@ vla
+"73 ms of each 0.5 s"
+==
+"각 0.5 s 중 73 ms"
+@@ vla
+"In"
+==
+"입력"
+@@ vla
+"1 image + text"
+==
+"이미지 1장 + 텍스트"
+@@ vla
+"one camera; an 8-number action"
+==
+"카메라 1대, 숫자 8개 action"
+@@ vla
+"or 5B; PaLM-E 12B"
+==
+"또는 5B, PaLM-E 12B"
+@@ vla
+"Out per call"
+==
+"호출당 출력"
+@@ vla
+"one action; 256 bins per number"
+==
+"action 1개, 숫자당 256 bin"
+@@ vla
+"Rate"
+==
+"실행 주파수"
+@@ vla
+"55B in the cloud; 5B ≈ 5 Hz"
+==
+"cloud의 55B, 5B ≈ 5 Hz"
+@@ vla
+"3 images + text"
+==
+"이미지 3장 + 텍스트"
+@@ vla
+"+ state q, padded to 18 numbers"
+==
+"+ state q, 숫자 18개로 padding"
+@@ vla
+"1.0 s of actions at 50 Hz"
+==
+"50 Hz action 1.0 s"
+@@ vla
+"per chunk, RTX 4090"
+==
+"chunk당, RTX 4090"
+@@ d14derive
+"zoom: bins 164–168"
+==
+"확대: bin 164–168"
+@@ d14derive
+"Bin width"
+==
+"Bin 폭"
+@@ d14derive
+"The range from minus 1 to 1 with its bins, and a zoom on bins 164 to 168; bin 166 is shaded and its width marked"
+==
+"−1부터 1까지의 범위와 bin, bin 164–168 확대. bin 166이 음영 처리되고 폭이 표시됨"
+@@ d14derive
+"RT-2 scales each action number to [−1, 1] and cuts the range into N = 256 equal bins: 2<sup>8</sup> = 256, one byte and one vocabulary token per number. The zoom shows five of them around 0.3."
+==
+"RT-2는 각 action 숫자를 [−1, 1]로 scale하고 이 범위를 N = 256개의 같은 bin으로 자릅니다. 2<sup>8</sup> = 256이므로 숫자 하나에 1바이트, 어휘 token 1개입니다. 확대 그림은 0.3 주변의 bin 5개를 보여 줍니다."
+@@ d14derive
+"The value 0.3 marked inside bin 166 of the zoom"
+==
+"확대 그림의 bin 166 안에 표시된 값 0.3"
+@@ d14derive
+"166.4 bins above −1"
+==
+"−1에서 bin 166.4개 위"
+@@ d14derive
+"k = ⌊(x − x<sub>min</sub>) / w⌋, clipped to 0 … N − 1"
+==
+"k = ⌊(x − x<sub>min</sub>) / w⌋, 0 … N − 1로 clip"
+@@ d14derive
+"Count how many whole bins fit below x. The fraction 0.4 is thrown away, and that is where the precision goes. The token the VLM must write is bin 166."
+==
+"x 아래에 bin이 몇 개 통째로 들어가는지 셉니다. 나머지 0.4는 버려지며, 정밀도는 여기서 사라집니다. VLM이 써야 할 token은 bin 166입니다."
+@@ d14derive
+"The centre of bin 166, 0.30078125, marked next to the value 0.3"
+==
+"bin 166의 중심 0.30078125가 값 0.3 옆에 표시됨"
+@@ d14derive
+"To turn the token back into a command, take the centre of its bin. Every x in bin 166, from 0.296875 up to 0.3046875, decodes to the same 0.30078125."
+==
+"token을 명령으로 되돌리려면 그 bin의 중심을 취합니다. bin 166 안의 모든 x, 즉 0.296875부터 0.3046875까지가 똑같이 0.30078125로 decode됩니다."
+@@ d14derive
+"Worst case"
+==
+"최악의 경우"
+@@ d14derive
+"The error between 0.3 and the bin centre, and the half-bin bound"
+==
+"0.3과 bin 중심 사이의 오차, 그리고 bin 절반 bound"
+@@ d14derive
+"w / 2 = 0.0039, the bound"
+==
+"w / 2 = 0.0039, bound"
+@@ d14derive
+"A value can sit at most half a bin from its centre, right at a bin edge. On [−1, 1] the bound is 1/N; on a range of width W it is W / 2N."
+==
+"값은 중심에서 최대 bin 절반만큼 떨어질 수 있으며, 바로 bin 가장자리에 있을 때입니다. [−1, 1]에서 bound는 1/N이고, 폭 W인 범위에서는 W / 2N입니다."
+@@ d14derive
+"Average error"
+==
+"평균 오차"
+@@ d14derive
+"The decoding error as a sawtooth across five bins, between plus and minus half a bin, with the RMS level"
+==
+"bin 5개에 걸친 톱니 모양 decoding 오차. 범위는 ±bin 절반이고 RMS 수준이 표시됨"
+@@ d14derive
+"error e(x) = x̂ − x across bins 164–168"
+==
+"bin 164–168에 걸친 오차 e(x) = x̂ − x"
+@@ d14derive
+"if x is spread evenly, e is uniform on [−w/2, w/2]"
+==
+"x가 고르게 퍼져 있으면 e는 [−w/2, w/2]에서 uniform"
+@@ d14derive
+"The error is a sawtooth: +w/2 at each bin's left edge, 0 at its centre, −w/2 at its right edge. Its root-mean-square is w/√12, about 58% of the worst case; the Python box measures 0.0022569 over a million random values."
+==
+"오차는 톱니 모양입니다. 각 bin의 왼쪽 가장자리에서 +w/2, 중심에서 0, 오른쪽 가장자리에서 −w/2입니다. root-mean-square는 w/√12로 최악의 경우의 약 58%입니다. Python 박스는 난수 100만 개에서 0.0022569를 측정합니다."
+@@ d14derive
+"Edges"
+==
+"가장자리"
+@@ d14derive
+"Two zooms: around 0, where 0 sits on the edge between bins 127 and 128; and around 1, where bin 255 is the last bin"
+==
+"확대 2개: 0 주변에서 0은 bin 127과 128의 경계에 있음. 1 주변에서 bin 255가 마지막 bin임"
+@@ d14derive
+"no bin"
+==
+"bin 없음"
+@@ d14derive
+"decodes to +0.00390625"
+==
+"+0.00390625로 decode"
+@@ d14derive
+"not exactly 0 (even N)"
+==
+"정확히 0이 아님 (N이 짝수)"
+@@ d14derive
+"clipped to bin 255 → 0.99609375"
+==
+"bin 255로 clip → 0.99609375"
+@@ d14derive
+"2 / w = 256 would be past the end"
+==
+"2 / w = 256은 범위를 넘어섬"
+@@ d14derive
+"x = 1.0:  2 / w = 256  →  clipped to k = 255  →  x̂ = 0.99609375"
+==
+"x = 1.0:  2 / w = 256  →  k = 255로 clip  →  x̂ = 0.99609375"
+@@ d14derive
+"The top edge needs the clip, or 1.0 would land in a bin 256 that does not exist. With an even number of bins 0 sits on a bin edge, so \"do nothing\" decodes to +0.0039, not to 0."
+==
+"위쪽 가장자리에는 clip이 필요합니다. 그렇지 않으면 1.0이 존재하지 않는 bin 256에 들어갑니다. bin 수가 짝수면 0이 bin 경계에 놓이므로 \"아무것도 하지 않기\"는 0이 아니라 +0.0039로 decode됩니다."
+@@ d14derive
+"Bits & tokens"
+==
+"비트와 token"
+@@ d14derive
+"Maximum error against the number of bins on log scales: a straight line, four times more bins giving four times less error"
+==
+"로그 스케일에서 bin 수에 따른 최대 오차. 직선이며 bin이 4배면 오차는 4분의 1"
+@@ d14derive
+"max error w/2 against bins N, both on log scales"
+==
+"bin 수 N에 따른 최대 오차 w/2, 양쪽 모두 로그 스케일"
+@@ d14derive
+"one action, 8 tokens:"
+==
+"action 1개, token 8개:"
+@@ d14derive
+"14-D at 50 Hz:"
+==
+"14-D, 50 Hz:"
+@@ d14derive
+"14 × 50 = 700 tokens a second"
+==
+"14 × 50 = 초당 token 700개"
+@@ d14derive
+"max error = 1 / N:  16 → 0.0625,  64 → 0.0156,  256 → 0.0039,  1024 → 0.00098"
+==
+"최대 오차 = 1 / N:  16 → 0.0625,  64 → 0.0156,  256 → 0.0039,  1024 → 0.00098"
+@@ d14derive
+"tokens per second = dimensions × rate = 14 × 50 = 700"
+==
+"초당 token 수 = 차원 수 × 주파수 = 14 × 50 = 700"
+@@ d14derive
+"Each extra bit halves the error, so precision is cheap. Speed is not: one token per number per step means 700 tokens for every second of a 14-D, 50 Hz motion. That is why FAST compresses the chunk and π0 drops tokens altogether."
+==
+"비트 하나를 더할 때마다 오차가 절반이 되므로 정밀도는 쌉니다. 속도는 그렇지 않습니다. step당 숫자 하나에 token 하나면 14-D, 50 Hz 동작 1초마다 token 700개가 필요합니다. 그래서 FAST는 chunk를 압축하고 π0는 token을 아예 버립니다."
+@@ d14derive
+"Derivation: one action number as a 256-bin token"
+==
+"유도: action 숫자 하나를 256-bin token으로"
+@@ d14derive
+"Seven steps from a continuous value to a token and back, with the worst-case and the average error."
+==
+"연속값에서 token으로, 다시 되돌아오는 7단계. 최악의 오차와 평균 오차도 함께 구합니다."
+@@ scale
+"10 minutes of demonstrations per task"
+==
+"task당 demonstration 10분"
+@@ scale
+"350 h (76,000 trajectories)"
+==
+"350 h (trajectory 76,000개)"
+@@ scale
+"~10,000 h (own data: 903M timesteps)"
+==
+"~10,000 h (자체 데이터: 903M timestep)"
+@@ scale
+"20,000,000 h of video (training data)"
+==
+"영상 20,000,000 h (학습 데이터)"
+@@ scale
+"~500 h of teleoperation"
+==
+"teleoperation ~500 h"
+@@ scale
+"88 h of real teleoperation"
+==
+"실제 teleoperation 88 h"
+@@ scale
+"88 → 827 h with video-model trajectories"
+==
+"video model trajectory로 88 → 827 h"
+@@ scale
+"780,000 trajectories ≈ 6,500 h, made in 11 h"
+==
+"trajectory 780,000개 ≈ 6,500 h, 11 h에 생성"
+@@ scale
+"~400 h in ~100 homes (+ much more other data)"
+==
+"가정 ~100곳에서 ~400 h (+ 그 밖의 훨씬 많은 데이터)"
+@@ scale
+"70 h of robot data"
+==
+"로봇 데이터 70 h"
+@@ scale
+"900 h of human video"
+==
+"사람 영상 900 h"
+@@ scale
+">1,000 h of human motion"
+==
+">1,000 h의 사람 동작"
+@@ scale
+"20,000 h of human video (release date not stated; drawn at Oct 2026)"
+==
+"사람 영상 20,000 h (출시일 미표기, 2026년 10월 위치에 그림)"
+@@ scale
+"800,000 grasp attempts, 6–14 robots, 2 months"
+==
+"grasp 시도 800,000회, 로봇 6–14대, 2개월"
+@@ scale
+"580,000 grasp attempts"
+==
+"grasp 시도 580,000회"
+@@ scale
+"~130,000 episodes, 13 robots, 17 months"
+==
+"episode ~130,000개, 로봇 13대, 17개월"
+@@ scale
+"1,000,000+ trajectories, 22 embodiments"
+==
+"trajectory 1,000,000+개, embodiment 22종"
+@@ scale
+"76,000 trajectories (350 h)"
+==
+"trajectory 76,000개 (350 h)"
+@@ scale
+"800,000 trajectories"
+==
+"trajectory 800,000개"
+@@ scale
+"970,000 demonstrations"
+==
+"demonstration 970,000개"
+@@ scale
+"1,000,000 action trajectories"
+==
+"action trajectory 1,000,000개"
+@@ scale
+"780,000 simulated trajectories (≈ 6,500 h)"
+==
+"시뮬레이션 trajectory 780,000개 (≈ 6,500 h)"
+@@ scale
+"<30,000 episodes (~10M frames, 487 community datasets)"
+==
+"episode <30,000개 (~10M 프레임, 커뮤니티 데이터셋 487개)"
+@@ scale
+"robot data"
+==
+"로봇 데이터"
+@@ scale
+"simulation / synthetic"
+==
+"시뮬레이션 / 합성"
+@@ scale
+"human & internet video"
+==
+"사람 · 인터넷 영상"
+@@ scale
+"Cosmos video: 20M h"
+==
+"Cosmos 영상: 20M h"
+@@ scale
+"ACT: 10 min per task"
+==
+"ACT: task당 10분"
+@@ scale
+"Show"
+==
+"표시"
+@@ scale
+"Hours of data"
+==
+"데이터 시간"
+@@ scale
+"Episodes / trajectories"
+==
+"episode / trajectory"
+@@ scale
+"How big is robot data?"
+==
+"로봇 데이터의 규모"
+@@ scale
+"Dataset sizes as their authors state them, on a log scale. Hollow dots are self-reported company figures. Hover or tap a dot."
+==
+"저자들이 밝힌 데이터셋 크기를 로그 스케일로 나타냈습니다. 속이 빈 점은 기업의 자체 보고 수치입니다. 점에 마우스를 올리거나 탭해 보세요."
+@@ scale
+"One source per point:"
+==
+"점마다 출처 하나:"
+@@ scale
+"Dataset size against year on a log scale"
+==
+"연도별 데이터셋 크기, 로그 스케일"
+@@ scale
+"year"
+==
+"연도"
+@@ scale
+" (self-reported)"
+==
+" (자체 보고)"
+@@ scale
+"Gemini Robotics (Mar 2025): \"thousands of hours\", no exact figure"
+==
+"Gemini Robotics (2025년 3월): \"수천 시간\", 정확한 수치 없음"
+@@ scale
+"2025-03 · Gemini Robotics: \"thousands of hours\" of ALOHA 2 data, no exact figure (drawn as a band) "
+==
+"2025-03 · Gemini Robotics: ALOHA 2 데이터 \"수천 시간\", 정확한 수치 없음 (띠로 표시) "
+@@ scale
+"Not plotted, different unit: Llama 3 was trained on over 15T text tokens. "
+==
+"단위가 달라 표시하지 않음: Llama 3는 15T개가 넘는 텍스트 token으로 학습했습니다. "
+@@ scale
+"π0 / DROID hours"
+==
+"π0 / DROID 시간"
+@@ scale
+"10,000 h vs 350 h"
+==
+"10,000 h 대 350 h"
+@@ scale
+"Cosmos video / π0"
+==
+"Cosmos 영상 / π0"
+@@ scale
+"internet video vs robot hours"
+==
+"인터넷 영상 대 로봇 시간"
+@@ scale
+"OXE / RT-1 trajectories"
+==
+"OXE / RT-1 trajectory"
+@@ scale
+"in 10 months (Dec 2022 → Oct 2023)"
+==
+"10개월 만에 (2022년 12월 → 2023년 10월)"
+@@ scale
+"970,000 vs 130,000"
+==
+"970,000 대 130,000"
+@@ humanoid3d
+"Legs"
+==
+"다리"
+@@ humanoid3d
+"Waist / spine"
+==
+"허리 / 척추"
+@@ humanoid3d
+"Arms"
+==
+"팔"
+@@ humanoid3d
+"Head / neck"
+==
+"머리 / 목"
+@@ humanoid3d
+"Hands"
+==
+"손"
+@@ humanoid3d
+"Generic (Unitree H1-2 joint pattern)"
+==
+"Generic (Unitree H1-2 joint 패턴)"
+@@ humanoid3d
+"Build your own"
+==
+"직접 만들기"
+@@ humanoid3d
+"Unitree G1 EDU (maximum)"
+==
+"Unitree G1 EDU (최대)"
+@@ humanoid3d
+"1X NEO (sum of listed parts)"
+==
+"1X NEO (표시된 부위 합계)"
+@@ humanoid3d
+"Boston Dynamics Atlas (total only)"
+==
+"Boston Dynamics Atlas (합계만)"
+@@ humanoid3d
+"Unitree's H1-2 pattern: hip 3 + knee 1 + ankle 2 per leg, shoulder 3 + elbow 1 + wrist 3 per arm; here with a 3-DOF waist, a 2-DOF neck and no hands."
+==
+"Unitree의 H1-2 패턴: 다리당 hip 3 + knee 1 + ankle 2, 팔당 shoulder 3 + elbow 1 + wrist 3입니다. 여기서는 3-DOF 허리, 2-DOF 목, 손 없음으로 구성했습니다."
+@@ humanoid3d
+"Change the selected part's DOF below. Joint splits other than the H1-2 pattern are illustrative."
+==
+"아래에서 선택한 부위의 DOF를 바꿔 보세요. H1-2 패턴 이외의 joint 구성은 예시입니다."
+@@ humanoid3d
+"1.32 m, about 35 kg, US $13.5K as listed on 2026-10-26. Unitree lists 5 DOF per arm and 1 at the waist."
+==
+"1.32 m, 약 35 kg, US $13.5K (2026-10-26 표시 가격). Unitree는 팔당 5 DOF, 허리 1을 표시합니다."
+@@ humanoid3d
+"The EDU version spans 23–43 DOF; the maximum adds waist joints, a wrist add-on (7 per arm) and 7-DOF Dex3-1 hands."
+==
+"EDU 버전은 23–43 DOF입니다. 최대 구성은 허리 joint, wrist 추가 장치(팔당 7), 7-DOF Dex3-1 손을 더합니다."
+@@ humanoid3d
+"1.82 m, about 70 kg, 31 DOF, US $29,900 as listed on 2026-10-26."
+==
+"1.82 m, 약 70 kg, 31 DOF, US $29,900 (2026-10-26 표시 가격)."
+@@ humanoid3d
+"66 lb (30 kg); $20,000 or $499 a month. 1X lists joints by part (22-DoF hands, a 3-DOF neck, a 2-DOF spine) but prints no total: 75 is our sum."
+==
+"66 lb (30 kg); $20,000 또는 월 $499. 1X는 부위별 joint(22-DoF 손, 3-DOF 목, 2-DOF 척추)를 표시하지만 합계는 밝히지 않습니다. 75는 우리가 더한 값입니다."
+@@ humanoid3d
+"Product version, unveiled 5 Jan 2026: 56 DOF, 1.9 m, 90 kg. Boston Dynamics publishes only the total, so the body split is greyed out."
+==
+"제품 버전, 2026년 1월 5일 공개: 56 DOF, 1.9 m, 90 kg. Boston Dynamics는 합계만 공개하므로 신체 구성은 회색으로 표시됩니다."
+@@ humanoid3d
+"A humanoid, joint by joint"
+==
+"joint별로 보는 humanoid"
+@@ humanoid3d
+"A generic humanoid built from simple shapes. Tap a joint or limb (or use the lists) to see its joints and rotation axes, and compare makers' official DOF counts."
+==
+"단순한 도형으로 만든 generic humanoid입니다. joint나 팔다리를 탭해서(또는 목록을 써서) joint와 회전축을 보고, 제조사들의 공식 DOF를 비교해 보세요."
+@@ humanoid3d
+"Robot"
+==
+"로봇"
+@@ humanoid3d
+"Body part"
+==
+"신체 부위"
+@@ humanoid3d
+"A humanoid robot; tap a joint to see its degrees of freedom"
+==
+"humanoid 로봇. joint를 탭해 degrees of freedom을 확인하세요"
+@@ humanoid3d
+" each"
+==
+"씩"
+@@ humanoid3d
+"hand "+d.hand
+==
+"손 "+d.hand
+@@ humanoid3d
+"no hand (0)"
+==
+"손 없음 (0)"
+@@ humanoid3d
+"Boston Dynamics publishes 56 DOF in total and no per-part breakdown."
+==
+"Boston Dynamics는 합계 56 DOF만 공개하며 부위별 구성은 밝히지 않습니다."
+@@ humanoid3d
+"Each hand: "+n+" DOF"+(n>=22?" (five multi-joint fingers)":" (three fingers, as in Unitree's Dex3-1)")+", "+2*n+" for both. Hands are where the counts and the difficulty both pile up."
+==
+"손 하나: "+n+" DOF"+(n>=22?" (다관절 손가락 5개)":" (손가락 3개, Unitree의 Dex3-1처럼)")+", 양손 "+2*n+". 손은 수치와 난이도가 함께 쌓이는 곳입니다."
+@@ humanoid3d
+"No articulated hands: 0 DOF. Many research humanoids ship without hands, or with simple grippers."
+==
+"관절 있는 손 없음: 0 DOF. 연구용 humanoid 다수는 손 없이, 또는 단순한 gripper로 출하됩니다."
+@@ humanoid3d
+" per side, "+2*n+" for both."
+==
+" (한쪽), 양쪽 "+2*n+"."
+@@ humanoid3d
+" Makers list the total per part; the axes drawn follow the generic pattern."
+==
+" 제조사는 부위별 합계만 표시하며, 그려진 축은 generic 패턴을 따릅니다."
+@@ humanoid3d
+"DOF per "+(part==="waist"||part==="neck"?"part":"side")
+==
+(part==="waist"||part==="neck"?"부위":"한쪽")+"당 DOF"
+@@ humanoid3d
+"Total DOF"
+==
+"전체 DOF"
+@@ humanoid3d
+"legs "+2*d.leg+" · waist "+d.waist+" · arms "+2*d.arm+" · neck "+d.neck+" · hands "+hands
+==
+"다리 "+2*d.leg+" · 허리 "+d.waist+" · 팔 "+2*d.arm+" · 목 "+d.neck+" · 손 "+hands
+@@ humanoid3d
+"total only"
+==
+"합계만"
+@@ humanoid3d
+Math.round(100*hands/tot)+"% of DOF"
+==
+"DOF의 "+Math.round(100*hands/tot)+"%"
+@@ humanoid3d
+"not published"
+==
+"미공개"
+@@ humanoid3d
+hands+" of "+tot
+==
+tot+" 중 "+hands
+@@ humanoid3d
+"no breakdown"
+==
+"세부 미공개"
+@@ humanoid3d
+"Humanoids sold, 2025"
+==
+"Humanoid 판매, 2025"
+@@ humanoid3d
+"full-size, worldwide (IFR)"
+==
+"full-size, 전 세계 (IFR)"
+@@ humanoid3d
+"Industrial robots, 2025"
+==
+"산업용 로봇, 2025"
+@@ humanoid3d
+"installed; humanoids ≈ 1.2% of that"
+==
+"설치 기준, humanoid는 그 ≈ 1.2%"
+@@ timeline
+"Unimate goes to work at GM"
+==
+"Unimate, GM 공장에 투입"
+@@ timeline
+"developed from 1959 by Devol and Engelberger; installed at GM's Ternstedt plant"
+==
+"Devol과 Engelberger가 1959년부터 개발, GM의 Ternstedt 공장에 설치"
+@@ timeline
+"first robot with six electromechanically driven axes"
+==
+"전기기계식으로 구동되는 축 6개를 가진 최초의 로봇"
+@@ timeline
+"first fully electric, microprocessor-controlled industrial robot"
+==
+"최초의 완전 전기식, 마이크로프로세서 제어 산업용 로봇"
+@@ timeline
+"SCARA and PUMA"
+==
+"SCARA와 PUMA"
+@@ timeline
+"the assembly-arm archetypes"
+==
+"조립용 팔의 원형"
+@@ timeline
+"the start of the cobot era"
+==
+"cobot 시대의 시작"
+@@ timeline
+"ROS released"
+==
+"ROS 공개"
+@@ timeline
+"shared robot software"
+==
+"공유 로봇 소프트웨어"
+@@ timeline
+"End-to-end visuomotor policies"
+==
+"End-to-end visuomotor policy"
+@@ timeline
+"pixels to torques with a 92,000-parameter CNN"
+==
+"파라미터 92,000개의 CNN으로 픽셀에서 torque까지"
+@@ timeline
+"Grasping with 6–14 robots"
+==
+"로봇 6–14대로 하는 grasp"
+@@ timeline
+"800,000 grasp attempts in 2 months"
+==
+"2개월간 grasp 시도 800,000회"
+@@ timeline
+"580,000 real grasps; 96% on unseen objects"
+==
+"실제 grasp 580,000회, 처음 보는 물체에서 96%"
+@@ timeline
+"Rubik's cube with a robot hand"
+==
+"로봇 손으로 푼 Rubik's cube"
+@@ timeline
+"trained only in simulation"
+==
+"시뮬레이션에서만 학습"
+@@ timeline
+"a language model plans, robot skill values ground it"
+==
+"언어 모델이 계획하고, 로봇 skill의 value가 이를 현실에 맞춤"
+@@ timeline
+"130k episodes, 13 robots; 97% on seen tasks"
+==
+"episode 130k, 로봇 13대, 학습한 task 97%"
+@@ timeline
+"a 562B embodied multimodal language model"
+==
+"562B embodied multimodal 언어 모델"
+@@ timeline
+"generative action heads; +46.9% over 12 tasks"
+==
+"생성형 action head, task 12개에서 +46.9%"
+@@ timeline
+"action chunking on low-cost arms"
+==
+"저가 팔에서의 action chunking"
+@@ timeline
+"the first VLA: actions as text tokens"
+==
+"최초의 VLA: action을 텍스트 token으로"
+@@ timeline
+"1M+ trajectories from 22 embodiments"
+==
+"embodiment 22종의 trajectory 1M+"
+@@ timeline
+"76k trajectories in 564 scenes"
+==
+"장면 564곳의 trajectory 76k"
+@@ timeline
+"Electric Atlas introduced"
+==
+"전기식 Atlas 공개"
+@@ timeline
+"hydraulics give way to electric humanoids"
+==
+"유압식에서 전기식 humanoid로"
+@@ timeline
+"an open generalist policy, 800k trajectories"
+==
+"공개 generalist policy, trajectory 800k"
+@@ timeline
+"simulated evaluation of real policies"
+==
+"실제 policy의 시뮬레이션 평가"
+@@ timeline
+"an open 7B VLA beats the 55B RT-2-X"
+==
+"공개 7B VLA가 55B RT-2-X를 앞섬"
+@@ timeline
+"a learned simulator for evaluating policies"
+==
+"policy 평가용 학습형 시뮬레이터"
+@@ timeline
+"flow-matching VLA, 50 Hz action chunks"
+==
+"flow-matching VLA, 50 Hz action chunk"
+@@ timeline
+"open world foundation models"
+==
+"공개 world foundation model"
+@@ timeline
+"compressed action tokens"
+==
+"압축된 action token"
+@@ timeline
+"ISO 10218-1:2025 published"
+==
+"ISO 10218-1:2025 출판"
+@@ timeline
+"industrial robot safety, edition 3"
+==
+"산업용 로봇 안전, 3판"
+@@ timeline
+"π0 weights released"
+==
+"π0 weight 공개"
+@@ timeline
+"open-sourced as openpi"
+==
+"openpi로 오픈소스 공개"
+@@ timeline
+"a dual-system humanoid VLA (company claims)"
+==
+"dual-system humanoid VLA (기업 주장)"
+@@ timeline
+"Gemini Robotics and ER"
+==
+"Gemini Robotics와 ER"
+@@ timeline
+"a VLA built on Gemini 2.0"
+==
+"Gemini 2.0 기반 VLA"
+@@ timeline
+"an open humanoid foundation model"
+==
+"공개 humanoid foundation model"
+@@ timeline
+"cleaning in unseen homes"
+==
+"처음 보는 가정에서 청소"
+@@ timeline
+"a 450M VLA for consumer hardware"
+==
+"소비자용 하드웨어를 위한 450M VLA"
+@@ timeline
+"acting through 300+ ms of latency"
+==
+"300+ ms latency 속에서 행동"
+@@ timeline
+"a VLA that runs on the robot"
+==
+"로봇 위에서 돌아가는 VLA"
+@@ timeline
+"an interactive world model, consistent for minutes"
+==
+"몇 분간 일관성을 유지하는 interactive world model"
+@@ timeline
+"thinks before acting; motion transfer"
+==
+"행동 전에 생각, motion transfer"
+@@ timeline
+"home-oriented humanoid hardware"
+==
+"가정용을 지향한 humanoid 하드웨어"
+@@ timeline
+"NEO preorders"
+==
+"NEO 사전 주문"
+@@ timeline
+"$20,000 or $499 a month"
+==
+"$20,000 또는 월 $499"
+@@ timeline
+"reinforcement learning from real experience"
+==
+"실제 경험에서의 강화학습"
+@@ timeline
+"a Cosmos-based VLM and a larger DiT"
+==
+"Cosmos 기반 VLM과 더 큰 DiT"
+@@ timeline
+"egocentric human video as an embodiment"
+==
+"egocentric 사람 영상을 embodiment로"
+@@ timeline
+"Production Atlas at CES"
+==
+"CES에서 공개한 양산형 Atlas"
+@@ timeline
+"56 DOF; 2026 fleets committed"
+==
+"56 DOF, 2026년 물량 확정"
+@@ timeline
+"adds a 1 kHz balance System 0 (company claims)"
+==
+"1 kHz balance System 0 추가 (기업 주장)"
+@@ timeline
+"a steerable generalist"
+==
+"조정 가능한 generalist"
+@@ timeline
+"whole-body humanoid control"
+==
+"전신 humanoid 제어"
+@@ timeline
+"claims zero-shot work in 30 unseen homes"
+==
+"처음 보는 가정 30곳에서 zero-shot 작동 주장"
+@@ timeline
+"5.079M industrial robots in operation"
+==
+"가동 중인 산업용 로봇 5.079M대"
+@@ timeline
+"603,000 installed in 2025 (+11%)"
+==
+"2025년 603,000대 설치 (+11%)"
+@@ timeline
+"~7,000 humanoids sold in 2025"
+==
+"2025년 humanoid 판매 ~7,000대"
+@@ timeline
+"the humanoid market is still small"
+==
+"humanoid 시장은 아직 작음"
+@@ timeline
+"foundation models offered as a service"
+==
+"foundation model을 서비스로 제공"
+@@ timeline
+"industrial arms"
+==
+"산업용 팔"
+@@ timeline
+"deep learning"
+==
+"딥러닝"
+@@ timeline
+"VLA era"
+==
+"VLA 시대"
+@@ timeline
+"humanoid wave"
+==
+"humanoid 물결"
+@@ timeline
+"Robot hardware"
+==
+"로봇 하드웨어"
+@@ timeline
+"Models & methods"
+==
+"모델과 방법"
+@@ timeline
+"Data & evaluation"
+==
+"데이터와 평가"
+@@ timeline
+"Industry, software & standards"
+==
+"산업, 소프트웨어, 표준"
+@@ timeline
+"Milestones as dots in four era bands; tap a band to filter"
+==
+"네 시대 띠에 점으로 표시한 milestone. 띠를 탭하면 필터링됩니다"
+@@ timeline
+"Era"
+==
+"시대"
+@@ timeline
+"All eras"
+==
+"전체 시대"
+@@ timeline
+"Kind"
+==
+"종류"
+@@ timeline
+"All kinds"
+==
+"전체 종류"
+@@ timeline
+"Milestones, 1961 to Oct 2026"
+==
+"Milestone, 1961년부터 2026년 10월까지"
+@@ timeline
+"From the first factory robot to robot foundation models. Each item links to its source; announcements are not deployments."
+==
+"최초의 공장 로봇부터 robot foundation model까지. 각 항목은 출처로 연결됩니다. 발표가 곧 배치는 아닙니다."
+@@ timeline
+n+" in "+span
+==
+span+" "+n+"개"
+@@ timeline
+"22 months"
+==
+"22개월"
+@@ timeline
+" years"
+==
+"년"
+@@ timeline
+"No milestone matches both filters."
+==
+"두 필터에 모두 맞는 milestone이 없습니다."
+@@ timeline
+"Showing "+rows.length+" of "+E.length+" milestones ("+(era==="all"?"all eras":eraOf(rows[0]?rows[0][0]:"2025")[2])+", "+(kind==="all"?"all kinds":KIND[kind][0].toLowerCase())+")."
+==
+"milestone "+E.length+"개 중 "+rows.length+"개 표시 ("+(era==="all"?"전체 시대":eraOf(rows[0]?rows[0][0]:"2025")[2])+", "+(kind==="all"?"전체 종류":KIND[kind][0].toLowerCase())+")."
+@@ timeline
+n+" milestones"
+==
+n+"개 milestone"
+@@ timeline
+(n/yrs).toFixed(n/yrs<1?2:1)+" per year"
+==
+"연 "+(n/yrs).toFixed(n/yrs<1?2:1)+"개"

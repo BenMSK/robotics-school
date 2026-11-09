@@ -1,0 +1,192 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+실제 데이터로 모터를 학습하고, 빠른 시뮬레이터에서 제어기 전체를 훈련하면, 그대로 실제 ANYmal에서 작동합니다.
+@@ 4
+4족 로봇의 걷기, 달리기, 일어서기 제어기를 시뮬레이션에서만 훈련해도 실제 로봇에서 바로 작동합니다. 단, 시뮬레이터의 모터 모델을 몇 분 분량의 실제 데이터로 학습해야 합니다.
+@@ 5
+비디오 게임에서 자전거 타는 법을 배운 다음 진짜 자전거를 탄다고 상상해 봐요. 게임 속 자전거가 내 자전거와 똑같이 움직여야만 통해요. 브레이크는 조금 늦게 반응하고 페달은 통통 튀는 느낌이 나야 하죠. 연구자들은 로봇의 진짜 모터가 어떻게 반응하는지 4분 동안 기록해서 게임이 그대로 따라 하게 가르쳤어요. 그런 다음 로봇은 게임 속에서 9일을 연습했는데, 실제로는 4시간이 걸렸어요. 진짜 로봇은 첫 시도에 종종걸음으로 걸었어요.
+@@ 6 attr
+블록이 이어진 줄 두 개와 막대 그래프. 이상화된 시뮬레이터에서는 policy의 joint target이 ideal actuator를 거쳐 즉시 torque가 됩니다. 실제 ANYmal joint에서는 신호 지연, low-level 제어기, actuator dynamics, compliance와 damping이 명령과 torque 사이에 있으며, 학습된 actuator net이 이 넷을 모두 대체합니다. validation 데이터의 torque 예측 오차: ideal actuator 3.55 N·m, actuator net 0.740.
+@@ 7
+이상화된 시뮬레이터: 명령한 torque가 즉시 나타남
+@@ 8
+=
+@@ 9
+=
+@@ 10
+=
+@@ 11
+지연 없음, 무제한 bandwidth
+@@ 12
+rigid-body 물리
+@@ 13
+link, contact, 마찰
+@@ 14
+실제 ANYmal joint: 명령과 torque 사이의 네 가지 효과
+@@ 15
+신호 지연
+@@ 16
+여러 계층
+@@ 17
+=
+@@ 18
+제어기
+@@ 19
+=
+@@ 20
+=
+@@ 21
+=
+@@ 22
+및 damping
+@@ 23
+actuator net이 넷을 모두 대체: 로봇 데이터 4분 미만으로 학습
+@@ 24
+validation 데이터의 torque 예측 오차 (낮을수록 좋음)
+@@ 25
+=
+@@ 26
+joint 하나에 담긴 reality gap입니다. 이상적인 모터를 가정하는 시뮬레이터는 평균 3.55 N·m 틀립니다. 실제 데이터로 훈련한 작은 신경망은 0.740 N·m 틀리며, 이는 torque 센서의 분해능 0.2 N·m에 가깝습니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>
+@@ 27
+2019년에 ANYmal의 최고 제어기는 model-based였습니다. ANYmal은 모터 12개를 갖춘 약 32 kg의 개 크기 로봇입니다. 엔지니어가 단순화한 물리를 적고 그에 맞춰 제어기를 튜닝했는데, 논문에 따르면 새로운 동작 하나마다 몇 달이 걸립니다. 강화학습은 제어기를 자동으로 찾아 줄 것처럼 보였지만, 실제 다리 로봇에서 학습하는 일은 느리고 하드웨어에 위험합니다. 시뮬레이션에서 학습한 policy는 실제 기계에서 실패했습니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>
+@@ 28
+저자들은 이 실패의 원인을 한 곳으로 좁혔습니다. rigid link와 contact는 잘 시뮬레이션할 수 있습니다. 하지만 <strong>series-elastic actuator</strong>(모터가 spring을 통해 joint를 구동하는 actuator)는 그렇지 않습니다. 이 actuator의 이전 해석 모델에는 파라미터가 100개 가까이 필요했습니다. ideal actuator 모델, 또는 일주일 넘게 튜닝한 해석 모델로 policy를 훈련하자 실제 로봇은 넘어지지 않고는 한 step도 내딛지 못했습니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> geared actuator와 elastic actuator를 모델링하기 어려운 이유는 <a href="#d5">Day 5</a>에서 설명합니다.
+@@ 29 attr
+번호가 붙은 원 네 개: 1 stochastic rigid-body 모델링, 2 실제 데이터로 actuator net 훈련, 3 policy와 actuator net을 loop에 넣은 시뮬레이션 강화학습, 4 실제 ANYmal에 배포
+@@ 30
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 1, Hwangbo 2019</a> 방법 전체를 네 step으로 나타냈습니다. step 3을 보세요. 시뮬레이터 안에서 policy의 action은 학습된 actuator net을 거친 뒤에야 시뮬레이션된 몸체의 torque가 됩니다.
+@@ 31
+시뮬레이터를 둘로 나눕니다. 고전 물리는 잘 맞히는 부분(link, joint, contact)에 그대로 씁니다. 틀리는 부분("policy가 이 joint 각도를 요청했다"와 "이 torque가 joint에 나타났다" 사이의 모든 것)은 실제 로봇 기록으로 훈련한 작은 신경망으로 대체합니다. 그러면 시뮬레이터는 빠르면서도 충실해지고, 그 안에서 훈련한 policy를 그대로 로봇에 복사할 수 있습니다. 이 마지막 단계를 zero-shot <strong>sim-to-real</strong> transfer라고 합니다.
+@@ 32 attr
+훈련 loop의 블록 다이어그램: rigid-body 시뮬레이션이 로봇 state를 출력합니다. tanh unit 256개와 128개로 된 policy 신경망이 joint position target을 출력합니다. softsign unit 32개짜리 layer 3개로 된 actuator 신경망 12개가 위치 오차와 속도 기록을 joint torque로 바꾸어 시뮬레이션에 돌려보냅니다.
+@@ 33
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 5, Hwangbo 2019</a> 훈련 loop입니다. policy net(오른쪽 아래)에서 시작해 화살표를 따라가세요. position target → actuator net(joint마다 하나, 오른쪽 위) → torque 12개 → rigid-body 시뮬레이션(왼쪽 위) → 새 state → 다시 policy로.
+@@ 34
+<strong>몸체를 모델링하고 오차를 인정합니다.</strong> link의 질량과 inertia는 CAD에서 가져오며, 예상 오차는 최대 약 20%입니다. 그래서 훈련에는 centre-of-mass 위치(±2 cm), link 질량(±15%), joint 위치(±2 cm)를 randomize한 ANYmal 모델 30개를 씁니다. 소량의 domain randomization입니다(<a href="#p-domrand">Tobin 2017</a>).
+@@ 35
+<strong>실제 actuator를 기록합니다.</strong> 사람들이 로봇을 밀치는 동안 로봇의 발은 1–25 Hz, 5–10 cm의 사인파를 그립니다. 같은 actuator 12개를 400 Hz로 기록하면 4분이 안 되는 시간에 sample 100만 개 이상이 모입니다.
+@@ 36
+<strong>actuator net을 훈련합니다.</strong> unit 32개짜리 hidden layer 3개로 된 신경망이 해당 joint의 최근 위치 오차와 속도로부터 joint torque를 예측합니다.
+@@ 37
+=
+@@ 38
+e = q<sub>target</sub> − q  (위치 오차, rad),  q̇ = joint 속도,  시간 단위는 초
+@@ 39
+과거 sample 두 개는 신경망이 직접 볼 수 없는 것, 곧 지연이나 actuator 내부 제어기의 state를 추론하게 해 줍니다.
+@@ 40 attr
+실제 ANYmal joint의 시간에 따른 torque: 측정 torque와 학습 모델의 예측은 서로 겹치고, ideal 모델은 측정값보다 앞서며 overshoot합니다. 아래 패널은 policy가 요구한 joint 위치를 보여 줍니다.
+@@ 41
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 6, Hwangbo 2019</a> actuator net이 실제로 통할까요? 초록색 점선(측정 torque)과 빨간 선(학습 모델)을 비교해 보세요. 둘은 겹칩니다. 주황색 "ideal model"은 너무 일찍 도달하고 overshoot합니다. 이것이 policy가 악용하도록 학습하게 될 오차입니다.
+@@ 42
+<strong>RL로 policy를 훈련합니다.</strong> policy는 작은 신경망(tanh unit 256개와 128개)입니다. 입력은 중력 방향, 몸체 속도, joint 각도와 속도, 짧은 joint 기록, 이전 action, 속도 명령입니다. 훈련에는 policy-gradient 방법인 TRPO를 쓰며(<a href="https://benmsk.github.io/rl-school/#d8">RL School, Day 8</a>), 시뮬레이터는 초당 거의 500,000 step으로 돌아갑니다.
+@@ 43
+<strong>torque가 아니라 joint target을 출력합니다.</strong> action은 joint별 목표 각도이고, soft PD loop가 이를 추종합니다(<a href="#d6">Day 6</a>). 그러면 훈련 전 policy도 이미 서 있습니다. 훈련 전 torque policy는 쓰러집니다.
+@@ 44
+=
+@@ 45
+<strong>배포.</strong> 같은 신경망을 locomotion에서는 200 Hz, 일어서기에서는 100 Hz로 로봇에서 실행합니다. 한 번 평가하는 데 CPU thread 하나로 약 25 µs가 걸립니다.
+@@ 46
+계산 예시 하나: locomotion 훈련은 시뮬레이션 경험 9일치를 실제 시간 4시간에 썼습니다. 따라서 로봇은 학습까지 포함해 실시간보다 9 × 24 / 4 = 54배 빠르게 연습했습니다.
+@@ 47
+직접 해 보기: policy는 어떤 gait를 쓸지 지시받은 적이 없는데 trot에 정착했습니다. gait 메뉴를 walk에서 trot으로 바꾸고 재생을 누르면 trot에서 몸을 세우기가 왜 더 어려운지 볼 수 있습니다.
+@@ 48
+눈여겨볼 점: 기본 walk의 phase 0.125에서는 발 세 개(RF, LH, RH)가 바닥에 닿아 있고, support triangle의 넓이는 520 cm²이며 CoM은 그 안쪽 0.91 cm에 있습니다. walk는 주기의 100% 동안 정적으로 안정합니다. trot에서는 발 두 개만 닿아 있어 support area가 0(선)이고, margin은 −1.29 cm로 나오며, gait가 정적으로 안정한 시간은 0%입니다. trot을 하는 로봇은 늘 넘어지면서 스스로를 잡고 있는 셈이고, 학습된 policy는 손으로 쓴 규칙 없이 이 균형을 처리합니다.
+@@ 49 attr
+패널 다섯 개: A, 1 m/s에서 학습된 trot의 발 디딤 패턴; B, 시간에 따른 명령 속도, 시뮬레이션 속도, 실제 속도; C, 명령 속도에 따른 속도 오차; D, 속도에 따른 기계 출력; E, 속도에 따른 joint torque. 각각 학습된 제어기를 model-based 제어기의 flying trot, dynamic walk와 비교합니다.
+@@ 50
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 2, Hwangbo 2019</a> 학습 제어기와 model-based 제어기의 비교입니다. C, D, E에서 빨간 ×는 학습된 policy이고, 주황색 원과 초록색 점은 이전 model-based 제어기의 두 gait입니다. 세 패널 모두 낮을수록 좋습니다. 패널 B는 시뮬레이션과 현실이 일치함을 보여 줍니다.
+@@ 51
+측정 항목
+@@ 52
+학습된 policy
+@@ 53
+최고의 model-based 제어기
+@@ 54
+속도 오차, 무작위 명령
+@@ 55
+yaw-rate 오차
+@@ 56
+=
+@@ 57
+=
+@@ 58
+평균 joint torque
+@@ 59
+평균 기계 출력
+@@ 60
+실제 로봇의 최고 속도
+@@ 61
+1.2 m/s (이전 기록)
+@@ 62
+속도를 목표로 훈련한 두 번째 policy는 1.6 m/s 명령에 대해 하드웨어에서 1.5 m/s에 도달했습니다(시뮬레이션에서는 1.58 m/s). 이때 모터의 40 N·m와 12 rad/s를 모두 사용했습니다. 세 번째 policy는 넘어진 뒤 일어나는 법을 배웠습니다. 거의 뒤집힌 자세를 포함해 아홉 가지 다른 pose에 놓았을 때 로봇은 매번 일어섰고, 예시에서는 3초도 걸리지 않았습니다. 훈련 시간은 locomotion이 4시간, recovery가 약 11시간(시뮬레이션 79일)이었으며, GPU 하나가 달린 데스크톱 PC 한 대를 썼습니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>
+@@ 63
+이 논문은 다리 로봇 locomotion에서 "시뮬레이션에서 훈련하고 fine-tuning 없이 배포하는" 시대를 열었습니다. 학습된 제어기가 같은 로봇에서 성숙한 model-based 제어기를 정확도, 속도, 에너지 면에서 앞선다는 것을 보였고, 학습된 actuator 모델을 표준 sim-to-real 도구로 만들었습니다. 같은 그룹은 이어서 privileged teacher와 <a href="#p-dagger">DAgger 방식</a>으로 훈련한 student를 더해 이끼, 진흙, 알프스 등산로를 건넜습니다. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a> <a class="src" href="https://arxiv.org/abs/2201.08117">Miki 2022</a> <a href="#d12">Day 12</a>에서는 이 경로를 model-predictive control과 비교하고, <a href="#d13">Day 13</a>에서는 sim-to-real 해결책들 사이에 놓습니다.
+@@ 64
+과제 하나에 policy 하나입니다. 저자들은 신경망 하나가 "단면적인 행동만 보인다"고 적었습니다. 걷기, 전력 질주, 일어서기는 서로 다른 세 policy입니다.
+@@ 65
+reward와 시작 state 분포는 손으로 설계합니다. locomotion에 약 이틀, recovery에 약 일주일의 튜닝이 들었습니다.
+@@ 66
+각 actuator는 따로 모델링됩니다. 하나의 accumulator를 공유하는 유압 실린더처럼 dynamics를 공유하는 actuator에서는 이 가정이 깨집니다.
+@@ 67
+actuator net은 validation 데이터(0.740 N·m)보다 훈련된 policy의 데이터(0.966 N·m)에서 덜 정확합니다.
+@@ 68
+높이 추정은 평평한 바닥을 가정합니다. 거친 지형은 2020년과 2022년 후속 연구에서 다루어졌습니다.
+@@ 69
+저널 버전은 유료지만 arXiv preprint에 같은 그림이 실려 있습니다. Fig. 1을 읽고, Methods의 "Modeling the actuation" 부분을 Fig. 5, Fig. 6과 함께 읽은 뒤, Fig. 2를 읽으세요. supplement의 reward 항은 훑어보면 됩니다.
+@@ 70
+범례의 "Flying trot (12)"와 "Dynamic walk (12)"는 학습된 gait가 아니라 참고문헌 12의 <em>model-based</em> 제어기가 보인 gait입니다.
+@@ 71
+본문은 model-based 제어기의 속도 오차가 "약 95% 더 높다"고 합니다. 실제로 적힌 두 숫자 0.231과 0.143 m/s의 차이는 약 62%입니다. 인용할 때는 숫자를 쓰세요.
+@@ 72
+"실시간의 1000×"는 시뮬레이터의 순수 속도이고, 54×는 훈련 전체의 속도입니다. 둘 다 맞습니다.
+@@ 73
+arXiv HTML 렌더링에는 "33 hidden layers of 3232 units"라고 나옵니다. 3 layers of 32가 렌더링 오류로 깨진 것입니다.
+@@ 74
+Q1. 저자들이 강화학습을 돌리기 전에 실제 로봇 데이터로 학습한 것은 무엇입니까?
+@@ 75
+걷기 gait. 개의 motion capture에서 얻었습니다
+@@ 76
+reward function. 사람의 평가에서 얻었습니다
+@@ 77
+각 actuator의 모델. 위치 오차와 속도 기록으로부터 torque를 예측합니다
+@@ 78
+실험실 바닥의 마찰
+@@ 79
+actuator net은 실제 데이터로 훈련한 유일한 부분이며, 로그는 4분이 안 됩니다. gait는 전혀 주어지지 않았고, trot은 reward에서 저절로 나타났습니다.
+@@ 80
+Q2. locomotion 훈련은 실제 시간 4시간에 시뮬레이션 9일을 썼습니다. 실시간보다 몇 배 빠릅니까?
+@@ 81
+9일 × 24 h = 216 h의 경험을 4 h에: 216 / 4 = 54입니다. 논문의 1000×는 학습 비용을 더하기 전 시뮬레이터의 순수 속도이고, 216은 나누는 것을 잊은 값입니다.
+@@ 82
+Q3. 같은 policy를 학습된 모델 대신 ideal actuator 모델로 훈련하면 어떻게 되었습니까?
+@@ 83
+걸었지만 약 25% 느렸습니다
+@@ 84
+똑같이 걸었지만 torque를 더 썼습니다
+@@ 85
+실험실에서는 통했지만 야외에서는 통하지 않았습니다
+@@ 86
+실제 로봇은 넘어지지 않고는 한 step도 내딛지 못했습니다
+@@ 87
+ideal actuator 모델과 손으로 튜닝한 해석 모델 모두 다리를 격렬하게 떨며 곧바로 넘어지는 policy를 낳았습니다. 25%는 이전 기록 대비 속도 향상으로, 다른 결과입니다.
+@@ 88
+Q4. policy 신경망의 출력은 무엇입니까?
+@@ 89
+모터 torque, 드라이브로 바로 전송
+@@ 90
+joint position target, soft PD loop가 추종
+@@ 91
+inverse-kinematics solver를 위한 발 위치
+@@ 92
+gait 이름: walk, trot, bound 중 하나
+@@ 93
+k<sub>p</sub> = 50 N·m/rad의 position target입니다. 무작위 position policy도 이미 서 있으므로 훈련이 쓸모 있는 지점에서 시작합니다. 무작위 torque policy는 그냥 쓰러집니다.
+@@ 94
+J. Hwangbo, J. Lee, A. Dosovitskiy, D. Bellicoso, V. Tsounis, V. Koltun, M. Hutter. "Learning agile and dynamic motor skills for legged robots." Science Robotics 4(26), eaau5872, 2019. Preprint: <a href="https://arxiv.org/abs/1901.08652">arXiv 1901.08652</a> (v1, 그림은 <a href="https://arxiv.org/html/1901.08652v1">HTML 렌더링</a>에서 가져왔습니다).
+@@ 95
+=
+@@ 96
+=

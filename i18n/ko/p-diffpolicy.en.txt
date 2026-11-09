@@ -1,0 +1,148 @@
+@@ 1
+<span class="eyebrow">2023 · Chi et al. · RSS</span>
+@@ 2
+Diffusion Policy: Visuomotor Policy Learning via Action Diffusion
+@@ 3
+Generate the robot's next actions the way image models generate pictures: start from noise and denoise it, step by step, into a short action sequence.
+@@ 4
+A robot policy can be a diffusion model over short action sequences, which lets it copy demonstrations that contain several different good answers without averaging them into a bad one.
+@@ 5
+Two friends show you how to get past a puddle. One walks around the left side, the other around the right. If you copy the average of the two, you walk straight into the puddle. Diffusion Policy starts with a scribble of random moves and tidies it a little at a time. As the scribble gets cleaner it settles on left or on right, never the middle.
+@@ 6
+A policy that learns from camera images and demonstrations has to do three things at once: represent <strong>multimodal</strong> behaviour (several valid actions for one observation), output many numbers per decision (a sequence of 6-DoF actions), and train stably. Before 2023 each family of methods failed one test. Regression with a squared-error loss outputs the average of the modes. Mixtures of Gaussians and discretized bins cope with a few dimensions but scale poorly to sequences. Energy-based "implicit" policies can express any distribution, but their training needs negative samples and is unstable. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> <a class="src" href="https://arxiv.org/abs/2109.00137">Florence 2021</a>
+@@ 7 attr
+Three policy types. a: an explicit policy maps the observation to an action through regression, a mixture of Gaussians or categories. b: an implicit policy learns an energy over observation and action and picks the action with minimum energy. c: a diffusion policy refines noise into an action by following a learned gradient field for K iterations
+@@ 8
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 1, Chi 2023</a> Three ways to write a policy. (a) Output the action directly. (b) Learn an energy landscape and search it for the lowest point. (c) Learn only the arrows (the gradient field on the right) and follow them from a random start for K steps. The arrows point towards the black curve of demonstrated actions.
+@@ 9
+Do not learn the action, and do not learn the full probability landscape. Learn its slope: for any noisy action, which way is "more like the demonstrations"? Then produce an action by starting from pure noise and walking uphill, one small step after another. Different random starts end on different modes, so the policy samples one good answer and commits to it.
+@@ 10 attr
+Overview: image observations and robot pose over the last few steps go into the diffusion policy, which denoises a noisy action sequence over K iterations; the action sequence covers a prediction horizon, and part of it is executed. Right: CNN-based and transformer-based noise-prediction networks
+@@ 11
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 2, Chi 2023</a> The pipeline. Bottom left: the same action sequence at three stages of denoising, from a cloud of noise (A<sup>K</sup>) to a clean push (A<sup>0</sup>). Middle: observations in, action sequence out. Right: the two networks the paper tries for the denoiser.
+@@ 12
+<strong>Train a denoiser.</strong> Take a demonstrated action sequence A<sup>0</sup>, add Gaussian noise ε<sup>k</sup> of a random level k (out of 100), and train a network to predict the noise that was added, given the recent observations O<sub>t</sub>:
+@@ 13
+L = MSE( ε<sup>k</sup>,  ε<sub>θ</sub>(O<sub>t</sub>, A<sub>t</sub><sup>0</sup> + ε<sup>k</sup>, k) )
+@@ 14
+<strong>Sample by denoising.</strong> At run time start from noise A<sup>K</sup> ~ N(0, I) and repeat
+@@ 15
+Each step removes a little predicted noise and adds a little fresh noise. The predicted noise points down the slope of the action density, so this is noisy gradient ascent on "how plausible is this action sequence".
+@@ 16
+<strong>Act in a receding horizon.</strong> Observe the last T<sub>o</sub> = 2 steps, predict T<sub>p</sub> = 16 actions, execute T<sub>a</sub> = 8, then plan again.
+@@ 17 attr
+A timeline of control steps from t minus 1 to t plus 15. The policy observes the last 2 steps, predicts 16 actions and executes the first 8. At t plus 8 it takes 2 new observations and predicts the next 16 actions, replacing the 8 that were predicted but not executed.
+@@ 18
+observe
+@@ 19
+To = 2
+@@ 20
+predict
+@@ 21
+Tp = 16
+@@ 22
+execute Ta = 8
+@@ 23
+predicted, then replaced
+@@ 24
+re-plan
+@@ 25
+at t+8
+@@ 26
+2 new observations
+@@ 27
+next 16 actions (8 shown) …
+@@ 28
+Receding-horizon control with the paper's usual horizons: look at the last 2 observations, denoise 16 future actions, run 8 of them, then plan again. Committing to 8 actions keeps the motion consistent; re-planning every 8 keeps it responsive. The exact alignment of the window to step t is schematic here. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 29
+<strong>Engineering that matters.</strong> The denoiser is a 1-D temporal CNN conditioned on the observations through FiLM layers (the recommended start) or a transformer. The ResNet-18 image encoder is trained end to end. Commanding positions works better than commanding velocities. A faster sampler (DDIM) cuts the steps at run time: 10 steps take 0.1 s on an RTX 3080.
+@@ 30 attr
+Rollouts of four policies on the Push-T task from the same start. Diffusion Policy's paths split cleanly into a left group and a right group. LSTM-GMM and IBC mostly choose one side. BET's paths jump between sides
+@@ 31
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 3, Chi 2023</a> Multimodality on Push-T. The blue dot (the robot's tip) can pass the grey T on the left or the right. Diffusion Policy shows two clean bundles and stays in one per rollout; LSTM-GMM and IBC lean to one side; BET hops between the two.
+@@ 32
+Try it: compare the four panels. Then drag "Denoising steps done" to 0 and press Play to watch noisy paths straighten and peel off to one side. Try the 16-step DDIM sampler too.
+@@ 33
+Notice: the MSE path collides (w = −0.067 m, inside the ±1.021 m danger zone); 39.5% of the single Gaussian's 100,000 samples collide; the two-mode mixture collides 0.001% of the time; and none of the diffusion sampler's 1,000 paths collide, with 51% passing left. Of the 40 paths drawn, 19 go left and 21 go right. The highlighted sample's first guess of the clean path is w = −0.07 m, the average again: diffusion escapes it only because it never executes that first guess.
+@@ 34 attr
+Rows of real-robot Push-T rollouts over time for Diffusion Policy end to end, Diffusion Policy with a pretrained R3M encoder, LSTM-GMM and IBC, with a final column averaging the end states: Diffusion Policy ends on the target with a tick; LSTM-GMM and IBC end with crosses and blurred average end states
+@@ 35
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 7, Chi 2023</a> Real Push-T. Read the last column first: it averages the final camera frames over the trials. A sharp red T (top row) means the block ends in the same right place every time; a blur means it ends anywhere.
+@@ 36
+Benchmarks: an average improvement of 46.9% over the best earlier method across 12 tasks from 4 benchmarks (abstract).
+@@ 37
+Long tasks: on Franka Kitchen, completing four sub-tasks succeeds 0.99 of the time against 0.44 for BET; pushing both blocks in Block Push, 0.94 against 0.71.
+@@ 38
+Real Push-T: 95% success, against 20% for the best LSTM-GMM variant and 0% for IBC.
+@@ 39
+Other real tasks: mug flipping 90% (20 trials), sauce pouring 79%, sauce spreading 100%.
+@@ 40
+The extended version (arXiv v5, 2024) adds two-armed tasks: egg beater 55%, mat unrolling 75%, shirt folding 75%, 20 trials each.
+@@ 41
+Diffusion became a default policy class for imitation learning. The same authors' hand-held data-collection gripper, UMI, trains Diffusion Policy on its data. <a class="src" href="https://arxiv.org/abs/2402.10329">Chi 2024</a> The action expert in <a href="#p-pi0">π0</a> uses flow matching, a close relative of diffusion, to generate action chunks inside a robot foundation model. Together with <a href="#p-aloha">ACT</a>, this paper fixed two habits of modern policies: predict a sequence, and sample it from a generative model. <a href="#d13">Day 13</a> derives why averaging fails; RL School covers generative policies in <a href="https://benmsk.github.io/rl-school/#d10">its Day 10</a>.
+@@ 42
+It is still behaviour cloning. The authors note it inherits the need for adequate, good demonstrations.
+@@ 43
+Inference is slow next to a single forward pass. The authors say it "may not suffice for tasks requiring high rate control"; executing 8 actions per plan hides part of the cost.
+@@ 44
+One policy per task in the paper.
+@@ 45
+The 46.9% is an average over different metrics on different benchmarks. Read the tables for any single task.
+@@ 46
+The transformer variant is more sensitive to hyperparameters, which is why the CNN is the recommended start.
+@@ 47
+Read Fig. 1, then Section 2 ("Diffusion Policy Formulation") for the two equations above, and Section 3 ("Key Design Decisions") with Fig. 2. Then Section 4 ("Intriguing Properties of Diffusion Policy") with Fig. 3 (multimodality), Fig. 4 (position against velocity control) and Fig. 5 (how long a horizon to execute). Then Tables 1–4 and the real-world section with Fig. 7. The horizons per task are in appendix Tables 7–8.
+@@ 48
+Two clocks run at once. The subscript t is robot time; the superscript k counts denoising iterations and runs backwards from K to 0.
+@@ 49
+Three horizons: T<sub>o</sub> (observations in), T<sub>p</sub> (actions predicted), T<sub>a</sub> (actions executed). The values 2, 16, 8 are typical, not universal: real Push-T executes 6.
+@@ 50
+"100 steps" is the number of noise levels in training. The simulation tables sample with 100 steps; the real robots use 16 DDIM steps; the 0.1 s latency figure is for 10. The real robot does not run 100 steps.
+@@ 51
+The abstract counts 12 tasks; the v5 text speaks of 15 once variants and real tasks are included. The RSS 2023 paper is v1; v5 is the extended journal version, and the section numbers here are v5's.
+@@ 52
+Q1. With T<sub>o</sub> = 2, T<sub>p</sub> = 16 and T<sub>a</sub> = 8, how many predicted actions run before the policy plans again?
+@@ 53
+T<sub>a</sub> = 8 are executed; the other 8 predicted actions are thrown away and replaced by the next plan. 16 is what is predicted, 2 is how many observations go in.
+@@ 54
+Q2. Half the demonstrations pass an obstacle on the left and half on the right. Why does a squared-error regression policy crash?
+@@ 55
+The loss is minimized by the mean of the demonstrated actions, which lies in the middle
+@@ 56
+The network is too small to represent two paths
+@@ 57
+Squared error makes training diverge
+@@ 58
+It picks left or right at random on every step
+@@ 59
+The minimizer of squared error is the conditional mean. A bigger network only fits that mean more exactly. Hopping between sides at random is BET's failure in Fig. 3, not regression's.
+@@ 60
+Q3. Which statement about the number of denoising steps is right?
+@@ 61
+The real robots run 100 denoising steps per action
+@@ 62
+One step is enough once training has converged
+@@ 63
+More steps are used on the robot than in training
+@@ 64
+Training uses 100 noise levels; the real robots sample with 16 DDIM steps
+@@ 65
+DDIM lets the sampler use fewer steps than the 100 noise levels of training: 16 on the real robots, and 10 steps take 0.1 s on an RTX 3080. A single step would return something close to the average.
+@@ 66
+Q4. What do you give up by executing all 16 predicted actions before planning again?
+@@ 67
+Multimodality: the policy starts averaging
+@@ 68
+Responsiveness: new observations are ignored for twice as long
+@@ 69
+Nothing; longer is always better
+@@ 70
+Training stability
+@@ 71
+A longer executed horizon gives consistent motion but a slower reaction to surprises; a very short one reacts fast but can jitter between modes. The paper's ablation (Fig. 5) finds a middle value works best.
+@@ 72
+C. Chi, Z. Xu, S. Feng, E. Cousineau, Y. Du, B. Burchfiel, R. Tedrake, S. Song. "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion." Robotics: Science and Systems (RSS), 2023; extended version arXiv v5, 2024. <a href="https://arxiv.org/abs/2303.04137">arXiv 2303.04137</a> (figures from the v5 PDF and <a href="https://arxiv.org/html/2303.04137v5">HTML rendering</a>).
+@@ 73
+P. Florence et al. "Implicit Behavioral Cloning." 2021. <a href="https://arxiv.org/abs/2109.00137">arXiv 2109.00137</a>.
+@@ 74
+C. Chi et al. "Universal Manipulation Interface: In-The-Wild Robot Teaching Without In-The-Wild Robots." 2024. <a href="https://arxiv.org/abs/2402.10329">arXiv 2402.10329</a>.

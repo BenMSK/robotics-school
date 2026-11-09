@@ -1,0 +1,736 @@
+@@ drift
+"One rollout: the band of demonstrated states around the expert's path, the behaviour-cloning and DAgger trajectories, and a strip of bad steps for each"
+==
+"rollout 하나: 전문가 path 주변의 demonstration state 띠, behaviour cloning과 DAgger의 trajectory, 각각의 나쁜 step 띠"
+@@ drift
+"Expected bad steps against the horizon T: behaviour cloning's toy curve and its T²ε bound, DAgger's straight line, and the ceiling where every step is bad"
+==
+"horizon T에 따른 나쁜 step 기댓값: behaviour cloning의 toy 곡선과 T²ε bound, DAgger의 직선, 모든 step이 나쁜 상한선"
+@@ drift
+"far off"
+==
+"이탈"
+@@ drift
+"first slip"
+==
+"첫 실수"
+@@ drift
+"expected bad steps"
+==
+"나쁜 step 기댓값"
+@@ drift
+"horizon T (steps)"
+==
+"horizon T (step)"
+@@ drift
+" bad steps"
+==
+" 나쁜 step"
+@@ drift
+(100*bc/T).toFixed(1)+"% of T · seeded sim "
+==
+"T의 "+(100*bc/T).toFixed(1)+"% · seed 고정 sim "
+@@ drift
+"= Tε · seeded sim "
+==
+"= Tε · seed 고정 sim "
+@@ drift
+"Gap"
+==
+"격차"
+@@ drift
+"Bounds"
+==
+"Bound"
+@@ drift
+"T²ε ≥ T: no better than 'at most T'"
+==
+"T²ε ≥ T: '최대 T'보다 나을 것 없음"
+@@ drift
+"u = 1 in this toy"
+==
+"이 toy에서는 u = 1"
+@@ drift
+"Rollout "+k+": first slip at step "+R.s1+". From there behaviour cloning is off the demonstrations: "+(T-R.s1+1)+" bad steps. DAgger slipped "+ns+" time"+pl+" and recovered each time: "+ns+" bad step"+pl+"."
+==
+"Rollout "+k+": step "+R.s1+"에서 첫 실수. 이후 behaviour cloning은 demonstration을 벗어남: 나쁜 step "+(T-R.s1+1)+"개. DAgger는 "+ns+"번 실수했지만 매번 복구: 나쁜 step "+ns+"개."
+@@ drift
+"Rollout "+k+": no slip in "+T+" steps, so both learners stay on the demonstrations (chance (1 − ε)^T = "+Math.pow(1-eps,T).toFixed(3)+")."
+==
+"Rollout "+k+": "+T+" step 동안 실수 없음. 두 learner 모두 demonstration 위에 머뭅니다 (확률 (1 − ε)^T = "+Math.pow(1-eps,T).toFixed(3)+")."
+@@ drift
+"Slip probability per step, ε"
+==
+"step당 실수 확률, ε"
+@@ drift
+v+" steps"
+==
+v+" step"
+@@ drift
+"Next rollout"
+==
+"다음 rollout"
+@@ drift
+"Behaviour cloning vs DAgger: compounding error"
+==
+"Behaviour cloning 대 DAgger: compounding error"
+@@ drift
+"Worst-case toy model. On states the demonstrations cover, the learner slips with probability ε per step. After its first slip, behaviour cloning is lost and every later step is bad; DAgger, trained on its own states, recovers after one bad step. The averages come from 20,000 seeded runs."
+==
+"최악의 경우를 가정한 toy model입니다. demonstration이 커버하는 state에서 learner는 step당 확률 ε로 실수합니다. behaviour cloning은 첫 실수 후 길을 잃어 이후 모든 step이 나쁘고, 자신의 state로 훈련한 DAgger는 나쁜 step 하나 뒤에 복구합니다. 평균은 seed를 고정한 20,000회 실행에서 구했습니다."
+@@ drift
+"expert's path"
+==
+"전문가 path"
+@@ drift
+"states the demos cover"
+==
+"demo가 커버하는 state"
+@@ drift
+"playhead"
+==
+"재생 위치"
+@@ drift
+"BC bound T²ε, drawn until it reaches T"
+==
+"BC bound T²ε, T에 닿을 때까지 표시"
+@@ drift
+"every step bad"
+==
+"모든 step이 나쁨"
+@@ d13derive
+"Twenty cells stand for the expert's states at steps 1 to T; under each is a small red dot, the learner's slip probability at that state"
+==
+"칸 20개는 step 1부터 T까지 전문가의 state를 나타내고, 각 칸 아래의 작은 빨간 점은 그 state에서 learner의 실수 확률입니다"
+@@ d13derive
+"expert"
+==
+"전문가"
+@@ d13derive
+"the expert's states s*_t, one per step"
+==
+"step마다 하나씩, 전문가의 state s*_t"
+@@ d13derive
+"training error ε = average slip probability over the T steps"
+==
+"훈련 오차 ε = T step에 걸친 평균 실수 확률"
+@@ d13derive
+"A first slip at step 7 is followed by red cells to the end of the episode: up to T − t + 1 bad steps"
+==
+"step 7의 첫 실수 뒤로 episode 끝까지 빨간 칸이 이어집니다: 나쁜 step 최대 T − t + 1개"
+@@ d13derive
+"up to T − t + 1 bad steps"
+==
+"나쁜 step 최대 T − t + 1개"
+@@ d13derive
+"on the expert's path"
+==
+"전문가 path 위"
+@@ d13derive
+"first slip at t"
+==
+"t에서 첫 실수"
+@@ d13derive
+"Steps before t are ticked: the learner copied the expert exactly, so at step t it stands in the expert's state and slips with probability at most ε_t"
+==
+"t 이전 step에는 체크 표시가 있습니다. learner가 전문가를 정확히 복사했으므로 step t에서 전문가의 state에 있고, 최대 확률 ε_t로 실수합니다"
+@@ d13derive
+"copied the expert exactly"
+==
+"전문가를 정확히 복사"
+@@ d13derive
+"so it stands in s*_t: P(first slip at t) ≤ ε_t"
+==
+"따라서 s*_t에 있음: P(t에서 첫 실수) ≤ ε_t"
+@@ d13derive
+"A triangle of cells: row t is the case 'first slip at step t' and holds T − t + 1 red cells, so the total area is about T²/2"
+==
+"칸으로 된 삼각형: 행 t는 'step t에서 첫 실수'인 경우이고 빨간 칸 T − t + 1개를 가지므로 전체 면적은 약 T²/2입니다"
+@@ d13derive
+"first slip at t = 1"
+==
+"첫 실수 t = 1"
+@@ d13derive
+"steps 1 … T →"
+==
+"step 1 … T →"
+@@ d13derive
+"row t: first slip at step t"
+==
+"행 t: step t에서 첫 실수"
+@@ d13derive
+"chance ≤ ε_t"
+==
+"확률 ≤ ε_t"
+@@ d13derive
+"T − t + 1 bad steps"
+==
+"나쁜 step T − t + 1개"
+@@ d13derive
+"area ≈ T²/2 cells"
+==
+"면적 ≈ T²/2칸"
+@@ d13derive
+"weight each row by its chance, add the rows: at most T · Σε_t = T²ε"
+==
+"각 행에 확률을 곱해 더하면: 최대 T · Σε_t = T²ε"
+@@ d13derive
+"Bars for epsilon 0.01 and T 100: bound 100, constant-epsilon sum 50.5, exact toy 37.2, DAgger 1.0"
+==
+"epsilon 0.01, T 100의 막대: bound 100, 상수 epsilon 합 50.5, 정확한 toy 37.2, DAgger 1.0"
+@@ d13derive
+"same ε every step: εT(T+1)/2"
+==
+"매 step 같은 ε: εT(T+1)/2"
+@@ d13derive
+"exact toy: Σ[1 − (1 − ε)ᵗ]"
+==
+"정확한 toy: Σ[1 − (1 − ε)ᵗ]"
+@@ d13derive
+"ε = 0.01, T = 100: expected bad steps"
+==
+"ε = 0.01, T = 100: 나쁜 step 기댓값"
+@@ d13derive
+"DAgger's rollout: three isolated red cells, each a slip followed immediately by green cells again"
+==
+"DAgger의 rollout: 떨어져 있는 빨간 칸 세 개. 각각 실수 하나이고 바로 다시 녹색 칸이 이어집니다"
+@@ d13derive
+"slip"
+==
+"실수"
+@@ d13derive
+"each slip costs one step; the next state is one DAgger has trained on"
+==
+"실수 하나의 비용은 한 step, 다음 state는 DAgger가 훈련한 state"
+@@ d13derive
+"so it steers back (u = 1 here; u bounds the cost of one slip in general)"
+==
+"그래서 되돌아옴 (여기서 u = 1, 일반적으로 u는 실수 하나의 비용 상한)"
+@@ d13derive
+"T squared epsilon rises as a parabola to 400 at T = 200 while u T epsilon stays near zero; the ceiling y = T is dotted"
+==
+"T 제곱 epsilon은 포물선으로 올라 T = 200에서 400이 되고, u T epsilon은 0 근처에 머뭅니다. 상한선 y = T는 점선입니다"
+@@ d13derive
+"The setting"
+==
+"설정"
+@@ d13derive
+"T steps · cost 1 for each step where the learner's action is wrong"
+==
+"T step · learner의 action이 틀린 step마다 cost 1"
+@@ d13derive
+"ε<sub>t</sub> = P(the learner errs at the expert's state s*<sub>t</sub>),  ε = (1/T) Σ<sub>t</sub> ε<sub>t</sub>"
+==
+"ε<sub>t</sub> = P(전문가의 state s*<sub>t</sub>에서 learner가 틀림),  ε = (1/T) Σ<sub>t</sub> ε<sub>t</sub>"
+@@ d13derive
+"Behaviour cloning makes ε, its error on the expert's own states, small. The question is what that guarantees for a whole episode."
+==
+"Behaviour cloning은 전문가 자신의 state에서의 오차 ε을 작게 만듭니다. 문제는 그것이 episode 전체에 대해 무엇을 보장하느냐입니다."
+@@ d13derive
+"One slip can spoil the rest"
+==
+"실수 하나가 나머지를 망칠 수 있다"
+@@ d13derive
+"first slip at step t  ⇒  at most T − t + 1 bad steps"
+==
+"step t에서 첫 실수  ⇒  나쁜 step 최대 T − t + 1개"
+@@ d13derive
+"After the slip the robot stands in a state no demonstration covered. In the worst case it never finds its way back, so every remaining step counts as a mistake."
+==
+"실수 후 로봇은 어떤 demonstration도 커버하지 않은 state에 있습니다. 최악의 경우 돌아오는 길을 끝내 찾지 못하므로, 남은 step은 모두 실수로 계산됩니다."
+@@ d13derive
+"How likely is the first slip at step t?"
+==
+"step t에서 첫 실수가 일어날 확률은?"
+@@ d13derive
+"P(first slip at t) ≤ ε<sub>t</sub>"
+==
+"P(t에서 첫 실수) ≤ ε<sub>t</sub>"
+@@ d13derive
+"Until its first slip the learner has copied the expert exactly, so (with deterministic dynamics) it stands in the expert's state s*<sub>t</sub>. A first slip at t needs an error there, which happens with probability ε<sub>t</sub>."
+==
+"첫 실수 전까지 learner는 전문가를 정확히 복사했으므로, (deterministic dynamics라면) 전문가의 state s*<sub>t</sub>에 있습니다. t에서 첫 실수가 나려면 거기서 오류가 있어야 하고, 그 확률은 ε<sub>t</sub>입니다."
+@@ d13derive
+"Add up the worst cases"
+==
+"최악의 경우를 더하기"
+@@ d13derive
+"E[bad steps] ≤ Σ<sub>t=1…T</sub> ε<sub>t</sub> (T − t + 1)"
+==
+"E[나쁜 step] ≤ Σ<sub>t=1…T</sub> ε<sub>t</sub> (T − t + 1)"
+@@ d13derive
+"Each row is one possible first-slip time, weighted by its chance. Early slips have long rows, so the area grows like T². This is Ross and Bagnell's bound J(π̂) ≤ J(π*) + T²ε, and some tasks reach it."
+==
+"각 행은 첫 실수가 일어날 수 있는 시점 하나이고, 그 확률로 가중됩니다. 일찍 일어난 실수는 행이 길어서 면적은 T²처럼 커집니다. 이것이 Ross와 Bagnell의 bound J(π̂) ≤ J(π*) + T²ε이고, 실제로 이 bound에 도달하는 task도 있습니다."
+@@ d13derive
+"Check it with numbers"
+==
+"숫자로 확인"
+@@ d13derive
+"exact toy:  Σ<sub>t</sub> [1 − (1 − ε)<sup>t</sup>] = 37.2"
+==
+"정확한 toy:  Σ<sub>t</sub> [1 − (1 − ε)<sup>t</sup>] = 37.2"
+@@ d13derive
+"With the same ε at every step the sum is εT(T + 1)/2 ≈ T²ε/2. The exact toy is lower again because a first slip can happen only once: its probability is (1 − ε)<sup>t−1</sup>ε, a little below ε. Either way the cost grows with the square of the horizon until it nears T."
+==
+"매 step의 ε이 같으면 합은 εT(T + 1)/2 ≈ T²ε/2입니다. 정확한 toy가 이보다 더 낮은 것은 첫 실수가 단 한 번만 일어날 수 있기 때문입니다. 그 확률은 (1 − ε)<sup>t−1</sup>ε로 ε보다 조금 작습니다. 어느 쪽이든 cost는 T에 가까워질 때까지 horizon의 제곱으로 커집니다."
+@@ d13derive
+"DAgger: a slip costs at most u steps"
+==
+"DAgger: 실수 하나의 비용은 최대 u step"
+@@ d13derive
+"E[bad steps] ≤ Σ<sub>t</sub> ε<sub>t</sub> · u = uTε"
+==
+"E[나쁜 step] ≤ Σ<sub>t</sub> ε<sub>t</sub> · u = uTε"
+@@ d13derive
+"DAgger trains on the states the learner itself visits, so after a slip it knows the way back. If one wrong action can raise the cost-to-go by at most u, the total is linear in T. Ross et al. prove J(π̂) ≤ J(π*) + uTε<sub>N</sub> + O(1) after Õ(uT) rounds."
+==
+"DAgger는 learner 자신이 방문하는 state로 훈련하므로, 실수 후에도 돌아오는 길을 압니다. 잘못된 action 하나가 cost-to-go를 최대 u만큼 올릴 수 있다면 총합은 T에 선형입니다. Ross 등은 Õ(uT) round 후 J(π̂) ≤ J(π*) + uTε<sub>N</sub> + O(1)을 증명했습니다."
+@@ d13derive
+"Quadratic against linear"
+==
+"2차 대 선형"
+@@ d13derive
+"ε = 0.01, u = 1:  T = 100 → 100 vs 1;  T = 200 → 400 vs 2"
+==
+"ε = 0.01, u = 1:  T = 100 → 100 대 1;  T = 200 → 400 대 2"
+@@ d13derive
+"Doubling the task length quadruples behaviour cloning's bound but only doubles DAgger's. Long tasks are where compounding error hurts most, and where DAgger-style corrections and fewer decisions (action chunking, section 5) pay off."
+==
+"task 길이를 두 배로 늘리면 behaviour cloning의 bound는 네 배가 되지만 DAgger의 bound는 두 배에 그칩니다. compounding error가 가장 아픈 곳이 긴 task이고, DAgger 방식의 교정과 결정 횟수 줄이기(action chunking, 5절)가 효과를 내는 곳도 긴 task입니다."
+@@ d13derive
+"Where behaviour cloning's T²ε comes from"
+==
+"Behaviour cloning의 T²ε은 어디서 오는가"
+@@ d13derive
+"Seven steps from one slip to Ross and Bagnell's bound, and why DAgger's bound is linear instead."
+==
+"실수 하나에서 Ross와 Bagnell의 bound까지 일곱 단계로 따라가고, DAgger의 bound는 왜 선형인지 알아봅니다."
+@@ multimodal
+"DDPM, 100 steps"
+==
+"DDPM, 100 step"
+@@ multimodal
+"DDIM, 16 steps"
+==
+"DDIM, 16 step"
+@@ multimodal
+"DDIM, 10 steps"
+==
+"DDIM, 10 step"
+@@ multimodal
+"Four panels, each with the obstacle, the 20 demonstrations and one policy's paths: the MSE average path through the obstacle, a single Gaussian's spread of paths, the two-mode mixture's paths on both sides, and the diffusion denoiser's paths at the chosen step"
+==
+"네 패널에 각각 장애물, demonstration 20개, policy 하나의 path가 있습니다: 장애물을 통과하는 MSE 평균 path, 단일 Gaussian의 퍼진 path, 양쪽으로 가는 two-mode mixture의 path, 선택한 step에서 diffusion denoiser의 path"
+@@ multimodal
+"MSE regression: the average path"
+==
+"MSE 회귀: 평균 path"
+@@ multimodal
+"Single Gaussian: one wide bell"
+==
+"단일 Gaussian: 넓은 종 하나"
+@@ multimodal
+"Two-mode mixture: two bells"
+==
+"Two-mode mixture: 종 두 개"
+@@ multimodal
+"collides: w = "
+==
+"충돌: w = "
+@@ multimodal
+"% of samples collide"
+==
+"% sample 충돌"
+@@ multimodal
+"Denoising trajectories: the waypoint at x = 5 m of each drawn sample, from pure noise on the left to the end of denoising on the right, with the collision band shaded"
+==
+"denoising trajectory: 그려진 각 sample의 x = 5 m waypoint를 왼쪽 순수 noise부터 오른쪽 denoising 끝까지 표시하고, 충돌 구간은 음영으로 표시"
+@@ multimodal
+"Diffusion: step "+step+" of "+S+(step===S?" (done)":"")
+==
+"Diffusion: step "+step+" / "+S+(step===S?" (완료)":"")
+@@ multimodal
+step===S?cur.hit+" of "+d13_n(NR)+" samples collide":"drawn now: "+nh+" of "+ND+" cut the disc"
+==
+step===S?d13_n(NR)+"개 sample 중 "+cur.hit+"개 충돌":"현재 그려진 "+ND+"개 중 "+nh+"개 원판 침범"
+@@ multimodal
+"crash"
+==
+"충돌"
+@@ multimodal
+"left"
+==
+"왼쪽"
+@@ multimodal
+"right"
+==
+"오른쪽"
+@@ multimodal
+"denoising steps done"
+==
+"완료한 denoising step"
+@@ multimodal
+SM[key].lab+": "+step+" of "+S+" steps done"+(step===S?" (k = 0)":"")+". Drawn samples: "+nl+" pass left, "+nr+" pass right, "+nh+" cut the disc. The highlighted sample's first guess of the clean path was w = "+d13_f(cur.guess[0][4]*SC,2)+" m, the average path."
+==
+SM[key].lab+": "+S+" step 중 "+step+" 완료"+(step===S?" (k = 0)":"")+". 그려진 sample: 왼쪽 통과 "+nl+"개, 오른쪽 통과 "+nr+"개, 원판 침범 "+nh+"개. 강조된 sample의 깨끗한 path에 대한 첫 추측은 평균 path인 w = "+d13_f(cur.guess[0][4]*SC,2)+" m이었습니다."
+@@ multimodal
+"MSE regression"
+==
+"MSE 회귀"
+@@ multimodal
+"collides"
+==
+"충돌"
+@@ multimodal
+"always w = "+d13_f(mu,3)+" m, inside ±"+WC.toFixed(3)+" m"
+==
+"항상 w = "+d13_f(mu,3)+" m, ±"+WC.toFixed(3)+" m 이내"
+@@ multimodal
+"Single Gaussian"
+==
+"단일 Gaussian"
+@@ multimodal
+"% collide"
+==
+"% 충돌"
+@@ multimodal
+"of 100,000 samples, N("
+==
+"sample 100,000개, N("
+@@ multimodal
+"of 100,000 samples"
+==
+"sample 100,000개"
+@@ multimodal
+cur.hit+" of 1,000 samples; "+Math.round(100*cur.left/NR)+"% pass left"
+==
+"1,000개 sample 중 "+cur.hit+"개, "+Math.round(100*cur.left/NR)+"% 왼쪽 통과"
+@@ multimodal
+"Denoising steps done"
+==
+"완료한 denoising step"
+@@ multimodal
+v+" of "+cur.S
+==
+v+" / "+cur.S
+@@ multimodal
+"DDPM, 100 steps (sim tables)"
+==
+"DDPM, 100 step (sim 표)"
+@@ multimodal
+"DDIM, 16 steps (real robot)"
+==
+"DDIM, 16 step (실제 로봇)"
+@@ multimodal
+"DDIM, 10 steps (latency test)"
+==
+"DDIM, 10 step (지연 테스트)"
+@@ multimodal
+"Two ways around an obstacle: which policy survives?"
+==
+"장애물을 돌아가는 두 길: 어떤 policy가 살아남을까?"
+@@ multimodal
+"20 demonstrations go from S to G, 10 passing left of the 1 m obstacle and 10 passing right: the same waypoints as the Python box. Each policy outputs a whole path (lateral offsets at 9 stations). The diffusion panel runs a real DDPM/DDIM sampler; its denoiser is the exact optimal one for the 20 demos (smoothed by 0.1 m), standing in for a trained network."
+==
+"demonstration 20개가 S에서 G로 가는데, 10개는 1 m 장애물의 왼쪽으로, 10개는 오른쪽으로 지나갑니다. Python 상자와 같은 waypoint입니다. 각 policy는 path 전체(9개 지점의 측면 offset)를 출력합니다. diffusion 패널은 실제 DDPM/DDIM sampler를 돌리며, denoiser는 훈련된 네트워크 대신 demo 20개(0.1 m로 smoothing)에 대한 정확한 최적 denoiser를 씁니다."
+@@ multimodal
+"the 20 demos"
+==
+"demo 20개"
+@@ multimodal
+"passes left"
+==
+"왼쪽 통과"
+@@ multimodal
+"passes right"
+==
+"오른쪽 통과"
+@@ multimodal
+"cuts the obstacle"
+==
+"장애물 침범"
+@@ multimodal
+"denoiser's current guess"
+==
+"denoiser의 현재 추측"
+@@ chunk
+"Timeline of an 8 s episode at 50 Hz: action chunks, the moment the object is moved, and the executed action against where the moved object now needs it"
+==
+"50 Hz, 8 s episode의 타임라인: action chunk, 물체를 옮긴 순간, 실행된 action과 옮겨진 물체에 필요한 위치"
+@@ chunk
+"Two small charts against chunk size k on a log scale: the toy's share of off-distribution steps falls, while the reaction delay of open-loop chunks rises"
+==
+"log scale의 chunk size k에 대한 작은 차트 두 개: toy의 분포 밖 step 비율은 줄고, open-loop chunk의 반응 지연은 늘어납니다"
+@@ chunk
+"chunks"
+==
+"chunk"
+@@ chunk
+"a query every step; each action blends the last "+k+" predictions"
+==
+"매 step query, 각 action은 최근 "+k+"개 예측을 혼합"
+@@ chunk
+"object moved "+DS+" cm at "+td.toFixed(2)+" s"
+==
+td.toFixed(2)+" s에 물체 "+DS+" cm 이동"
+@@ chunk
+"first query that sees it: +"
+==
+"이를 보는 첫 query: +"
+@@ chunk
+"off-distribution steps (toy)"
+==
+"분포 밖 step (toy)"
+@@ chunk
+"reaction delay"
+==
+"반응 지연"
+@@ chunk
+"Decisions per 8 s episode"
+==
+"8 s episode당 결정 수"
+@@ chunk
+"400 queries"
+==
+"400 query"
+@@ chunk
+"one per step; each action blends up to "+k+" predictions"
+==
+"step당 1회, 각 action은 최대 "+k+"개 예측 혼합"
+@@ chunk
+"one query every "+k+" step"+(k>1?"s":"")+" ("+(k/HZ).toFixed(2)+" s of motion)"
+==
+k+" step마다 query 1회 (동작 "+(k/HZ).toFixed(2)+" s)"
+@@ chunk
+"Off-distribution steps (toy)"
+==
+"분포 밖 step (toy)"
+@@ chunk
+" of 400 ("
+==
+" / 400 ("
+@@ chunk
+"ε = 0.01 per decision, open-loop chunks"
+==
+"결정당 ε = 0.01, open-loop chunk"
+@@ chunk
+"Reaction delay"
+==
+"반응 지연"
+@@ chunk
+"starts at once"
+==
+"즉시 시작"
+@@ chunk
+"mean "
+==
+"평균 "
+@@ chunk
+"half the action has seen it after "+d13_n(half(k)*1000/HZ)+" ms, all after "+d13_n(k*1000/HZ)+" ms"
+==
+"action의 절반이 반영되기까지 "+d13_n(half(k)*1000/HZ)+" ms, 전부는 "+d13_n(k*1000/HZ)+" ms"
+@@ chunk
+"worst "+d13_n((k-1)*1000/HZ)+" ms, for a random moment"
+==
+"최악 "+d13_n((k-1)*1000/HZ)+" ms, 무작위 시점 기준"
+@@ chunk
+"This disturbance"
+==
+"이 disturbance"
+@@ chunk
+P(10)+" after 0.2 s"
+==
+"0.2 s 뒤 "+P(10)
+@@ chunk
+"seen after "+d13_n((q1-sd)*1000/HZ)+" ms"
+==
+d13_n((q1-sd)*1000/HZ)+" ms 뒤 감지"
+@@ chunk
+"not seen before the end"
+==
+"끝날 때까지 못 봄"
+@@ chunk
+P(25)+" after 0.5 s, "+P(50)+" after 1 s"
+==
+"0.5 s 뒤 "+P(25)+", 1 s 뒤 "+P(50)
+@@ chunk
+"too close to the end"
+==
+"끝에 너무 가까움"
+@@ chunk
+"next query at "+(q1/HZ).toFixed(2)+" s"
+==
+"다음 query "+(q1/HZ).toFixed(2)+" s"
+@@ chunk
+"the next query would be at "+(q1/HZ).toFixed(2)+" s"
+==
+"다음 query는 "+(q1/HZ).toFixed(2)+" s일 예정"
+@@ chunk
+KS[v]+" step"+(KS[v]>1?"s":"")+" = "
+==
+KS[v]+" step = "
+@@ chunk
+"Object moved at"
+==
+"물체 이동 시각"
+@@ chunk
+"Temporal ensembling: "+(ens?"on":"off")
+==
+"Temporal ensembling: "+(ens?"켜짐":"꺼짐")
+@@ chunk
+"Temporal ensembling: off"
+==
+"Temporal ensembling: 꺼짐"
+@@ chunk
+"Action chunking: fewer decisions, slower reactions"
+==
+"Action chunking: 결정은 적게, 반응은 느리게"
+@@ chunk
+"A counting toy, not a robot simulation. An 8 s task at 50 Hz (400 steps), as on ALOHA. Each policy query is one decision that slips with probability 0.01, and a slip spoils the rest of the episode (the drift toy, applied per decision). Halfway through, the object is moved 3 cm."
+==
+"로봇 시뮬레이션이 아니라 횟수를 세는 toy입니다. ALOHA처럼 50 Hz에서 8 s task(400 step)입니다. policy query 하나가 확률 0.01로 실수하는 결정 하나이고, 실수하면 episode의 나머지를 망칩니다(drift toy를 결정 단위로 적용). 중간에 물체를 3 cm 옮깁니다."
+@@ chunk
+"executed action"
+==
+"실행된 action"
+@@ chunk
+"where the moved object needs it"
+==
+"옮긴 물체에 필요한 위치"
+@@ chunk
+"the old plan"
+==
+"이전 plan"
+@@ chunk
+"object moved"
+==
+"물체 이동"
+@@ chunk
+"off-distribution share"
+==
+"분포 밖 비율"
+@@ chunk
+"mean delay"
+==
+"평균 지연"
+@@ chunk
+"worst delay"
+==
+"최악 지연"
+@@ chunk
+"ensembling: half response"
+==
+"ensembling: 절반 반응"
+@@ domrand
+"Success rate against friction: the training range of frictions, the 40 sampled training worlds, the success curve, and the real friction once revealed"
+==
+"마찰에 따른 성공률: 마찰의 훈련 범위, sampling된 훈련 world 40개, 성공률 곡선, 공개 후의 실제 마찰"
+@@ domrand
+"Success against the randomization width: expected success when the real friction is unknown rises and then falls slowly; success at the real friction appears after Reveal"
+==
+"무작위화 폭에 따른 성공률: 실제 마찰을 모를 때의 기대 성공률은 올랐다가 천천히 내려가고, 실제 마찰에서의 성공률은 공개 후에 나타납니다"
+@@ domrand
+"the real friction is somewhere in 0.3–1.2"
+==
+"실제 마찰은 0.3–1.2 어딘가"
+@@ domrand
+"friction μ"
+==
+"마찰 μ"
+@@ domrand
+"success rate"
+==
+"성공률"
+@@ domrand
+"train"
+==
+"훈련"
+@@ domrand
+"real μ = 0.90"
+==
+"실제 μ = 0.90"
+@@ domrand
+"randomization width w"
+==
+"무작위화 폭 w"
+@@ domrand
+"Training range"
+==
+"훈련 범위"
+@@ domrand
+"width w = "+w.toFixed(2)+", centred on 0.60"
+==
+"폭 w = "+w.toFixed(2)+", 중심 0.60"
+@@ domrand
+"Success inside the range"
+==
+"범위 안 성공률"
+@@ domrand
+"invented: 0.95 − 0.15·w"
+==
+"지어낸 값: 0.95 − 0.15·w"
+@@ domrand
+"Expected success, real μ unknown"
+==
+"기대 성공률, 실제 μ 모름"
+@@ domrand
+"μ uniform on [0.3, 1.2]; best at w ≈ "
+==
+"μ는 [0.3, 1.2]에서 균등, 최적 w ≈ "
+@@ domrand
+"Success at the real μ"
+==
+"실제 μ에서 성공률"
+@@ domrand
+"hidden"
+==
+"숨김"
+@@ domrand
+"press Reveal"
+==
+"공개를 누르세요"
+@@ domrand
+"Randomization width w"
+==
+"무작위화 폭 w"
+@@ domrand
+"Reveal the real friction"
+==
+"실제 마찰 공개"
+@@ domrand
+"Hide the real friction"
+==
+"실제 마찰 숨기기"
+@@ domrand
+"Domain randomization: train on a range, hope reality falls inside"
+==
+"Domain randomization: 범위로 훈련하고, 현실이 그 안에 들기를 바라기"
+@@ domrand
+"Illustrative model: the curve's shape and every number in it are invented. One simulator parameter, friction μ. Each training episode draws μ from the range; the policy works inside the range and fails gradually outside it, and wider ranges cost some peak performance."
+==
+"예시 모델입니다. 곡선의 모양과 모든 숫자는 지어낸 것입니다. 시뮬레이터 파라미터는 마찰 μ 하나입니다. 훈련 episode마다 범위에서 μ를 뽑습니다. policy는 범위 안에서 작동하고 범위 밖에서는 서서히 실패하며, 범위가 넓을수록 최고 성능이 조금 떨어집니다."
+@@ domrand
+"success at each friction"
+==
+"각 마찰에서의 성공률"
+@@ domrand
+"training worlds"
+==
+"훈련 world"
+@@ domrand
+"real friction (after Reveal)"
+==
+"실제 마찰 (공개 후)"
+@@ domrand
+"expected success, real μ unknown"
+==
+"기대 성공률, 실제 μ 모름"
+@@ domrand
+"success inside the range"
+==
+"범위 안 성공률"
+@@ domrand
+"success at the real μ"
+==
+"실제 μ에서 성공률"

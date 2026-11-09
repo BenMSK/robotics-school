@@ -1,0 +1,138 @@
+@@ 1
+=
+@@ 2 attr
+로보틱스를 쉬운 말로 배우는 2주 코스: frame과 kinematics, dynamics와 제어, grasping, 상태 추정, perception, SLAM, planning, locomotion, robot learning, foundation model. 직접 움직여 보는 3-D 모델, 위젯, 퀴즈, 출처가 있습니다.
+@@ 3
+Robotics School은 내비게이션, 퀴즈, 인터랙티브 위젯에 JavaScript가 필요합니다.
+@@ 4
+수학에서 최전선까지, 2주 만에 배우는 로봇 · <span class="ver">v1.1 (2026-11-09)</span>
+@@ 5
+<a class="btn" id="lang" href="ko.html" aria-label="한국어 / English">EN</a>
+@@ 6 attr
+색 테마 전환
+@@ 7
+<span class="em">☾</span><span class="lbl">다크</span>
+@@ 8 attr
+섹션
+@@ 9
+코스 · 14일
+@@ 10
+논문
+@@ 11
+용어집
+@@ 12 attr
+Day 목록
+@@ 13
+<span class="eyebrow">2주 코스</span>
+@@ 14
+수학에서 최전선까지, 로봇을 이해합니다.
+@@ 15
+약 60–90분짜리 레슨 14개입니다. 로봇이 공간을 어떻게 표현하고, joint를 움직이고, 세상을 밀고, 감지하고, 지도를 만들고, 그 안에서 길을 계획하고, 학습하는지를 다룹니다. 모든 아이디어는 그림이나 직접 움직여 볼 수 있는 모델로 시작합니다. 이론은 실제 숫자와 확인할 수 있는 출처를 붙여 한 단계씩 유도합니다.
+@@ 16
+Day 1 시작
+@@ 17
+레슨
+@@ 18
+14일
+@@ 19
+위젯
+@@ 20
+64개 인터랙티브
+@@ 21
+3-D 뷰어
+@@ 22
+모델 10개
+@@ 23
+다이어그램
+@@ 24
+그림 259개
+@@ 25
+18편 해설
+@@ 26
+용어 140개
+@@ 27
+이 코스 사용법
+@@ 28
+<strong>한 번에 하루치.</strong> 각 레슨은 앞의 레슨들 위에 쌓입니다. 제목 아래 줄에 어느 Day가 필요한지 적혀 있습니다.
+@@ 29
+<strong>먼저 보고, 그다음에 읽기.</strong> 모든 섹션은 그림이나 위젯으로 시작합니다. 그 아래 캡션이 무엇을 눈여겨볼지 알려 줍니다. 글을 읽기 전에 드래그하고, 슬라이더를 밀고, 재생을 눌러 보세요.
+@@ 30
+<strong>3-D 뷰어:</strong> 드래그해서 모델을 돌리거나(휴대폰에서는 옆으로 쓸어 넘깁니다. 스크롤은 그대로 됩니다), <em>Iso / Front / Side / Top</em>을 누르거나, 모델에 포커스를 두고 화살표 키를 씁니다.
+@@ 31
+<strong>단계별 유도 위젯</strong>은 공식을 한 단계씩 따라가며, 각 단계가 쓰는 그림의 부분을 강조해 보여 줍니다.
+@@ 32
+<strong>"Python으로 해 보기" 상자</strong>는 짧은 NumPy 프로그램입니다. 각 상자 아래의 출력은 실제로 실행했을 때 나온 그대로입니다.
+@@ 33
+<strong>퀴즈를 풀고, 그날을 완료로 표시하기.</strong> 진도는 이 기기에만 저장됩니다.
+@@ 34
+<strong>출처 열어 보기.</strong> 문장 뒤의 작은 칩(예: <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>)은 원문으로 연결됩니다.
+@@ 35
+코스 지도
+@@ 36
+표기법
+@@ 37
+코스 내내 같은 기호를 씁니다. 단위는 SI(m, s, rad, N, N·m)입니다. 위젯은 각도를 도(degree)로 보여 주고, 공식은 따로 밝히지 않는 한 radian을 씁니다.
+@@ 38
+기호
+@@ 39
+의미
+@@ 40
+예
+@@ 41
+joint vector, 그리고 joint 하나의 각도
+@@ 42
+joint가 6개인 팔에서는 q = (θ<sub>1</sub>, …, θ<sub>6</sub>)
+@@ 43
+frame A에서 본 frame B의 pose, 4×4 행렬
+@@ 44
+=
+@@ 45
+pose 안의 회전(3×3)과 위치(3×1)
+@@ 46
+Jacobian: joint 속도 → tool 속도
+@@ 47
+joint torque(N·m)와 tool에 걸리는 힘(N)
+@@ 48
+mass matrix (inertia matrix)
+@@ 49
+state, 제어 입력, measurement
+@@ 50
+=
+@@ 51
+시간에 대한 1차, 2차 미분
+@@ 52
+속도, 가속도
+@@ 53
+색 상자의 의미
+@@ 54
+꼭 기억할 한 가지.
+@@ 55
+같은 아이디어를 전문 용어 없이.
+@@ 56
+아이디어를 걸어 둘 그림 하나.
+@@ 57
+오해와 안전
+@@ 58
+잘못된 통념, 그것이 틀린 이유, 그리고 사람을 다치게 할 수 있는 것.
+@@ 59
+더 깊이 · Python으로 해 보기
+@@ 60
+선택 사항인 세부 내용과 실행할 수 있는 코드.
+@@ 61
+정리
+@@ 62
+기억할 것들.
+@@ 63
+출처에 대하여
+@@ 64
+모든 레슨은 2026-10-26에, Paper Bible은 2026-11-09에 1차 출처(교과서, 원 논문, 공식 문서, 데이터 시트)와 대조해 확인했습니다. 빠르게 바뀌는 사실에는 "2026년 10월 기준"이라고 표시했습니다. 위젯은 작지만 실제 계산입니다. 캡션에 인용한 숫자는 그 위젯이 기본 상태에서 출력하는 값입니다. Python 상자는 Python 3.13과 NumPy 2.5로 실행했습니다.
+@@ 65
+같은 스타일의 자매 코스: <a href="https://benmsk.github.io/rl-school/">RL School</a>(강화학습. Day 13의 바탕입니다)과 <a href="https://benmsk.github.io/convexopt-school/">Convex Optimization School</a>(MPC와 trajectory optimization. Day 11과 Day 12에서 가리킵니다).
+@@ 66
+=
+@@ 67
+로보틱스를 만든 논문 18편, 해설과 함께.
+@@ 68
+로봇 팔이라면 지금도 쓰는 1955년의 표기법부터 2024년의 vision-language-action 모델까지 다룹니다. 각 논문을 세 가지 방식으로 설명합니다: 한 문장으로, 10살에게, 그리고 단계별로. 논문의 그림과, 어울리는 곳에는 인터랙티브 모델도 함께 있습니다.
+@@ 69
+Robotics School · <span class="ver">v1.1 (2026-11-09)</span> · <a href="https://github.com/BenMSK/robotics-school">소스</a> · 진도는 이 기기에만 저장됩니다.

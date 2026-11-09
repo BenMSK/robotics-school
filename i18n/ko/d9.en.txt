@@ -1,0 +1,734 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 9</span>
+@@ 2
+Perception
+@@ 3
+After today you can turn a 3-D point into a pixel and back, predict how depth error grows with distance for stereo, time-of-flight and LiDAR sensors, and read a detector's boxes, scores, IoU, NMS and mAP.
+@@ 4
+About 90 min · Needs Days 2 and 8
+@@ 5
+A camera is a projection: one 3×4 matrix, K[R | t], sends every 3-D point to a pixel and throws its depth away. Depth sensors win Z back in two ways: triangulation (stereo, structured light), whose error grows as Z², or timing light (time-of-flight cameras, LiDAR), whose error stays nearly flat. Networks then turn pixels and points into objects, masks and poses, the measurements the robot's world model is built from.
+@@ 6
+1. What perception has to deliver
+@@ 7 attr
+The perception pipeline in four stages. Sense: RGB camera, depth camera, LiDAR, IMU and wheels. Interpret: camera model, two-view depth, time of flight, neural networks. Extract: class and box, masks, 6-DoF poses, depth and free space. World model: state from Day 8 filters, map from Day 10 SLAM, grasp targets for Day 7, motion plans for Day 11. A wedge underneath narrows from about 12 million depth points per second to a few objects and poses.
+@@ 8
+1 · sense
+@@ 9
+2 · interpret
+@@ 10
+3 · extract
+@@ 11
+4 · world model
+@@ 12
+RGB camera
+@@ 13
+pixels, 30 fps
+@@ 14
+depth camera
+@@ 15
+depth, ≤ 90 fps
+@@ 16
+points, 10 Hz
+@@ 17
+IMU, wheels
+@@ 18
+motion (Day 8)
+@@ 19
+camera model
+@@ 20
+K, [R | t], lens
+@@ 21
+triangulation
+@@ 22
+two-view depth
+@@ 23
+ToF, LiDAR
+@@ 24
+range = c·t/2
+@@ 25
+neural nets
+@@ 26
+detect, segment
+@@ 27
+class + box
+@@ 28
+with a score
+@@ 29
+masks
+@@ 30
+pixel outlines
+@@ 31
+6-DoF poses
+@@ 32
+R, t per object
+@@ 33
+depth, points
+@@ 34
+free space
+@@ 35
+state
+@@ 36
+Day 8 filters
+@@ 37
+Day 10 SLAM
+@@ 38
+grasp targets
+@@ 39
+Day 7
+@@ 40
+motion plans
+@@ 41
+Day 11
+@@ 42
+≈ 12 M depth points/s from one depth camera
+@@ 43
+a few objects and poses
+@@ 44
+Perception squeezes millions of numbers per second into a few facts the robot can act on. The last column is where today's output goes: <a href="#d8">Day 8</a>'s filters, <a href="#d10">Day 10</a>'s maps, <a href="#d7">Day 7</a>'s grasps and <a href="#d11">Day 11</a>'s plans. The 12 M figure is a RealSense D435 at 848 × 480 and 30 fps.
+@@ 45
+Ask a robot arm to put the mug in the sink. Its sensors deliver pixels, depth images and point clouds, millions of numbers a second. Its planner needs a few facts: there is a mug, here is its pose, this space is free. <strong>Perception</strong> is the part of the robot that turns raw sensor data into those facts.
+@@ 46
+Every fact it delivers is a measurement with noise, which is why <a href="#d8">Day 8</a> built filters that weigh each measurement by its uncertainty. Today follows the data from left to right: the camera model (Sections 2–3), three ways to measure depth (4–6), and the step from pixels to objects (7–8).
+@@ 47
+2. The pinhole camera: from a 3-D point to a pixel
+@@ 48 attr
+Left, a top view: the camera centre O, the optical axis, an image plane at distance f = 500 px, and a point P at X = 0.5 m, Z = 2.0 m. The ray from P to O crosses the image plane 125 px from the axis; the small and large triangles are similar. Right: the 640 by 480 image with the principal point c = (320, 240) and the pixel (445, 302.5).
+@@ 49
+optical axis, Z
+@@ 50
+image plane
+@@ 51
+= 125 px
+@@ 52
+f = 500 px
+@@ 53
+the image, 640 × 480 px
+@@ 54
+Seen from above, the ray from P to the camera centre O crosses the image plane f in front of O. The amber and blue triangles are similar, so the offset on the image is f·X/Z = 500·0.5/2 = 125 px. On the right the same point, counted from the image corner, is u = 320 + 125 = 445. <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>
+@@ 55
+A <strong>pinhole camera</strong> is a dark box with a tiny hole: each point of the scene sends exactly one ray through the hole onto the back wall. A real camera has a lens instead of a hole, but once calibrated it projects the same way, so almost all robot vision starts from this model.
+@@ 56
+Put the <strong>camera centre</strong> O at the origin, with z along the <strong>optical axis</strong>, x to the right and y down, as OpenCV does. The ray from P crosses an image plane f in front of O, and similar triangles give the offset f·X/Z. Pixels are counted from the top-left corner, so add the <strong>principal point</strong> (c<sub>x</sub>, c<sub>y</sub>), the pixel where the optical axis meets the sensor, usually near the image centre <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>:
+@@ 57
+Worked: with f<sub>x</sub> = f<sub>y</sub> = 500 px and c = (320, 240), the point (0.5, 0.25, 2.0) m lands at u = 500·0.25 + 320 = 445 and v = 500·0.125 + 240 = 302.5.
+@@ 58
+Try it: step through the derivation. Each step's figure highlights the part it uses, and the same worked point runs through all six.
+@@ 59
+Notice: step 1 already gives the size, 125 px for the worked point, just upside down. Step 4 packs both equations into K: K·(0.5, 0.25, 2) = (890, 605, 2), and dividing by 2 gives (445, 302.5). Step 6 runs it backwards: knowing Z = 2 m returns X = 0.5 m.
+@@ 60 attr
+The worked point through the projection chain. The world point (0.5, 0.25, 2, 1) passes through the extrinsics [R | t] to the camera-frame point (0.5, 0.25, 2.0), through the intrinsics K to (890, 605, 2), and after dividing by lambda = 2 becomes the pixel (445, 302.5). Below, K holds 500, 0, 320 / 0, 500, 240 / 0, 0, 1 and [R | t] is the identity with a zero translation.
+@@ 61
+world point
+@@ 62
+extrinsics
+@@ 63
+camera frame
+@@ 64
+intrinsics
+@@ 65
+pixel × λ
+@@ 66
+homogeneous
+@@ 67
+pixel (u, v)
+@@ 68
+what the sensor reads
+@@ 69
+f = 500 px, c = (320, 240), skew 0
+@@ 70
+R = I, t = 0: world frame = camera frame
+@@ 71
+The worked point through the whole chain. The extrinsics [R | t] move it into the camera frame (here they do nothing, because the world frame is the camera frame). K turns it into a homogeneous pixel, and dividing by λ = Z = 2 gives the pixel (445, 302.5). <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>
+@@ 72
+The numbers that describe a camera come in two sets. The <strong>intrinsics</strong> describe the camera itself and live in the 3×3 <strong>intrinsic matrix</strong> K: the focal lengths f<sub>x</sub>, f<sub>y</sub> in pixels, the principal point, and a <strong>skew</strong> s that is zero for almost every modern sensor. The <strong>extrinsics</strong> R and t say where the camera is: they move a world point into the camera frame, X<sub>c</sub> = R·X<sub>w</sub> + t, the frame change of <a href="#d2">Day 2</a>. In <strong>homogeneous coordinates</strong> the whole camera is one matrix product <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>:
+@@ 73
+Try it: raise f and watch the cube grow while the field of view shrinks; at f = 800 px the near bottom corner leaves the image. Pan, tilt or shift the camera and watch [R | t] change while K stays put. Shift it 0.10 m to the right and P₁ moves from u = 445 to u = 420.
+@@ 74
+Notice: at the defaults (f = 500 px, level camera, cube 2 m ahead) K = [500 0 320; 0 500 240; 0 0 1], the near bottom corner lands at (347.6, 405.8) px and P₁ at (445.0, 302.5) px, the worked point. The field of view is 65.2° × 51.3°, and all 8 corners are in the image. Even this level camera has R ≠ I: R relabels the robot's x forward, y left, z up as the camera's z forward, x right, y down.
+@@ 75
+One caution about f: in pixels, it is not fixed by the lens. It equals half the image width divided by tan(HFOV/2), so it scales with resolution: a RealSense D435 has f ≈ 424 px at 848 px wide and 640 px at 1280 px <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a>. Resize an image and f<sub>x</sub>, f<sub>y</sub>, c<sub>x</sub>, c<sub>y</sub> scale with it, while the distortion coefficients of Section 3 stay the same <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>. The same triangle gives the <strong>field of view</strong>: HFOV = 2·atan(W/(2f<sub>x</sub>)) = 65.24° for W = 640 and f<sub>x</sub> = 500 px.
+@@ 76
+3. Real lenses: distortion and calibration
+@@ 77 attr
+Left: a square grid bent by barrel distortion, with straight lines bulging outward. Middle: the same grid bent by pincushion distortion, with lines pinched inward. Right: a plot of the radial shift of Zhang's real lens against the normalized radius, rising from 0.19 px at r = 0.1 to 4.7 px at 0.3, 18.8 px at 0.5 and 28.7 px at 0.6.
+@@ 78
+barrel: k₁ &lt; 0
+@@ 79
+pincushion: k₁ &gt; 0
+@@ 80
+lines bulge outward
+@@ 81
+k₁ = −0.2, exaggerated
+@@ 82
+lines pinch inward
+@@ 83
+k₁ = +0.2, exaggerated
+@@ 84
+Zhang's real lens
+@@ 85
+shift (px)
+@@ 86
+radius r (normalized)
+@@ 87
+0.19 px
+@@ 88
+4.7 px
+@@ 89
+18.8 px
+@@ 90
+28.7 px
+@@ 91
+Left: radial distortion bends straight lines, outward when k₁ &lt; 0 (barrel) and inward when k₁ &gt; 0 (pincushion); both grids are exaggerated. Right: Zhang's real lens (k₁ = −0.228, k₂ = 0.190, f ≈ 832.5 px) moves a point only 0.19 px at r = 0.1 but 18.8 px at r = 0.5. Distortion lives in the image corners. <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>
+@@ 92
+A real lens bends rays slightly, and most of all near the edge of the image. Distortion is modelled on normalized coordinates x′ = X/Z, y′ = Y/Z, with r² = x′² + y′². <strong>Radial distortion</strong> scales the radius by a polynomial; <strong>tangential distortion</strong> adds a small shift when the lens is not quite parallel to the sensor <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>:
+@@ 93
+Then u = f<sub>x</sub>·x″ + c<sub>x</sub> and v = f<sub>y</sub>·y″ + c<sub>y</sub>, as before. OpenCV stores the coefficients in the order (k₁, k₂, p₁, p₂, k₃). Worked, with Zhang's lens: at r = 0.5 the radial factor is 1 − 0.228·0.25 + 0.190·0.0625 = 0.9549, so the point moves 0.5 × 0.0451 × 832.5 ≈ 18.8 px toward the centre. A fitted radial curve must also be monotonic: if it bends back on itself, OpenCV calls it a calibration failure, even when the image centre looks fine <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>.
+@@ 94 attr
+Zhang's calibration method. Left: one flat checkerboard photographed in three different poses. Middle: four steps, detect the corners, fit a homography per view, solve for K from three or more views, refine everything by minimizing reprojection error. Right: Zhang's real result, focal lengths 832.50 and 832.53 px, principal point (303.96, 206.59), k1 = -0.228, k2 = 0.190, RMS error 0.335 px against 0.881 px for the closed form; below, a detected corner and the model's reprojected corner with the residual between them.
+@@ 95
+view 1
+@@ 96
+view 2
+@@ 97
+view 3
+@@ 98
+one flat board, ≥ 3 poses
+@@ 99
+1 · detect the corners
+@@ 100
+sub-pixel, in every image
+@@ 101
+2 · fit a homography H
+@@ 102
+2 equations on K per view
+@@ 103
+3 · solve for K
+@@ 104
+3 views suffice (SVD)
+@@ 105
+4 · refine K, k₁, k₂, poses
+@@ 106
+minimize reprojection error
+@@ 107
+Zhang's real camera
+@@ 108
+5 images, 640 × 480
+@@ 109
+RMS: 0.335 px
+@@ 110
+closed form: 0.881 px
+@@ 111
+reprojection error
+@@ 112
+○ model
+@@ 113
++ detected
+@@ 114
+Zhang's method needs only a flat printed board seen in a few poses (amber rings: one corner tracked across the views). Each view's homography gives two equations on K, three views pin K down, and a final least-squares refinement minimizes the reprojection error. In the paper's real test that error was 0.335 px RMS. <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>
+@@ 115
+How do you measure K, k₁ and k₂? <strong>Camera calibration</strong> fits them to images of a known pattern. In Zhang's method you photograph a flat printed checkerboard in a few orientations <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>. A plane maps to the image through a 3×3 <strong>homography</strong> H = K[r₁ r₂ t], and because r₁ and r₂ are orthonormal, each view gives two equations on K. Three views are enough, two if the skew is known to be zero. Then k₁ and k₂ come from a linear least-squares fit, and everything is refined together by minimizing the <strong>reprojection error</strong>, the pixel distance between each detected corner and where the model puts it.
+@@ 116
+In Zhang's real test (a 640 × 480 camera with a 6 mm lens, 5 images of a board with 256 corners) the refined fit reached 0.335 px RMS, against 0.881 px for the closed form alone <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>. OpenCV's tutorial asks for at least 10 images of the board <a class="src" href="https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html">OpenCV tutorial</a>, and its <code>calibrateCamera</code> returns the overall RMS reprojection error <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>.
+@@ 117
+Going deeper (optional): two equations per view
+@@ 118
+Write H = [h₁ h₂ h₃] = λ·K[r₁ r₂ t]. Then r₁ = K⁻¹h₁/λ and r₂ = K⁻¹h₂/λ, and the two facts r₁ᵀr₂ = 0 and ‖r₁‖ = ‖r₂‖ become
+@@ 119
+h₁ᵀBh₂ = 0,   h₁ᵀBh₁ = h₂ᵀBh₂,   B = K⁻ᵀK⁻¹
+@@ 120
+B is symmetric, so it has 6 distinct entries, known up to scale. Stacking n views gives V·b = 0 with V of size 2n × 6. The solution is the right singular vector of V with the smallest singular value, and K is read back out of B. Zhang's simulations also found that errors grow linearly with the corner noise and that boards turned about 45° from the camera work best <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>.
+@@ 121
+4. Stereo: depth from disparity
+@@ 122 attr
+Top: two rectified cameras a baseline B = 50 mm apart, their image planes a distance f in front, and a point P at depth Z. The point lands at u_L in the left image and u_R in the right; overlaying the two image rows shows the disparity d = u_L minus u_R = f B / Z. Bottom: a depth ruler from 0 to 5 m with one tick per whole pixel of disparity for a D435. Ticks crowd near the camera and spread out far away: one pixel is 4.7 cm of depth at 1 m but 75 cm at 4 m.
+@@ 123
+left
+@@ 124
+right
+@@ 125
+B = 50 mm (D435)
+@@ 126
+left image
+@@ 127
+right image
+@@ 128
+one tick per whole pixel of disparity (D435 at 848 px: f·B = 21.2 px·m)
+@@ 129
+5 px
+@@ 130
+6 px
+@@ 131
+8 px
+@@ 132
+10 px
+@@ 133
+20 px
+@@ 134
+40 px
+@@ 135
+at 1 m: 1 px ≈ 4.7 cm
+@@ 136
+at 4 m: 1 px ≈ 75 cm
+@@ 137
+Top: rectified stereo. The point lands at u<sub>L</sub> in the left image and u<sub>R</sub> in the right; overlaying the rows shows the shift d = u<sub>L</sub> − u<sub>R</sub>, which shrinks as the point moves away. Bottom: one tick per whole pixel of disparity for a RealSense D435. The ticks crowd near the camera and spread out far away: one pixel is worth 4.7 cm of depth at 1 m but 75 cm at 4 m. <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a>
+@@ 138
+Your two eyes see from slightly different places, so nearby things shift more between the two views than distant ones. <strong>Stereo</strong> vision turns that shift into depth. Two cameras sit a <strong>baseline</strong> B apart and are <strong>rectified</strong>, so that their image rows line up. A point at depth Z lands at u<sub>L</sub> = f·X/Z + c in the left image and at u<sub>R</sub> = f·(X − B)/Z + c in the right. Subtract:
+@@ 139
+Hold a pencil at arm's length and look at it with one eye, then the other: it jumps sideways. Bring it close to your nose and it jumps a lot more. A stereo camera has two eyes too, and it measures the jump in pixels. A big jump means close, a tiny jump means far. Far away the jump is so tiny that a small slip in measuring it changes the distance a lot.
+@@ 140
+The shift d is the <strong>disparity</strong>. Measuring it means finding the same patch in both images, which fails on blank walls. How precise is the result? Differentiate Z = f·B/d:
+@@ 141
+|dZ/dd| = f·B/d² = Z²/(f·B)   ⇒   δZ ≈ Z²·δd / (f·B)
+@@ 142
+The matching error δd is a fraction of a pixel, so the depth error grows with the square of distance: twice as far, four times the error. RealSense publishes exactly this formula and calls δd the "subpixel" accuracy <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a>. For a D435 at 848 × 480 (f = 424 px, B = 50 mm, δd = 0.08 px), f·B = 21.2 px·m: at 2 m the disparity is 10.6 px and δZ = 4 × 0.08 / 21.2 m = 15.1 mm, inside the product page's "&lt;2% at 2 m" <a class="src" href="https://realsenseai.com/products/depth-camera-d435i/">RealSense D435i</a>.
+@@ 143
+Try it: widen the baseline or raise f and the error curve flattens. Push the point closer than Min-Z and the depth disappears. The presets compare the D435 at two resolutions with a ZED 2i-like camera.
+@@ 144
+Notice: at the defaults (B = 50 mm, f = 424 px, δd = 0.08 px, Z = 1 m) the disparity is 21.20 px and δZ = 3.77 mm (0.38%). δZ is 3.77 / 15.1 / 60.4 mm at 1 / 2 / 4 m, four times larger each time Z doubles, and Min-Z ≈ f·B/126 = 168 mm.
+@@ 145
+Why is there a minimum distance? The matcher searches a limited range of disparities, 126 px on the RealSense D4 chip, and Z = f·B/d is smallest at the largest d. The white paper's formula Min-Z = f·B/126 gives 168 mm at 848 px wide, but the datasheet's table lists 195 mm for that mode, so plan on about 17–20 cm <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a> <a class="src" href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">RealSense datasheet</a>. Every lever trades near against far. At 1280 px wide, f rises to 640 px: δZ at 2 m falls to 10.0 mm, but Min-Z rises to 254 mm.
+@@ 146
+Stereolabs' ZED 2 page now shows the ZED 2i, which has a 120 mm baseline <a class="src" href="https://www.stereolabs.com/products/zed-2">Stereolabs 2026</a>. With f ≈ 448 px, our own estimate from its 110° "max" field of view rather than a published figure, it would have 2.5 times the f·B of the D435, and so 2.5 times less error at the same δd: 5.95 mm at 2 m.
+@@ 147
+5. Depth cameras: active stereo, structured light, time of flight
+@@ 148 attr
+Three depth-camera designs side by side. Active stereo: two infrared cameras and a dot projector between them; both cameras see the same projected dot and triangulate it. Structured light: one projector and one camera; stripes bend over a raised block. Time of flight: an emitter and a sensor side by side; the outgoing wave and the returning wave differ in phase, and a dashed path shows light bouncing off a side wall, which reads too far.
+@@ 149
+active stereo
+@@ 150
+structured light
+@@ 151
+time of flight
+@@ 152
+two cameras triangulate
+@@ 153
+IR dots add texture
+@@ 154
+RealSense D4xx, 850 nm
+@@ 155
+error grows as Z²
+@@ 156
+camera + known pattern
+@@ 157
+stripes bend over shapes
+@@ 158
+triangulates like stereo
+@@ 159
+sunlight can drown it
+@@ 160
+time the light: Z = c·t/2
+@@ 161
+measures a phase shift
+@@ 162
+Azure Kinect: 0.5–3.86 m
+@@ 163
+multipath reads too far
+@@ 164
+Three ways a depth camera gets Z. Active stereo and structured light triangulate (blue lines meeting at the red point), so their error grows as Z². Time of flight times the light itself, so its error stays nearly flat, but light that bounces off a second surface (dashed red) travels further and reads too far. <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>
+@@ 165
+An <strong>RGB-D camera</strong> pairs a colour image with a depth image, one Z per pixel. Three technologies dominate <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>:
+@@ 166
+<strong>Active stereo</strong> is stereo plus an infrared dot projector (850 nm on the RealSense D4xx). The dots improve depth on low-texture scenes, and without them the two cameras still work as plain stereo, for example outdoors <a class="src" href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">RealSense datasheet</a>.
+@@ 167
+<strong>Structured light</strong> uses one camera and a projector whose pattern is known in advance. The projector stands in for the second camera, so the same triangulation, and the same Z² error, apply.
+@@ 168
+<strong>Time of flight (ToF)</strong> cameras flood the scene with modulated near-infrared light and measure, per pixel, how much the returning wave is delayed. The now-retired Azure Kinect used this <strong>amplitude-modulated continuous wave (AMCW)</strong> method: 0.5–3.86 m in its narrow mode, random error σ ≤ 17 mm and systematic error below 11 mm + 0.1% of the distance, "without multi-path interference" <a class="src" href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/hardware-specification">Microsoft 2026</a>.
+@@ 169 attr
+Depth error in millimetres against distance from 0 to 5 m. The D435 stereo curve rises as Z squared and leaves the chart near 4.6 m. A ZED 2i-like stereo curve rises more slowly, to 37 mm at 5 m. A ToF camera's systematic bound stays between 11.5 and 15 mm from 0.5 to 3.86 m. Two LiDARs are flat lines: VLP-16 at 30 mm and OS1 at 12.5 mm, continuing far beyond the chart.
+@@ 170
+depth error (mm)
+@@ 171
+distance Z (m)
+@@ 172
+D435 stereo at 848 px: ∝ Z²
+@@ 173
+ZED 2i-like stereo: ∝ Z²
+@@ 174
+ToF camera: &lt; 11 mm + 0.1%
+@@ 175
+VLP-16 LiDAR: ±3 cm, to 100 m
+@@ 176
+OS1 LiDAR: ±1.25 cm
+@@ 177
+Depth error against distance, from each maker's own figures. Stereo error grows as Z² (D435 at 848 px; a ZED 2i-like camera with the same δd); a ToF camera's systematic bound and two LiDARs' accuracy stay nearly flat, and the LiDAR lines run on to 90–100 m. The specs are of different kinds (RMS error, an upper bound, typical accuracy), so compare shapes, not exact crossings. <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a> <a class="src" href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/depth-camera">Microsoft 2026</a> <a class="src" href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">Velodyne 2015</a> <a class="src" href="https://data.ouster.io/downloads/datasheets/datasheet-rev8-v4p0-os1.pdf">Ouster 2026</a>
+@@ 178
+The two families age differently with distance. Triangulation divides by a disparity that shrinks as 1/Z, so its error grows as Z². Timing measures a delay that grows with Z, and a fixed timing error is a fixed range error. So depth cameras suit the first few metres, for grasping and nearby obstacles, and LiDAR suits the far field.
+@@ 179
+Stereo is judging distance with your two eyes: superb for threading a needle, hopeless for telling whether a mountain is 10 or 12 km away. Time of flight is shouting at a cliff and timing the echo: a stopwatch that is a little off is off by the same distance whether the cliff is near or far.
+@@ 180
+6. LiDAR and point clouds
+@@ 181 attr
+Left, side view: a VLP-16 fires 16 beams from minus 15 to plus 15 degrees, 2 degrees apart, at a wall 10 m away; neighbouring rings land 349 mm apart. Right: the same wall seen face-on, a 1 m square with three rows of dense points, 35 mm apart along each ring and 349 mm between rings. Below: 100 m corresponds to a 667 ns round trip, and 1 ns of timing error to 15 cm.
+@@ 182
+VLP-16
+@@ 183
+16 beams
+@@ 184
+349 mm
+@@ 185
+rings 2°
+@@ 186
+apart
+@@ 187
+10 m to the wall
+@@ 188
+wall seen face-on
+@@ 189
+35 mm apart along a ring
+@@ 190
+349 mm between rings
+@@ 191
+100 m ↔ 667 ns
+@@ 192
+1 ns of timing ↔ 15 cm
+@@ 193
+range = c·t / 2
+@@ 194
+A VLP-16 fires 16 beams spread over ±15°, 2° apart, while its head spins. At 10 m neighbouring rings are 349 mm apart, but points along a ring are only 35 mm apart (0.2° steps at 600 RPM). LiDAR clouds are dense along rings and sparse across them. <a class="src" href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">Velodyne manual</a>
+@@ 195
+A <strong>LiDAR</strong> (light detection and ranging) times a laser pulse to the target and back. Velodyne's manual puts it plainly: the total flight time is halved, then multiplied by the speed of light in air <a class="src" href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">Velodyne manual</a>:
+@@ 196
+range = c·t / 2:   100 m ↔ 667 ns,   1 ns ↔ 15 cm
+@@ 197
+A spinning LiDAR stacks several laser–detector pairs on a rotor. The Velodyne VLP-16 has 16 channels over a 30° vertical field of view, spins at 5–20 Hz, and reaches up to 100 m with ±3 cm typical accuracy <a class="src" href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">Velodyne 2015</a>. At its default 600 RPM it steps 0.2° in azimuth: 1800 steps × 16 beams = 28,800 points per turn, and 10 turns a second give about 288,000 points/s, close to the manual's 289,344 points/s in single-return mode <a class="src" href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">Velodyne manual</a>. The newer Ouster OS1 is denser and more precise:
+@@ 198
+Spec
+@@ 199
+Velodyne VLP-16
+@@ 200
+Ouster OS1 (Rev8)
+@@ 201
+Channels
+@@ 202
+32, 64 or 128
+@@ 203
+Vertical field of view
+@@ 204
+30° (±15°), 2° apart
+@@ 205
+Range
+@@ 206
+up to 100 m
+@@ 207
+90 m at 10% reflectivity, 170 m at 80%
+@@ 208
+Accuracy
+@@ 209
+±3 cm typical
+@@ 210
+±1.25 cm (Lambertian targets)
+@@ 211
+Points per second
+@@ 212
+289,344 (single return)
+@@ 213
+up to 10,485,760
+@@ 214
+Spin rate
+@@ 215
+5–20 Hz
+@@ 216
+5–40 Hz
+@@ 217
+Laser
+@@ 218
+905 nm, Class 1
+@@ 219
+865 nm, Class 1
+@@ 220
+Read range figures with care. The OS1 datasheet gives 90 m at 10% reflectivity and 170 m at 80%, while Ouster's product page advertises 250 m and a 45° field of view; Ouster's current "VLP-16" page, which covers a product family, lists 200 m against the original datasheet's 100 m. The table quotes the datasheets <a class="src" href="https://data.ouster.io/downloads/datasheets/datasheet-rev8-v4p0-os1.pdf">Ouster 2026</a> <a class="src" href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">Velodyne 2015</a>.
+@@ 221
+Try it: set the angular step to 0.2° (a VLP-16 at 600 RPM) and watch the zoomed wall fill in. Raise the noise to see points scatter off the wall, or shrink the max range until beams come back empty. Drag the robot into the upper arm of the room.
+@@ 222
+Notice: at the defaults (1° steps, σ = 2 cm, max range 8 m) 355 of 360 beams return and 5 return nothing. The nearest wall is 2.50 m away, and on the wall 7.50 m away the points land 13.1 cm apart (r·Δθ). At 0.2° that spacing drops to 2.6 cm.
+@@ 223
+The 5 silent beams point at the far corner (10, 0), 8.74 m away, beyond the 8 m limit. Each return is a 3-D point, and a scan's points form a <strong>point cloud</strong>. A depth camera gives an <strong>organized point cloud</strong>, one point per pixel in an H × W grid, so every point's neighbours are known for free: a D435 at 848 × 480 and 30 fps yields up to 407,040 points per frame, about 12.2 million per second. A spinning LiDAR gives one ring per laser; an OS1-128 at 2048 samples per turn and 10 Hz gives 2.62 million points per second (from the datasheet's figures). Common first steps crop the cloud, thin it out, remove the floor and group what is left into objects. <a href="#d10">Day 10</a> aligns successive clouds into a map.
+@@ 224
+7. From pixels to objects: boxes, IoU, NMS and mAP
+@@ 225 attr
+Left: two detection boxes, A1 with score 0.95 and A4 with score 0.60. Their overlap is 16,500 square pixels and their union 44,000, so IoU = 0.375, below 0.5, and NMS keeps A4. Right: precision against recall after NMS at threshold 0.5, a staircase at precision 1 up to recall 1 with area 1.000, and after NMS at 0.2, which stops at recall 0.667 with area 0.663.
+@@ 226
+= 16,500 px²
+@@ 227
+∪ = 44,000 px²
+@@ 228
+IoU = 0.375
+@@ 229
+below 0.5, so
+@@ 230
+NMS keeps A4
+@@ 231
+recall
+@@ 232
+precision
+@@ 233
+NMS at 0.5: AP50 = 1.000
+@@ 234
+NMS at 0.2: AP50 = 0.663
+@@ 235
+Left: the IoU of two detections from the widget below. A1 and A4 overlap by 16,500 px² out of a union of 44,000 px², so IoU = 0.375. Right: precision against recall after NMS at 0.5 and at 0.2; AP50 is the area under each staircase, 1.000 and 0.663. <a class="src" href="https://cocodataset.org/dataset/detection-eval.htm">COCO</a>
+@@ 236
+An <strong>object detector</strong> is a network that outputs, for every candidate object, a box (x₁, y₁, x₂, y₂) in pixels, a class label and a confidence score. Raw detectors fire several overlapping boxes per object, so two tools tidy and score the output. <strong>Intersection over union (IoU)</strong> measures how well two boxes agree:
+@@ 237
+IoU(A, B) = area(A ∩ B) / area(A ∪ B)
+@@ 238
+It is 1 for identical boxes and 0 for boxes that do not touch. <strong>Non-maximum suppression (NMS)</strong> removes duplicates greedily: sort the boxes by score, keep the best, delete every remaining box whose IoU with it is above a threshold, and repeat with what is left.
+@@ 239
+Try it: press Start over, then Step, to watch each round. Then move the threshold. At 0.20, B2, a real second cup, is deleted as a "duplicate" of B1; at 0.80, the duplicate A2 survives. Tap any two boxes to compare them.
+@@ 240
+Notice: at the default threshold 0.50, NMS keeps 5 boxes (A1, B1, B2, A4, C1) and suppresses A2, A3 and B3. IoU(A1, A4) = 16,500 / 44,000 = 0.375, below 0.5, so the duplicate A4 survives. The kept boxes still score AP50 = 1.000 (3 TP, 2 FP) and COCO AP@[.5:.95] = 0.866.
+@@ 241
+How is a detector scored? Go down its detections in score order and match each to an unmatched ground-truth box with IoU ≥ τ. A match is a <strong>true positive</strong> (TP); anything else is a <strong>false positive</strong> (FP). The running precision (TPs so far ÷ detections so far) and recall (TPs so far ÷ ground-truth boxes) trace a curve, and the area under it is the <strong>average precision (AP)</strong>; averaging over classes gives the <strong>mean average precision (mAP)</strong>. COCO averages over ten IoU thresholds, 0.50 to 0.95 in steps of 0.05, as well as over its 80 classes, and makes no distinction between AP and mAP; AP50 alone is the older PASCAL VOC metric <a class="src" href="https://cocodataset.org/dataset/detection-eval.htm">COCO</a>.
+@@ 242
+The widget shows why both numbers matter. Its two false positives rank below every true positive, so AP50 stays 1.000. At τ = 0.90, B2's box (IoU 0.89 with its cup) no longer counts, and at 0.95 none do, which pulls the COCO average down to 0.866. An aggressive NMS threshold of 0.20 deletes the real cup B2: recall falls to 0.667 and AP50 to 0.663.
+@@ 243
+8. Foundation models: segment, ground, pose, depth
+@@ 244 attr
+An open-vocabulary pipeline for a robot arm. An RGB image and the prompt red mug go to an open-vocabulary detector (Grounding DINO 52.5 AP, OWL-ViT 34.6 AP on LVIS), which outputs boxes. The box prompts a segmenter (SAM, trained on 1.1 billion masks; SAM 2 at 43.8 FPS), which outputs a mask. The mask plus metric depth from an RGB-D camera go to FoundationPose, which tracks the 6-DoF pose at about 32 Hz, and the pose becomes a grasp target for Day 7. A side branch, Depth Anything V2, gives relative depth only.
+@@ 245
+an open-vocabulary pipeline for a robot arm (as of Oct 2026)
+@@ 246
+RGB image
+@@ 247
++ text prompt
+@@ 248
+“red mug”
+@@ 249
+1 · text → boxes
+@@ 250
+Grounding DINO: 52.5 AP
+@@ 251
+OWL-ViT: 34.6 AP (LVIS)
+@@ 252
+2 · box → mask
+@@ 253
+SAM: 1.1 B masks
+@@ 254
+SAM 2: 43.8 FPS
+@@ 255
+3 · mask → pose
+@@ 256
+FoundationPose
+@@ 257
+≈ 32 Hz tracking
+@@ 258
+Depth Anything V2
+@@ 259
+relative depth only
+@@ 260
+25 M–1.3 B parameters
+@@ 261
+RGB-D camera
+@@ 262
+metric depth
+@@ 263
+stereo or ToF
+@@ 264
+4 · grasp it
+@@ 265
+6-DoF pose → Day 7
+@@ 266
+Every box is a pretrained network;
+@@ 267
+metres still come from a depth sensor.
+@@ 268
+A common open-vocabulary chain, as of Oct 2026: a text prompt becomes boxes, a box becomes a mask, and the mask plus metric depth becomes a 6-DoF pose the gripper can use. A single-image depth network (dashed branch) gives only relative depth. The numbers are each paper's headline results. <a class="src" href="https://arxiv.org/abs/2303.05499">Liu 2023</a> <a class="src" href="https://arxiv.org/abs/2408.00714">Ravi 2024</a> <a class="src" href="https://arxiv.org/abs/2312.08344">Wen 2024</a>
+@@ 269
+A classic detector knows a fixed list of classes. Since 2022, large pretrained models have made perception promptable. Four kinds are worth knowing (as of Oct 2026):
+@@ 270
+<strong>Promptable segmentation</strong>: SAM turns a point, a box or a rough mask into a pixel mask, returning 3 candidates per prompt to cope with ambiguity. It was trained on 1.1 billion masks from 11 million images <a class="src" href="https://arxiv.org/abs/2304.02643">Kirillov 2023</a>. SAM 2 adds video, with a streaming memory, and its Hiera-B+ version runs at 43.8 FPS on an A100 <a class="src" href="https://arxiv.org/abs/2408.00714">Ravi 2024</a>. SAM outlines things; it does not name them.
+@@ 271
+<strong>Open-vocabulary detection</strong>: text in, boxes out. Grounding DINO scores 52.5 AP on COCO without training on COCO <a class="src" href="https://arxiv.org/abs/2303.05499">Liu 2023</a>, and OWL-ViT 34.6 AP on LVIS zero-shot <a class="src" href="https://arxiv.org/abs/2205.06230">Minderer 2022</a>.
+@@ 272
+<strong>Novel-object pose</strong>: FoundationPose needs RGB-D plus a CAD model, or about 16 reference images, of an object it was never trained on. It finds the 6-DoF pose in about 1.3 s, then tracks it at about 32 Hz on an RTX 3090 <a class="src" href="https://arxiv.org/abs/2312.08344">Wen 2024</a>: the input <a href="#d7">Day 7</a>'s grasp planner needs.
+@@ 273
+<strong>Monocular depth</strong>: Depth Anything V2 predicts depth from a single image, but as relative, "affine-invariant inverse depth"; metres need fine-tuning or a depth sensor <a class="src" href="https://arxiv.org/abs/2406.09414">Yang 2024</a>.
+@@ 274
+Chained together, they let a robot act on "the red mug" with no mug-specific training. Vision-language models go a step further, from naming objects to following whole instructions; <a href="#d14">Day 14</a> returns to them.
+@@ 275
+"Focal length in pixels is fixed by the lens." → It scales with resolution: a D435 has 424 px at 848 px wide and 640 px at 1280 px.
+@@ 276
+"Stereo depth error is a fixed percentage." → It grows as Z²: 15.1 mm at 2 m but 60.4 mm at 4 m. A spec like "&lt;2% at 2 m" holds at one distance only.
+@@ 277
+"A wider baseline is simply better." → It cuts far error but raises Min-Z (f·B/126) and widens the strip at the image edge that has no depth.
+@@ 278
+"A higher NMS threshold removes more boxes." → The opposite: a box is deleted only if its IoU exceeds the threshold, so 0.7 keeps 6 boxes where 0.5 keeps 5.
+@@ 279
+"A low reprojection error means a good calibration." → A non-monotonic distortion fit can look fine near the centre and still be a failure.
+@@ 280
+"Monocular depth networks give metres." → Depth Anything V2 outputs relative inverse depth; the scale has to come from somewhere else.
+@@ 281 attr
+Cheat sheet in six tiles. Pinhole camera: u = f_x X/Z + c_x, lambda [u v 1] = K [R | t] [X Y Z 1], K holds f_x, f_y, c_x, c_y and s, the pose has 6 numbers, dividing by Z loses depth. Real lenses: radial 1 + k1 r^2 + k2 r^4 + k3 r^6, tangential p1 and p2, Zhang needs 3 or more views of a flat board, 0.335 px RMS in the paper. Stereo: Z = f B / d, error Z^2 delta d / (f B), four times per doubling, D435 3.8, 15 and 60 mm at 1, 2 and 4 m, Min-Z about 17 to 20 cm. Timing light: range = c t / 2, 100 m is 667 ns, error nearly flat, VLP-16 16 beams 100 m plus or minus 3 cm, OS1 32 to 128 beams plus or minus 1.25 cm. Detections: box, class and score, IoU, NMS, COCO AP over IoU 0.50 to 0.95. Foundation models: text to box with Grounding DINO or OWL-ViT, box to mask with SAM, mask and depth to pose with FoundationPose, one image gives relative depth with Depth Anything V2.
+@@ 282
+Pinhole camera
+@@ 283
+u = f<tspan dy="3" font-size="11">x</tspan><tspan dy="-3">·X/Z + c</tspan><tspan dy="3" font-size="11">x</tspan><tspan dy="-3">  (similar triangles)</tspan>
+@@ 284
+K: 5 intrinsics · [R | t]: 6 DoF pose
+@@ 285
+÷ Z loses depth: a pixel is a ray
+@@ 286
+Real lenses
+@@ 287
+radial: 1 + k₁r² + k₂r⁴ + k₃r⁶
+@@ 288
+tangential: p₁, p₂ (tilted lens)
+@@ 289
+Zhang: ≥ 3 views of a flat board
+@@ 290
+refined fit: 0.335 px RMS (paper)
+@@ 291
+Stereo
+@@ 292
+δZ ≈ Z²·δd / (f·B): ×4 per doubling
+@@ 293
+D435: 3.8 / 15 / 60 mm at 1 / 2 / 4 m
+@@ 294
+Min-Z ≈ f·B / 126 ≈ 17–20 cm
+@@ 295
+Timing light: ToF and LiDAR
+@@ 296
+range = c·t / 2: 100 m ↔ 667 ns
+@@ 297
+error nearly flat with distance
+@@ 298
+VLP-16: 16 beams, 100 m, ±3 cm
+@@ 299
+OS1: 32–128 beams, ±1.25 cm
+@@ 300
+Detections
+@@ 301
+each object: box + class + score
+@@ 302
+IoU = area(A ∩ B) / area(A ∪ B)
+@@ 303
+NMS: keep best, drop IoU &gt; τ, repeat
+@@ 304
+COCO AP: mean over IoU 0.50 … 0.95
+@@ 305
+Foundation models (Oct 2026)
+@@ 306
+text → box: Grounding DINO, OWL-ViT
+@@ 307
+box → mask: SAM, SAM 2
+@@ 308
+mask + depth → pose: FoundationPose
+@@ 309
+one image → relative depth (DA V2)
+@@ 310
+Today on one page: one projection, two families of depth sensors with different error curves, and the vocabulary for reading a detector's output.
+@@ 311
+Q1. A camera has f = 500 px and c<sub>x</sub> = 320 px. A point sits at X = 0.5 m, Z = 2 m in the camera frame. In which column u does it land?
+@@ 312
+u = f·X/Z + c<sub>x</sub> = 500·0.5/2 + 320 = 125 + 320 = 445. 125 is only the offset from the principal point, and 570 forgets to divide by Z.
+@@ 313
+Q2. You calibrated a camera at 640 × 480 and now run it at 1280 × 960. What happens to f<sub>x</sub>, c<sub>x</sub> and k₁?
+@@ 314
+f<sub>x</sub> and c<sub>x</sub> double; k₁ stays the same
+@@ 315
+All three double
+@@ 316
+Nothing changes: they all belong to the lens
+@@ 317
+f<sub>x</sub> doubles; c<sub>x</sub> and k₁ stay the same
+@@ 318
+f<sub>x</sub> and c<sub>x</sub> are measured in pixels, so they scale with the image. The distortion coefficients act on normalized coordinates, so they stay put; OpenCV's own example reuses a 320 × 240 calibration at 640 × 480. "They belong to the lens" is the tempting slip: focal length in pixels depends on resolution.
+@@ 319
+Q3. A stereo camera has 3.8 mm of depth noise at 1 m. Roughly how much at 4 m?
+@@ 320
+3.8 mm
+@@ 321
+7.6 mm
+@@ 322
+15 mm
+@@ 323
+About 60 mm
+@@ 324
+δZ ≈ Z²·δd/(f·B): four times the distance gives 4² = 16 times the error, 3.77 × 16 = 60.4 mm. 15 mm is the value at 2 m, or what you would get if the error grew in proportion to Z.
+@@ 325
+Q4. A LiDAR echo arrives 667 ns after the pulse left. How far away is the target?
+@@ 326
+About 200 m
+@@ 327
+About 100 m
+@@ 328
+About 50 m
+@@ 329
+About 667 m
+@@ 330
+range = c·t/2 = (3.0 × 10⁸ m/s × 667 × 10⁻⁹ s)/2 ≈ 100 m. 200 m forgets that the light travels there and back.
+@@ 331
+Q5. You raise the NMS IoU threshold from 0.5 to 0.7. What happens to the number of boxes kept?
+@@ 332
+It rises or stays the same
+@@ 333
+It falls, because the rule gets stricter
+@@ 334
+It stays the same, but the scores change
+@@ 335
+It stays the same, but the boxes shrink
+@@ 336
+A box is deleted only if its IoU with a kept box is above the threshold, and a higher threshold makes that rarer. In the widget, 5 boxes survive at 0.5 and 6 at 0.7: A3 (IoU 0.68 with A1) is no longer deleted. NMS never changes scores or box sizes.
+@@ 337
+Q6. A robot arm runs Depth Anything V2 on a single RGB image to decide how far to reach for a cup. What is the main problem?
+@@ 338
+It needs a CAD model of the cup
+@@ 339
+It only works on video, not single images
+@@ 340
+It needs about 1.3 s per frame
+@@ 341
+Its depth has no metric scale
+@@ 342
+Depth Anything V2 predicts affine-invariant inverse depth: the right ordering and shape, but an unknown scale and offset. Metric depth needs fine-tuning or a depth sensor. The CAD model and the 1.3 s belong to FoundationPose.
+@@ 343
+A camera is λ[u v 1]ᵀ = K[R | t][X Y Z 1]ᵀ. K holds the intrinsics (f<sub>x</sub>, f<sub>y</sub>, c<sub>x</sub>, c<sub>y</sub>, s), [R | t] the camera's pose, and dividing by Z throws depth away.
+@@ 344
+Lens distortion bends lines most in the image corners. Zhang's checkerboard method calibrates K, k₁ and k₂, to about a third of a pixel in the original paper.
+@@ 345
+Stereo gives Z = f·B/d and δZ ≈ Z²·δd/(f·B): the error quadruples when the distance doubles, and Min-Z ≈ f·B divided by the largest disparity searched.
+@@ 346
+Time-of-flight cameras and LiDAR time light (range = c·t/2), so their error stays nearly flat with distance. LiDAR clouds are dense along rings and sparse across them.
+@@ 347
+Detectors output a box, a class and a score. IoU compares boxes, NMS deletes duplicates, and COCO AP averages precision over recall, IoU thresholds and classes.
+@@ 348
+Foundation models make perception promptable (text → box → mask → pose), but depth from a single image stays relative.
+@@ 349
+OpenCV. "Camera Calibration and 3D Reconstruction (calib3d)", OpenCV 4.13.0 documentation, 2025. <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">docs.opencv.org</a> (accessed 2026-10-26).
+@@ 350
+OpenCV. "Camera Calibration", OpenCV-Python tutorial, 2025. <a href="https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html">docs.opencv.org</a> (accessed 2026-10-26).
+@@ 351
+Z. Zhang. "A Flexible New Technique for Camera Calibration." IEEE Transactions on Pattern Analysis and Machine Intelligence 22(11):1330–1334, 2000 (MSR-TR-98-71). <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">PDF</a>; <a href="https://doi.org/10.1109/34.888718">doi:10.1109/34.888718</a>.
+@@ 352
+RealSense. "Depth Camera D435i" product page, 2026. <a href="https://realsenseai.com/products/depth-camera-d435i/">realsenseai.com</a> (accessed 2026-10-26).
+@@ 353
+RealSense. "D400 Series Product Family Datasheet", Rev 023, March 2026. <a href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">PDF</a> (accessed 2026-10-26).
+@@ 354
+RealSense. "Tuning depth cameras for best performance" (white paper), 2026. <a href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">dev.realsenseai.com</a> (accessed 2026-10-26).
+@@ 355
+Stereolabs. ZED 2 / ZED 2i product page, 2026. <a href="https://www.stereolabs.com/products/zed-2">stereolabs.com</a> (accessed 2026-10-26).
+@@ 356
+Microsoft. "Azure Kinect DK hardware specifications" and "Azure Kinect DK depth camera" (previous-versions documentation), 2026. <a href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/hardware-specification">hardware</a>; <a href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/depth-camera">depth camera</a> (accessed 2026-10-26).
+@@ 357
+Ouster. "OS1 Rev8 datasheet" and OS1 product page, 2026. <a href="https://data.ouster.io/downloads/datasheets/datasheet-rev8-v4p0-os1.pdf">datasheet PDF</a>; <a href="https://ouster.com/products/hardware/os1-lidar-sensor">product page</a> (accessed 2026-10-26).
+@@ 358
+Velodyne Lidar. "VLP-16 User Manual", Rev F (hosted by Ouster). <a href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">PDF</a> (accessed 2026-10-26).
+@@ 359
+Velodyne. "Puck VLP-16" datasheet 63-9229 Rev-A, 2015 (copy hosted by CMU MRSD). <a href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">PDF</a>; Ouster's current family page <a href="https://ouster.com/products/hardware/vlp-16">ouster.com</a> (accessed 2026-10-26).
+@@ 360
+COCO Consortium. "Detection Evaluation". <a href="https://cocodataset.org/dataset/detection-eval.htm">cocodataset.org</a> (accessed 2026-10-26).
+@@ 361
+A. Kirillov et al. "Segment Anything." ICCV 2023. <a href="https://arxiv.org/abs/2304.02643">arXiv:2304.02643</a>.
+@@ 362
+N. Ravi et al. "SAM 2: Segment Anything in Images and Videos." 2024. <a href="https://arxiv.org/abs/2408.00714">arXiv:2408.00714</a>.
+@@ 363
+S. Liu et al. "Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection." ECCV 2024. <a href="https://arxiv.org/abs/2303.05499">arXiv:2303.05499</a>.
+@@ 364
+M. Minderer et al. "Simple Open-Vocabulary Object Detection with Vision Transformers" (OWL-ViT). ECCV 2022. <a href="https://arxiv.org/abs/2205.06230">arXiv:2205.06230</a>.
+@@ 365
+B. Wen, W. Yang, J. Kautz, S. Birchfield. "FoundationPose: Unified 6D Pose Estimation and Tracking of Novel Objects." CVPR 2024, pp. 17868–17879. <a href="https://arxiv.org/abs/2312.08344">arXiv:2312.08344</a>.
+@@ 366
+L. Yang et al. "Depth Anything V2." NeurIPS 2024. <a href="https://arxiv.org/abs/2406.09414">arXiv:2406.09414</a>.
+@@ 367
+R. Tedrake. "Robotic Manipulation", chapter "Geometric Pose Estimation", MIT, 2025. <a href="https://manipulation.csail.mit.edu/pose.html">manipulation.csail.mit.edu</a> (accessed 2026-10-26).

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Robotics School</title>
+<script>try{if(document.documentElement.lang!=="ko"&&JSON.parse(localStorage.getItem("robotics-school")).lang==="ko")location.replace("ko.html"+location.hash)}catch(e){}</script>
 <meta name="description" content="A two-week, plain-English course on robotics: frames and kinematics, dynamics and control, grasping, estimation, perception, SLAM, planning, locomotion, robot learning and foundation models. Interactive 3-D models, widgets, quizzes and sources.">
 <meta name="theme-color" content="#F7F7FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1117" media="(prefers-color-scheme: dark)">
@@ -88,6 +89,7 @@ img,svg{max-width:100%}
 .tab{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-family:var(--f-display);font-weight:var(--w-display);font-size:.98rem;padding:8px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 .btn{font:inherit;font-family:var(--f-display);font-weight:var(--w-display);font-size:.9rem;border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2}
+a.btn{text-decoration:none}
 .btn:hover{background:var(--hover)}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .btn.primary:hover{filter:brightness(1.08)}
@@ -358,7 +360,8 @@ button.src{border:0;cursor:pointer;font-size:.72rem}
   <div class="brand">
     <!-- logo: keep shapes in a 64-unit box; tools/makeicon.js draws the same glyph into the PNG icons -->
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="16" fill="var(--acc)"/><path d="M13 51 L31 51 L28 45 L16 45 Z" fill="#fff"/><path d="M22 45 L26 24 L43 31" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 28.8 L46.5 26.5 L42.3 36.7 L47.8 39" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="45" r="4.2" fill="var(--acc)" stroke="#fff" stroke-width="2.6"/><circle cx="26" cy="24" r="4.6" fill="var(--acc)" stroke="#fff" stroke-width="2.6"/></svg>
-    <div class="bt"><h1>Robotics School</h1><div class="sub">Robots from the math to the frontier, in two weeks · <span class="ver">v1.0 (2026-11-09)</span></div></div>
+    <div class="bt"><h1>Robotics School</h1><div class="sub">Robots from the math to the frontier, in two weeks · <span class="ver">v1.1 (2026-11-09)</span></div></div>
+    <a class="btn" id="lang" href="ko.html" aria-label="한국어 / English">KR</a>
     <button class="btn" id="theme" type="button" aria-label="Switch color theme"><span class="em">☾</span><span class="lbl">Dark</span></button>
   </div>
   <!-- one tab per .pane; data-tab must equal the pane's data-pane. "course" is required. -->
@@ -6981,7 +6984,7 @@ loop
 </div>
 </main>
 
-<footer class="foot"><div class="wrap">Robotics School · <span class="ver">v1.0 (2026-11-09)</span> · <a href="https://github.com/BenMSK/robotics-school">source</a> · Progress is saved on this device only.</div></footer>
+<footer class="foot"><div class="wrap">Robotics School · <span class="ver">v1.1 (2026-11-09)</span> · <a href="https://github.com/BenMSK/robotics-school">source</a> · Progress is saved on this device only.</div></footer>
 
 <!-- optional data for widgets: read with DATA.name -->
 <script id="data" type="application/json">{}</script>
@@ -7019,6 +7022,7 @@ const applyTheme=t=>{ if(t==="dark"||t==="light") docEl.setAttribute("data-theme
 applyTheme(ST.theme);
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme(ST.theme)); }catch(e){}
 themeBtn.addEventListener("click",()=>{ ST.theme= curTheme()==="dark"?"light":"dark"; save(); applyTheme(ST.theme); });
+$("#lang").addEventListener("click",ev=>{ const ko=docEl.lang==="ko"; ST.lang=ko?"en":"ko"; save(); ev.currentTarget.href=(ko?"index.html":"ko.html")+location.hash; });
 
 // ---------- course: nav, syllabus, footers ----------
 const dayEl=n=>$('.day[data-day="'+n+'"]');

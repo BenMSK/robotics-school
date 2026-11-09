@@ -1,0 +1,192 @@
+@@ 1
+<span class="eyebrow">2019 · Hwangbo et al. · Science Robotics</span>
+@@ 2
+Learning agile and dynamic motor skills for legged robots
+@@ 3
+Learn the motors from real data, train the whole controller in a fast simulator, and it runs on the real ANYmal as is.
+@@ 4
+A quadruped's walking, running and get-up controllers can be trained entirely in simulation and work on the real robot straight away, provided the simulator's model of the motors is itself learned from a few minutes of real data.
+@@ 5
+Imagine learning to ride a bike in a video game and then riding a real one. It only works if the game's bike behaves like yours, with brakes that react a little late and pedals that feel springy. The researchers recorded how the robot's real motors react for four minutes and taught the game to copy them. Then the robot practised for nine game-days, which took four hours, and the real robot trotted on its first try.
+@@ 6 attr
+Two block chains and a bar chart. In an idealised simulator the policy's joint target becomes torque instantly through an ideal actuator. In the real ANYmal joint, signal delays, a low-level controller, actuator dynamics, and compliance and damping sit between the command and the torque; the learned actuator net replaces all four. Torque prediction error on validation data: ideal actuator 3.55 newton metres, actuator net 0.740.
+@@ 7
+Idealised simulator: the commanded torque appears at once
+@@ 8
+policy
+@@ 9
+joint targets
+@@ 10
+ideal actuator
+@@ 11
+no delay, unlimited bandwidth
+@@ 12
+rigid-body physics
+@@ 13
+links, contacts, friction
+@@ 14
+Real ANYmal joint: four effects sit between command and torque
+@@ 15
+signal delays
+@@ 16
+many layers
+@@ 17
+low-level
+@@ 18
+controller
+@@ 19
+actuator
+@@ 20
+dynamics
+@@ 21
+compliance
+@@ 22
+and damping
+@@ 23
+the actuator net replaces all four, learned from under 4 min of robot data
+@@ 24
+Torque prediction error on validation data (lower is better)
+@@ 25
+actuator net
+@@ 26
+The reality gap in one joint. A simulator that assumes an ideal motor is off by 3.55 N·m on average; a small network trained on real data is off by 0.740 N·m, close to the torque sensor's 0.2 N·m resolution. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>
+@@ 27
+In 2019 the best controllers for ANYmal, a dog-sized robot of about 32 kg with 12 motors, were model-based: engineers wrote down simplified physics and tuned a controller around it, which the paper says takes months for each new manoeuvre. Reinforcement learning promised to find controllers automatically, but learning on a real legged robot is slow and risky for the hardware, and policies learned in simulation failed on the real machine. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>
+@@ 28
+The authors traced that failure to one place. Rigid links and contacts can be simulated well. The <strong>series-elastic actuators</strong> (a motor that drives the joint through a spring) cannot: an earlier analytical model of this actuator needed nearly one hundred parameters. When the authors trained policies with an ideal actuator model, or with an analytical one they had tuned for more than a week, the real robot could not take a single step without falling. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> <a href="#d5">Day 5</a> explains why geared and elastic actuators are hard to model.
+@@ 29 attr
+Four numbered circles: 1 stochastic rigid-body modelling, 2 train an actuator net with real data, 3 reinforcement learning in simulation with the policy and the actuator net in a loop, 4 deploy on the real ANYmal
+@@ 30
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 1, Hwangbo 2019</a> The whole method in four steps. Look at step 3: inside the simulator, the policy's action passes through the learned actuator net before it becomes a torque on the simulated body.
+@@ 31
+Split the simulator in two. Keep classical physics for the part it gets right (links, joints, contacts). Replace the part it gets wrong (everything between "the policy asked for this joint angle" and "this torque appeared at the joint") with a small neural network trained on recordings from the real robot. The simulator is then both fast and faithful, and a policy trained in it can be copied to the robot unchanged. That last step is called zero-shot <strong>sim-to-real</strong> transfer.
+@@ 32 attr
+Block diagram of the training loop: a rigid-body simulation outputs the robot state; a policy network with 256 and 128 tanh units outputs joint position targets; twelve actuator networks with three layers of 32 softsign units turn position-error and velocity history into joint torques that feed back into the simulation
+@@ 33
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 5, Hwangbo 2019</a> The training loop. Start at the policy net (bottom right) and follow the arrows: position target → actuator net (one per joint, top right) → 12 torques → rigid-body simulation (top left) → new state → back to the policy.
+@@ 34
+<strong>Model the body, and admit the error.</strong> Link masses and inertias come from CAD, with an expected error of up to about 20%. So training uses 30 ANYmal models with randomized centre-of-mass positions (±2 cm), link masses (±15%) and joint positions (±2 cm). This is a small dose of domain randomization (<a href="#p-domrand">Tobin 2017</a>).
+@@ 35
+<strong>Record the real actuators.</strong> The robot's feet trace sine waves of 5–10 cm at 1–25 Hz while people push it around. Logging 12 identical actuators at 400 Hz gives more than a million samples in under 4 minutes.
+@@ 36
+<strong>Train the actuator net.</strong> A network with 3 hidden layers of 32 units predicts the joint torque from the recent position errors and velocities of that joint:
+@@ 37
+τ̂(t) = f<sub>net</sub>( e(t), e(t − 0.01), e(t − 0.02), q̇(t), q̇(t − 0.01), q̇(t − 0.02) )
+@@ 38
+e = q<sub>target</sub> − q  (position error, rad),  q̇ = joint velocity,  times in seconds
+@@ 39
+The two past samples let the network infer what it cannot see directly, such as delays and the state of the controller inside the actuator.
+@@ 40 attr
+Torque against time for a real ANYmal joint: the measured torque and the learned model's prediction lie on top of each other, while the ideal model leads the measurement and overshoots; lower panels show the desired joint position from the policy
+@@ 41
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 6, Hwangbo 2019</a> Does the actuator net work? Compare the dashed green line (measured torque) with the red line (learned model): they overlap. The orange "ideal model" arrives too early and overshoots, which is the error a policy would learn to exploit.
+@@ 42
+<strong>Train the policy with RL.</strong> The policy is a small network (256 and 128 tanh units). It sees the direction of gravity, body velocities, joint angles and velocities, a short joint history, its previous action and the velocity command. It is trained with TRPO, a policy-gradient method (<a href="https://benmsk.github.io/rl-school/#d8">RL School, Day 8</a>), in a simulator that runs at nearly 500,000 steps per second.
+@@ 43
+<strong>Output joint targets, not torques.</strong> The action is a target angle for each joint, tracked by a soft PD loop (<a href="#d6">Day 6</a>). An untrained policy then already stands, where an untrained torque policy collapses.
+@@ 44
+τ = k<sub>p</sub> (q<sub>target</sub> − q) − k<sub>d</sub> q̇,   k<sub>p</sub> = 50 N·m/rad,  k<sub>d</sub> = 0.1 N·m·s/rad
+@@ 45
+<strong>Deploy.</strong> The same network runs on the robot at 200 Hz for locomotion and 100 Hz for getting up. One evaluation takes about 25 µs on one CPU thread.
+@@ 46
+One worked number: locomotion training used 9 days of simulated experience in 4 hours of wall-clock time, so the robot practised 9 × 24 / 4 = 54 times faster than real time, learning included.
+@@ 47
+Try it: the policy was never told which gait to use, and it settled on a trot. Switch the Gait menu from walk to trot and press Play to see why a trot is harder to keep upright.
+@@ 48
+Notice: in the default walk, at phase 0.125, three feet are down (RF, LH, RH), the support triangle covers 520 cm² and the CoM sits 0.91 cm inside it; the walk is statically stable 100% of the cycle. In the trot only two feet are down, the support area is 0 (a line), the margin reads −1.29 cm and the gait is statically stable 0% of the time. A trotting robot is always falling and catching itself, and the learned policy handles that balance without a hand-written rule.
+@@ 49 attr
+Five panels: A, footfall pattern of the learned trot at 1 metre per second; B, commanded, simulated and real velocity over time; C, velocity error against commanded velocity; D, mechanical power against speed; E, joint torque against speed, each comparing the learned controller with a flying trot and a dynamic walk from the model-based controller
+@@ 50
+<a class="src" href="https://arxiv.org/abs/1901.08652">Figure 2, Hwangbo 2019</a> Learned against model-based. In C, D and E the red crosses are the learned policy; the orange circles and green dots are two gaits of the earlier model-based controller. Lower is better in all three. Panel B shows simulation and reality agreeing.
+@@ 51
+Measure
+@@ 52
+Learned policy
+@@ 53
+Best model-based controller
+@@ 54
+Velocity error, random commands
+@@ 55
+Yaw-rate error
+@@ 56
+0.174 rad/s
+@@ 57
+0.278 rad/s
+@@ 58
+Average joint torque
+@@ 59
+Average mechanical power
+@@ 60
+Top speed on the robot
+@@ 61
+1.2 m/s (previous record)
+@@ 62
+A second policy, trained for speed, reached 1.5 m/s on hardware (1.58 m/s in simulation, for a 1.6 m/s command) while using the full 40 N·m and 12 rad/s of the motors. A third learned to get up after a fall: placed in nine different poses, including nearly upside down, the robot righted itself every time, in under 3 seconds in the example shown. Training took 4 hours for locomotion and about 11 hours (79 simulated days) for recovery, on one desktop PC with one GPU. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>
+@@ 63
+This paper opened the "train in simulation, deploy with no fine-tuning" era of legged locomotion. It showed a learned controller beating a mature model-based one on accuracy, speed and energy on the same robot, and it made learned actuator models a standard sim-to-real tool. The same group then added a privileged teacher and a student trained <a href="#p-dagger">DAgger-style</a> to cross moss, mud and Alpine trails. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a> <a class="src" href="https://arxiv.org/abs/2201.08117">Miki 2022</a> <a href="#d12">Day 12</a> compares this route with model-predictive control, and <a href="#d13">Day 13</a> places it among the sim-to-real remedies.
+@@ 64
+One policy per task. The authors note that one network "manifests single-faceted behaviors": walking, sprinting and getting up are three separate policies.
+@@ 65
+The reward and the starting-state distribution are designed by hand: about two days of tuning for locomotion and about a week for recovery.
+@@ 66
+Each actuator is modelled on its own. Actuators that share dynamics, such as hydraulic cylinders on one accumulator, would break that assumption.
+@@ 67
+The actuator net is less accurate on data from the trained policies (0.966 N·m) than on its validation data (0.740 N·m).
+@@ 68
+The height estimate assumes flat ground. Rough terrain came with the 2020 and 2022 follow-ups.
+@@ 69
+The journal version is behind a paywall; the arXiv preprint has the same figures. Read Fig. 1, then the Methods part on "Modeling the actuation" with Fig. 5 and Fig. 6, then Fig. 2. Skim the reward terms in the supplement.
+@@ 70
+"Flying trot (12)" and "Dynamic walk (12)" in the legends are gaits of the <em>model-based</em> controller of reference 12, not learned gaits.
+@@ 71
+The text says the model-based controller's velocity error is "about 95% higher". The two numbers printed, 0.231 and 0.143 m/s, differ by about 62%. Quote the numbers.
+@@ 72
+"1000× real time" is the raw simulator speed; 54× is the whole training run. Both are right.
+@@ 73
+The arXiv HTML rendering shows "33 hidden layers of 3232 units". It is a rendering glitch for 3 layers of 32.
+@@ 74
+Q1. What did the authors learn from real robot data before running any reinforcement learning?
+@@ 75
+The walking gait, from motion capture of dogs
+@@ 76
+The reward function, from human ratings
+@@ 77
+A model of each actuator: torque from position-error and velocity history
+@@ 78
+The friction of the lab floor
+@@ 79
+The actuator net is the only part trained on real data: under 4 minutes of logs. The gait was not given at all; the trot emerged from the reward.
+@@ 80
+Q2. Locomotion training used 9 simulated days in 4 hours of wall-clock time. How much faster than real time is that?
+@@ 81
+9 days × 24 h = 216 h of experience in 4 h: 216 / 4 = 54. The 1000× in the paper is the simulator's raw speed, before the cost of learning; 216 forgets to divide.
+@@ 82
+Q3. What happened when the same policy was trained with an ideal actuator model instead of the learned one?
+@@ 83
+It walked, about 25% slower
+@@ 84
+It walked the same, with more torque
+@@ 85
+It worked in the lab but not outdoors
+@@ 86
+The real robot could not take a single step without falling
+@@ 87
+Both the ideal and the hand-tuned analytical actuator model produced policies that fell at once, with violently shaking legs. The 25% is the speed gain over the previous record, a different result.
+@@ 88
+Q4. What does the policy network output?
+@@ 89
+Motor torques, sent straight to the drives
+@@ 90
+Joint position targets, tracked by a soft PD loop
+@@ 91
+Foot positions for an inverse-kinematics solver
+@@ 92
+A gait name: walk, trot or bound
+@@ 93
+Position targets with k<sub>p</sub> = 50 N·m/rad. A random position policy already stands, so training starts from something useful; a random torque policy just falls.
+@@ 94
+J. Hwangbo, J. Lee, A. Dosovitskiy, D. Bellicoso, V. Tsounis, V. Koltun, M. Hutter. "Learning agile and dynamic motor skills for legged robots." Science Robotics 4(26), eaau5872, 2019. Preprint: <a href="https://arxiv.org/abs/1901.08652">arXiv 1901.08652</a> (v1; figures from the <a href="https://arxiv.org/html/1901.08652v1">HTML rendering</a>).
+@@ 95
+J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter. "Learning Quadrupedal Locomotion over Challenging Terrain." Science Robotics 5(47), 2020. <a href="https://arxiv.org/abs/2010.11251">arXiv 2010.11251</a>.
+@@ 96
+T. Miki, J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter. "Learning robust perceptive locomotion for quadrupedal robots in the wild." Science Robotics 7(62), 2022. <a href="https://arxiv.org/abs/2201.08117">arXiv 2201.08117</a>.

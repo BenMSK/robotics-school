@@ -1,0 +1,186 @@
+@@ 1
+<span class="eyebrow">1960 · R. E. Kalman · Journal of Basic Engineering 82(1)</span>
+@@ 2
+A New Approach to Linear Filtering and Prediction Problems
+@@ 3
+Track a changing quantity through noisy readings by carrying forward only the latest estimate and its uncertainty: predict, compare with the new reading, correct, repeat.
+@@ 4
+Describe the signal as the state of a linear system shaken by white noise, and the best estimate after each new reading is the old estimate pushed through the model plus a gain times the surprise, where the gain comes from an error covariance that follows its own step-by-step recursion. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a>
+@@ 5
+Walk across a field with your eyes shut, counting steps. Every few seconds a friend shouts roughly where you are. Your counting drifts and your friend is a bit sloppy, so neither can be trusted alone. Each time your friend shouts, you move your guess part of the way toward the shout: a big move if you have been walking blind for a long time, a small move if your friend is known for wild guesses. You never need to remember the whole walk. You keep two things: your latest guess, and how sure you are of it.
+@@ 6
+By 1960 the standard tool for pulling a signal out of noise was the Wiener filter. Kalman's introduction lists four limitations that, in his words, "seriously curtail" its practical usefulness: <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a>
+@@ 7
+The optimal filter comes out as an impulse response, and building a filter from that is "not a simple task".
+@@ 8
+Computing that impulse response numerically is "often quite involved and poorly suited to machine computation".
+@@ 9
+Every generalization, such as statistics that change over time or a memory that keeps growing, needs a new derivation.
+@@ 10
+"The mathematics of the derivations are not transparent."
+@@ 11
+For a robot the second and third are fatal. A robot's statistics change as it moves, its data never stop arriving, and the answer is needed inside a control loop (<a href="#d1">Day 1</a>).
+@@ 12 attr
+Top: three bell curves on a position axis. A wide prior belief centred at 10 metres with standard deviation 2, a narrower sensor reading at 12 metres with standard deviation 1, and their fusion at 11.6 metres with standard deviation 0.89, narrower than both. Bottom: after a move of plus 1 metre the fused belief shifts to 12.6 metres and widens to standard deviation 1.14.
+@@ 13
+Update: weigh belief against reading
+@@ 14
+belief 10 m, σ 2 m
+@@ 15
+reading 12 m, σ 1 m
+@@ 16
+gain K = 4/(4 + 1) = 0.8
+@@ 17
+fused 11.6 m, σ 0.89 m
+@@ 18
+Predict: move +1 m, the belief spreads
+@@ 19
+next belief 12.6 m, σ 1.14 m
+@@ 20
+One turn of the filter in one dimension. The update moves the estimate 80% of the way to the reading, because the belief was four times less certain (variance 4 against 1), and the result is narrower than both. The prediction then shifts it and adds the motion's own variance (0.8 + 0.5 = 1.3 m²). Only a mean and a variance cross from one turn to the next.
+@@ 21
+Kalman changes the description of the problem, not the goal. Instead of asking for a filter's impulse response, he describes the signal itself as the <strong>state</strong> of a linear system driven by white noise: a list of numbers that is "the least amount of data one has to know about the past behavior of the system in order to predict its future behavior". <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a> If the state sums up the past, the estimator can be recursive: old estimate in, new reading in, new estimate out, and the old data can be thrown away.
+@@ 22
+He treats the best estimate as an <strong>orthogonal projection</strong>: the part of the unknown state that can be explained by the readings so far. That view needs only means and covariances, "no other statistical data are needed", and it gives one derivation that covers stationary and nonstationary problems alike. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a>
+@@ 23
+The paper's Problem I is a linear model with a random push u(t) at every step, observed through a matrix M (equations 16 and 17):
+@@ 24
+Theorem 3 says the best prediction of the next state is itself produced by a linear system of the same shape, driven by the readings (equation 21):
+@@ 25
+and the matrices in it come from three lines that are run once per time step (equations 28 to 30), starting from the covariance P*(t<sub>0</sub>) of the first guess:
+@@ 26
+P*(t) is the covariance of the prediction error and Q(t) the covariance of the push u(t). None of the three lines contains a measurement: how much to trust each reading can be worked out before any data arrive. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a>
+@@ 27 attr
+Block diagram. The reading y of t enters a summing junction where the predicted reading is subtracted. The difference, the innovation, is multiplied by the gain Delta star and added to the output of the transition matrix Phi. The sum, the next prediction, passes through a unit delay to become the current prediction, which feeds both the transition matrix and the measurement matrix M. A dashed box around the second junction, the delay and Phi is labelled model of the random process.
+@@ 28
+model of the random process
+@@ 29
+innovation
+@@ 30
+gain
+@@ 31
+unit delay
+@@ 32
+predicted reading M(t)·x*(t|t−1)
+@@ 33
+The optimal filter, redrawn from the paper's Figure 3 (the paper's extra output branch for predicting further ahead is left out). The filter contains a copy of the process model, in the dashed box. It predicts the next reading, subtracts the prediction from the real one, and feeds the difference back through the gain. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Fig. 3, Kalman 1960</a>
+@@ 34
+Textbooks today split the same recursion into two moves, a split that came from NASA Ames within a year of the paper. <a class="src" href="https://ntrs.nasa.gov/citations/19860003843">McGee &amp; Schmidt 1985</a> <strong>Predict</strong> pushes the estimate and its covariance through the model. <strong>Update</strong> corrects them with the reading z:
+@@ 35
+In the paper
+@@ 36
+Today
+@@ 37
+What it is
+@@ 38
+Transition matrix: how the state moves in one step
+@@ 39
+Measurement matrix: which part of the state the sensor sees
+@@ 40
+Covariance of the random push (process noise)
+@@ 41
+Covariance of the prediction error, before the reading
+@@ 42
+Gain of the one-step predictor
+@@ 43
+x⁻ of the next step
+@@ 44
+Best prediction one step ahead
+@@ 45
+(not there)
+@@ 46
+Sensor noise: in 1960 it is carried as extra components of the state
+@@ 47
+With numbers, in one dimension (F = H = 1), as in the first figure: the belief is 10 m with variance 4 m², the reading is 12 m with variance 1 m². K = 4/(4 + 1) = 0.8, the estimate becomes 10 + 0.8 × (12 − 10) = 11.6 m, and its variance (1 − 0.8) × 4 = 0.8 m². <a href="#d8">Day 8</a> derives this from the product of two bell curves and then builds the matrix version.
+@@ 48
+Try it: press Play. The filter tracks a cart that moves at a roughly constant speed, seeing only noisy position readings. Then drag σ<sub>a</sub> (the Q the filter believes) down to 0.01 and watch the band.
+@@ 49
+Notice: at the defaults the gain settles to K<sub>∞</sub> = [0.0952, 0.0476] and the band to ±0.617 m (σ = 0.3085 m), whatever the readings turn out to be: the covariance recursion never looks at them. For this seed the raw readings have an RMSE of 1.003 m and the filter 0.278 m, 3.6 times smaller, and the truth stays inside the band in 197 of 200 steps.
+@@ 50
+The paper has no experiments. Its results are theorems, and Kalman is exact about which are new: "Only Theorems 3 and 4 are original." Theorem 3 is the recursive filter above. Theorem 4 shows that the filtering problem is the mirror image (the <strong>dual</strong>) of the noise-free optimal regulator problem in control, so a solution of one is a solution of the other. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a> The abstract adds that the same formulation covers stationary and nonstationary statistics and growing-memory and infinite-memory filters "without modification".
+@@ 51
+Two examples are solved in closed form. The second is a particle that leaves the origin with an unknown constant velocity while its position is measured in correlated noise: the ancestor of the cart in the widget. There the noise is written as a third state x<sub>3</sub>, next to position and velocity. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a>
+@@ 52
+For a feel of the size of the gain, the widget's model over 1000 random seeds gives a typical error of about 1.00 m for the raw readings and 0.33 m for the filter (our simulation, not a figure from the paper).
+@@ 53
+The filter fitted the digital computers that were just arriving. In the fall of 1960 Kalman visited Stanley Schmidt at NASA's Ames Research Center, where the team was studying navigation for a flight around the Moon. Ames adapted the filter to nonlinear problems by linearizing about the current best estimate (the <strong>extended Kalman filter</strong>), split it into separate time-update and measurement-update steps, and had it working in simulation by early 1961. The results went to the MIT Instrumentation Laboratory for possible use in Apollo's on-board guidance, and a square-root form of the filter devised there by Potter "was used for the Apollo system". The navigation system of the C-5A transport aircraft was the first Kalman filter to run in real time in the air. <a class="src" href="https://ntrs.nasa.gov/citations/19860003843">McGee &amp; Schmidt 1985</a>
+@@ 54
+In this course the filter is the centre of <a href="#d8">Day 8</a>. The same lesson uses it to fuse an IMU with GPS, and <a href="#p-fastslam">FastSLAM</a> runs many small Kalman filters, one per landmark, inside every particle.
+@@ 55
+<strong>Linear models, Gaussian noise.</strong> For those the filter is the best possible estimator. For other noise it is only the best <em>linear</em> one, and the paper's own footnote says nonlinear filters may do better. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a>
+@@ 56
+<strong>It believes its model.</strong> F, H, Q and R are claims about the world, and the paper sets aside the question of where they come from, calling the fitting of models to data "a subtle and presently largely unsolved problem". In our tests over 300 seeds, telling the filter that the process noise is 50 times smaller than it is (σ<sub>a</sub> = 0.01 for a true 0.5) nearly doubles the error, 0.64 m against 0.33 m, and its ±2σ band then covers the truth only about 60% of the time.
+@@ 57
+<strong>Nonlinear systems need a patch.</strong> The extended filter is accurate to first order and can diverge from a bad starting guess; the unscented filter pushes a few sample points through the true nonlinearity and needs no Jacobians. <a class="src" href="https://groups.seas.harvard.edu/courses/cs281/papers/unscented.pdf">Wan &amp; van der Merwe 2000</a>
+@@ 58
+<strong>One bump only.</strong> A mean and a covariance cannot say "I am in one of these two corridors". That gap is what <a href="#p-mcl">Monte Carlo localization</a> filled with particles. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 59
+<strong>Arithmetic.</strong> On short-word flight computers the covariance recursion lost precision, which is why square-root forms were developed. <a class="src" href="https://ntrs.nasa.gov/citations/19860003843">McGee &amp; Schmidt 1985</a>
+@@ 60
+The ASME original is paywalled and we could not open it. A free transcription by John Lukesh (2002) is hosted at Yale; its page breaks follow the journal's, but the equations were retyped by hand, the transcriber warns of possible errors and suspects that a matrix product in equation 32 is printed in the wrong order. The equations on this page are quoted from that copy. <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a> A route through its eleven pages:
+@@ 61
+Introduction: the four limitations and the highlights numbered (5) to (9). This is the paper in one page.
+@@ 62
+Skim "Optimal Estimates" and "Orthogonal Projections". Keep one fact: the best estimate is a projection, and its error is uncorrelated with every reading used.
+@@ 63
+"Solution of the Wiener Problem": Problem I, then Theorem 3 with Figure 3. Compare equations 28 to 30 with the modern predict and update.
+@@ 64
+Example 2, to see the recursion solved by hand. Read the duality section once for the idea; leave the Appendix unless you want the probability background.
+@@ 65
+Notation traps. The paper estimates the <em>next</em> state from readings up to now, x*(t+1 | t), so its gain Δ* is F·K, not K. A prime (′) means transpose. And there is no R: the observation y = Mx has no noise term of its own, which is why equation 28 inverts M P* Mᵀ with nothing added. To model a noisy sensor in the paper's form, add the noise to the state, as Example 2 does.
+@@ 66
+Q1. What does a Kalman filter have to store between one reading and the next?
+@@ 67
+Every past reading, so it can refit them all
+@@ 68
+The latest state estimate and its error covariance
+@@ 69
+The impulse response of the optimal filter
+@@ 70
+A window of the last few readings
+@@ 71
+The state sums up everything about the past that matters for the future, so the estimate and its covariance are enough. The impulse response is what the Wiener filter delivers, and it was the first limitation Kalman listed.
+@@ 72
+Q2. Your belief is 10 m with variance 4 m². A sensor reads 12 m with variance 1 m². What is the updated belief?
+@@ 73
+11.0 m, variance 2.5 m²
+@@ 74
+12.0 m, variance 1 m²
+@@ 75
+10.4 m, variance 0.8 m²
+@@ 76
+11.6 m, variance 0.8 m²
+@@ 77
+K = 4/(4 + 1) = 0.8, so the estimate moves 80% of the way: 10 + 0.8 × 2 = 11.6 m, with variance (1 − 0.8) × 4 = 0.8 m². The plain average (11.0) ignores that the sensor is four times more certain; 10.4 applies the gain backwards.
+@@ 78
+Q3. Equation 28 of the paper inverts M P* Mᵀ, with no "+ R" as in modern texts. Why?
+@@ 79
+In the paper's model the observation has no separate noise term; sensor noise is carried as extra state components
+@@ 80
+Kalman assumed perfect, noise-free sensors
+@@ 81
+R is added later, in equation 30
+@@ 82
+It is an error in the free transcription
+@@ 83
+Problem I reads y = Mx. Example 2 shows the trick: the correlated measurement noise is a third state x₃, and the sensor sees position plus x₃. Equation 30 adds Q, the process noise, which is a different thing.
+@@ 84
+Q4. You tell the filter that the process noise is 50 times smaller than it really is. What happens?
+@@ 85
+The gain grows and the estimate becomes as jittery as the raw readings
+@@ 86
+Nothing: the gain depends only on the sensor noise
+@@ 87
+The gain shrinks, the filter trusts its model too much and lags, and its error band becomes too narrow to contain the truth
+@@ 88
+The filter notices the mismatch and corrects Q by itself
+@@ 89
+A small Q says "my model is nearly perfect", so readings are nearly ignored. In our tests the error almost doubles (0.64 m against 0.33 m) and the ±2σ band covers the truth about 60% of the time. The plain filter has no way to notice: the covariance recursion never looks at the data.
+@@ 90
+R. E. Kalman (1960). A New Approach to Linear Filtering and Prediction Problems. <em>Trans. ASME, Journal of Basic Engineering</em> 82(1):35–45. doi:10.1115/1.3662552 (<a href="https://api.crossref.org/works/10.1115/1.3662552">Crossref record</a>). Read in the <a href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">transcription by J. Lukesh (2002) hosted at Yale</a> (accessed 2026-11-09); the ASME original was not opened.
+@@ 91
+L. A. McGee &amp; S. F. Schmidt (1985). Discovery of the Kalman Filter as a Practical Tool for Aerospace and Industry. NASA TM-86847, Ames Research Center. <a href="https://ntrs.nasa.gov/citations/19860003843">ntrs.nasa.gov</a>.
+@@ 92
+E. A. Wan &amp; R. van der Merwe (2000). The Unscented Kalman Filter for Nonlinear Estimation. <a href="https://groups.seas.harvard.edu/courses/cs281/papers/unscented.pdf">PDF</a>.
+@@ 93
+F. Dellaert, D. Fox, W. Burgard &amp; S. Thrun (1999). Monte Carlo Localization for Mobile Robots. ICRA 1999. <a href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">PDF</a>.

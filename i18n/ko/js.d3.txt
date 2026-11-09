@@ -1,0 +1,372 @@
+@@ arm2
+"Two-link arm: forward kinematics by hand"
+==
+"2-link 팔: forward kinematics 손으로 계산하기"
+@@ arm2
+"Set the two joint angles, or drag the elbow or the tip. The tip is the sum of the two link vectors; the coloured bars on the axes are each link's share of x and y."
+==
+"joint 각도 두 개를 정하거나 팔꿈치나 끝을 드래그해 보세요. 끝은 두 link 벡터의 합입니다. 축 위의 색 막대는 각 link가 x와 y에 보태는 몫입니다."
+@@ arm2
+"Two-link planar arm with link lengths 1.0 and 0.7 metres; the tip position is shown with its x and y components"
+==
+"link 길이가 1.0 m와 0.7 m인 2-link 평면 팔. 끝의 위치를 x, y 성분과 함께 표시"
+@@ arm2
+"shaded: every reachable tip, 0.3 ≤ r ≤ 1.7 m (8.80 m²)"
+==
+"음영: 도달 가능한 모든 끝, 0.3 ≤ r ≤ 1.7 m (8.80 m²)"
+@@ arm2
+"tip ("
+==
+"끝 ("
+@@ arm2
+"elbow ("
+==
+"팔꿈치 ("
+@@ arm2
+"Elbow e (m)"
+==
+"팔꿈치 e (m)"
+@@ arm2
+"Tip p (m)"
+==
+"끝 p (m)"
+@@ arm2
+"Distance r"
+==
+"거리 r"
+@@ arm2
+"√(1.49 + 1.4 cos θ₂), law of cosines"
+==
+"√(1.49 + 1.4 cos θ₂), 코사인 법칙"
+@@ arm2
+"Tool angle φ"
+==
+"tool 각도 φ"
+@@ arm2
+"other elbow: ("
+==
+"다른 팔꿈치: ("
+@@ arm2
+"°) reaches the same tip"
+==
+"°)도 같은 끝에 닿음"
+@@ arm2
+"θ₁ + θ₂: where link 2 points"
+==
+"θ₁ + θ₂: link 2가 향하는 방향"
+@@ arm2
+"θ₁ (shoulder)"
+==
+"θ₁ (어깨)"
+@@ arm2
+"θ₂ (elbow, relative to link 1)"
+==
+"θ₂ (팔꿈치, link 1 기준)"
+@@ arm2
+"Show workspace"
+==
+"Workspace 보기"
+@@ arm2
+"Other elbow (Day 4)"
+==
+"다른 팔꿈치 (Day 4)"
+@@ dh3d
+"Day 4 target"
+==
+"Day 4 목표"
+@@ dh3d
+"The shoulder axis z₁ ends up horizontal: α₁ = 90° tips z sideways after the 0.1625 m climb."
+==
+"어깨 축 z₁은 결국 수평이 됩니다. 0.1625 m 올라간 뒤 α₁ = 90°가 z를 옆으로 눕힙니다."
+@@ dh3d
+"a₂ = −0.425 m is the upper arm. The minus sign means frame 2 sits on the −x₂ side of joint 2."
+==
+"a₂ = −0.425 m는 위팔입니다. 음수 부호는 frame 2가 joint 2의 −x₂ 쪽에 있다는 뜻입니다."
+@@ dh3d
+"a₃ = −0.3922 m is the forearm. Axes 2, 3 and 4 are parallel, so α₂ = α₃ = 0."
+==
+"a₃ = −0.3922 m는 아래팔입니다. 축 2, 3, 4가 평행하므로 α₂ = α₃ = 0입니다."
+@@ dh3d
+"d₄ = 0.1333 m is the sideways offset of the wrist, measured along joint 4's own axis."
+==
+"d₄ = 0.1333 m는 손목이 옆으로 비켜난 offset이며, joint 4 자신의 축을 따라 잽니다."
+@@ dh3d
+"d₅ = 0.0997 m runs along the wrist-2 axis; α₅ = −90° turns z towards the last axis."
+==
+"d₅ = 0.0997 m는 wrist-2 축을 따라 이어집니다. α₅ = −90°는 z를 마지막 축 쪽으로 돌립니다."
+@@ dh3d
+"d₆ = 0.0996 m reaches the flange face. Frame 6 is the tool flange."
+==
+"d₆ = 0.0996 m로 flange 면에 닿습니다. frame 6이 tool flange입니다."
+@@ dh3d
+"UR5e: forward kinematics, frame by frame"
+==
+"UR5e: frame별로 따라가는 forward kinematics"
+@@ dh3d
+"Six joint sliders drive the real UR5e DH table: T₀₆ = A₁A₂A₃A₄A₅A₆. Pick a frame to see one row of the table at work: the four moves that carry frame i−1 to frame i."
+==
+"joint 슬라이더 여섯 개가 실제 UR5e DH 표를 움직입니다: T₀₆ = A₁A₂A₃A₄A₅A₆. frame을 고르면 표의 한 행이 하는 일이 보입니다. frame i−1을 frame i로 옮기는 네 가지 동작입니다."
+@@ dh3d
+"3-D model of a UR5e robot arm built from its DH table, with the base and flange frames; drag to turn it"
+==
+"DH 표로 만든 UR5e 로봇 팔의 3-D 모델과 base frame, flange frame. 드래그해서 돌리기"
+@@ dh3d
+"arm"
+==
+"팔"
+@@ dh3d
+"all"
+==
+"전체"
+@@ dh3d
+"Flange position p (m)"
+==
+"flange 위치 p (m)"
+@@ dh3d
+"last column of T₀₆"
+==
+"T₀₆의 마지막 열"
+@@ dh3d
+"Rotation R₀₆"
+==
+"회전 R₀₆"
+@@ dh3d
+"3rd column = tool z: straight down"
+==
+"셋째 열 = tool z: 정확히 아래 방향"
+@@ dh3d
+"columns = flange x, y, z axes"
+==
+"각 열 = flange의 x, y, z 축"
+@@ dh3d
+"From the base axis"
+==
+"base 축에서의 거리"
+@@ dh3d
+"√(x² + y²); 0.8497 m at q = 0"
+==
+"√(x² + y²); q = 0에서 0.8497 m"
+@@ dh3d
+"<b>Overview.</b> Base frame {0} and flange frame {6} are drawn. Press <i>frame →</i> to walk the table: frame i = frame i−1 · A<sub>i</sub>, with A<sub>i</sub> = Rot<sub>z</sub>(θ<sub>i</sub>)·Trans<sub>z</sub>(d<sub>i</sub>)·Trans<sub>x</sub>(a<sub>i</sub>)·Rot<sub>x</sub>(α<sub>i</sub>)."
+==
+"<b>개요.</b> base frame {0}과 flange frame {6}을 그렸습니다. <i>frame →</i>을 눌러 표를 따라가 보세요. frame i = frame i−1 · A<sub>i</sub>이고, A<sub>i</sub> = Rot<sub>z</sub>(θ<sub>i</sub>)·Trans<sub>z</sub>(d<sub>i</sub>)·Trans<sub>x</sub>(a<sub>i</sub>)·Rot<sub>x</sub>(α<sub>i</sub>)입니다."
+@@ dh3d
+"<b>Frame 0</b> is the base frame. Its z<sub>0</sub> axis is joint 1's axis, pointing up. Every other frame is built from this one, one table row at a time."
+==
+"<b>Frame 0</b>은 base frame입니다. z<sub>0</sub> 축이 joint 1의 축이며 위를 향합니다. 다른 모든 frame은 여기서 시작해 표의 행을 하나씩 거치며 만들어집니다."
+@@ dh3d
+"<b>All seven frames.</b> In standard DH, frame i sits on the axis of joint i+1 (z<sub>i</sub> is that axis), at the far end of link i. Frames 4 and 5 are only 0.1 m apart."
+==
+"<b>frame 일곱 개 전체.</b> standard DH에서 frame i는 joint i+1의 축 위(z<sub>i</sub>가 그 축), link i의 먼 쪽 끝에 놓입니다. frame 4와 5는 0.1 m밖에 떨어져 있지 않습니다."
+@@ dh3d
+" (zero: nothing to do)"
+==
+" (0: 할 일 없음)"
+@@ dh3d
+"</b>, using row "+i+" of the table:<ol style=\"margin:.3em 0 .4em\">"
+==
+"</b>, 표의 "+i+"행 사용:<ol style=\"margin:.3em 0 .4em\">"
+@@ dh3d
+"): turn about z"+jm+", the joint "+i+" axis"
+==
+"): z"+jm+" 둘레로 회전, joint "+i+"의 축"
+@@ dh3d
+" m): slide along z"+jm+no(d)
+==
+" m): z"+jm+" 따라 이동"+no(d)
+@@ dh3d
+" m): slide along the new x"
+==
+" m): 새 x 따라 이동"
+@@ dh3d
+"): twist about that x"
+==
+"): 그 x 둘레로 비틀기"
+@@ dh3d
+"Presets:"
+==
+"프리셋:"
+@@ dh3d
+"DH frames:"
+==
+"DH frame:"
+@@ workspace
+"Workspace by sampling joint angles"
+==
+"joint 각도 sampling으로 구하는 workspace"
+@@ workspace
+"N random joint pairs inside the limits (right), each pushed through forward kinematics (left). The shaded region is the exact reachable set; the dots are where the samples landed."
+==
+"limit 안에서 뽑은 무작위 joint 쌍 N개(오른쪽)를 각각 forward kinematics에 통과시킵니다(왼쪽). 음영 영역은 정확한 도달 가능 집합이고, 점은 sample이 떨어진 곳입니다."
+@@ workspace
+"Left: reachable region and sampled tip positions of a two-link arm with joint limits. Right: the same samples in joint space, inside the joint-limit box."
+==
+"왼쪽: joint limit이 있는 2-link 팔의 도달 가능 영역과 sample로 얻은 끝 위치. 오른쪽: joint-limit 상자 안에 joint space로 나타낸 같은 sample."
+@@ workspace
+"exact reachable set"
+==
+"정확한 도달 집합"
+@@ workspace
+"one sample = one tip"
+==
+"sample 1개 = 끝 1개"
+@@ workspace
+"no joint limits"
+==
+"joint limit 없음"
+@@ workspace
+fmtN(N)+" joint samples (seed 42) · tips span x "
+==
+"joint sample "+fmtN(N)+"개 (seed 42) · 끝의 범위: x "
+@@ workspace
+" to "
+==
+" ~ "
+@@ workspace
+"Exact area"
+==
+"정확한 넓이"
+@@ workspace
+"% vs "
+==
+"% (limit 없을 때 "
+@@ workspace
+" m² with no limits"
+==
+" m² 대비)"
+@@ workspace
+"Cell count ("
+==
+"셀 개수 ("
+@@ workspace
+" m cells)"
+==
+" m 셀)"
+@@ workspace
+" cells hold a sample: biased"
+==
+"개 셀에 sample 있음: 편향됨"
+@@ workspace
+fmtN(hit)+" of "+fmtN(N)+" box points reachable"
+==
+"상자의 점 "+fmtN(N)+"개 중 "+fmtN(hit)+"개 도달 가능"
+@@ workspace
+"Radius reached"
+==
+"도달 반지름"
+@@ workspace
+"samples; exact "
+==
+"sample 기준; 정확한 값 "
+@@ workspace
+"Samples N"
+==
+"sample 수 N"
+@@ workspace
+"Cell size"
+==
+"셀 크기"
+@@ workspace
+"No limits"
+==
+"limit 없음"
+@@ d3derive
+"Two joint axes with the moving frame after "+k+" of the four DH moves"
+==
+"joint 축 두 개와, DH 동작 네 개 중 "+k+"개를 마친 뒤의 움직이는 frame"
+@@ d3derive
+"joint i axis"
+==
+"joint i 축"
+@@ d3derive
+"joint i+1 axis"
+==
+"joint i+1 축"
+@@ d3derive
+"turn θᵢ about z"
+==
+"z 둘레로 θᵢ 회전"
+@@ d3derive
+"slide dᵢ along z"
+==
+"z 따라 dᵢ 이동"
+@@ d3derive
+"slide aᵢ along x"
+==
+"x 따라 aᵢ 이동"
+@@ d3derive
+"twist αᵢ about x"
+==
+"x 둘레로 αᵢ 비틀기"
+@@ d3derive
+"before the moves"
+==
+"동작 전"
+@@ d3derive
+"Aᵢ is complete"
+==
+"Aᵢ 완성"
+@@ d3derive
+"moves so far"
+==
+"지금까지 동작"
+@@ d3derive
+"Start on the joint axis"
+==
+"joint 축에서 시작"
+@@ d3derive
+"Frame i−1 sits on joint i's axis: z<sub>i−1</sub> points along it. The goal is a 4×4 that carries this frame onto frame i, which sits on joint i+1's axis. Nothing has moved yet:"
+==
+"frame i−1은 joint i의 축 위에 있고, z<sub>i−1</sub>이 그 축 방향을 향합니다. 목표는 이 frame을 joint i+1의 축 위에 있는 frame i로 옮기는 4×4 행렬입니다. 아직 아무것도 움직이지 않았습니다:"
+@@ d3derive
+"Turn θ about z"
+==
+"z 둘레로 θ 회전"
+@@ d3derive
+"Spin about the joint axis until x points along the <em>common normal</em>, the shortest line to the next axis. For a revolute joint this θ<sub>i</sub> is the joint variable. Write c = cos θ<sub>i</sub>, s = sin θ<sub>i</sub>:"
+==
+"x가 <em>common normal</em>, 곧 다음 축까지의 최단 직선을 향할 때까지 joint 축 둘레로 돌립니다. revolute joint에서는 이 θ<sub>i</sub>가 joint 변수입니다. c = cos θ<sub>i</sub>, s = sin θ<sub>i</sub>로 씁니다:"
+@@ d3derive
+"Slide d along z"
+==
+"z 따라 d 이동"
+@@ d3derive
+"Slide along the same axis to the foot of the common normal. A pure z move changes only the z entry of the last column. Turning and sliding along one axis commute, so their order does not matter."
+==
+"같은 축을 따라 common normal이 시작되는 지점까지 밉니다. z 방향의 순수한 이동은 마지막 열의 z 성분만 바꿉니다. 한 축에 대한 회전과 그 축을 따른 이동은 교환 가능하므로 순서는 상관없습니다."
+@@ d3derive
+"Slide a along the new x"
+==
+"새 x 따라 a 이동"
+@@ d3derive
+"Walk the length a<sub>i</sub> of the common normal along the <em>new</em> x, which points at angle θ<sub>i</sub> in the old frame. That is where a·c and a·s in the last column come from."
+==
+"common normal의 길이 a<sub>i</sub>만큼 <em>새</em> x를 따라 걷습니다. 새 x는 이전 frame에서 각도 θ<sub>i</sub> 방향을 가리킵니다. 마지막 열의 a·c와 a·s가 여기서 나옵니다."
+@@ d3derive
+"Twist α about x"
+==
+"x 둘레로 α 비틀기"
+@@ d3derive
+"Roll about the new x until z lies along joint i+1's axis. The origin stays put; only the y and z columns change (with cα = cos α<sub>i</sub>, sα = sin α<sub>i</sub>). This is the standard DH link transform:"
+==
+"z가 joint i+1의 축과 나란해질 때까지 새 x 둘레로 돌립니다. 원점은 그대로이고 y 열과 z 열만 바뀝니다(cα = cos α<sub>i</sub>, sα = sin α<sub>i</sub>). 이것이 standard DH link transform입니다:"
+@@ d3derive
+"Read it, check it"
+==
+"읽고 확인하기"
+@@ d3derive
+"Columns 1–3 are frame i's axes written in frame i−1; column 4 is its origin (<a href=\"#d2\">Day 2</a>). Check with the UR5e's first row, θ<sub>1</sub> = 0, d<sub>1</sub> = 0.1625 m, a<sub>1</sub> = 0, α<sub>1</sub> = 90°:"
+==
+"1–3열은 frame i−1에서 쓴 frame i의 축이고, 4열은 frame i의 원점입니다(<a href=\"#d2\">Day 2</a>). UR5e의 첫 행 θ<sub>1</sub> = 0, d<sub>1</sub> = 0.1625 m, a<sub>1</sub> = 0, α<sub>1</sub> = 90°로 확인해 봅니다:"
+@@ d3derive
+"Column 3 says z<sub>1</sub> = (0, −1, 0): the shoulder axis is horizontal. Column 4 says o<sub>1</sub> = (0, 0, 0.1625) m: 16.25 cm up the base axis. The widget above draws exactly this frame when you pick frame 1."
+==
+"3열을 보면 z<sub>1</sub> = (0, −1, 0)이므로 어깨 축은 수평입니다. 4열을 보면 o<sub>1</sub> = (0, 0, 0.1625) m이므로 base 축을 따라 16.25 cm 위에 있습니다. 위의 위젯에서 frame 1을 고르면 바로 이 frame이 그려집니다."
+@@ d3derive
+"One DH link, built from four moves"
+==
+"DH link 하나를 네 가지 동작으로 만들기"
+@@ d3derive
+"Aᵢ in four elementary moves: turn θ about z, slide d along z, slide a along x, twist α about x. Each picture shows the moving frame after that move."
+==
+"네 가지 기본 동작으로 만드는 Aᵢ: z 둘레로 θ 회전, z 따라 d 이동, x 따라 a 이동, x 둘레로 α 비틀기. 각 그림은 해당 동작을 마친 뒤의 움직이는 frame을 보여 줍니다."

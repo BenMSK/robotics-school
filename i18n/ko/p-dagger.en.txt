@@ -1,0 +1,168 @@
+@@ 1
+<span class="eyebrow">2011 · Ross, Gordon &amp; Bagnell · AISTATS</span>
+@@ 2
+A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
+@@ 3
+Let the learner drive, ask the expert what it should have done in the states it reached, add those labels to the data, and repeat.
+@@ 4
+DAgger (Dataset Aggregation) trains a policy on the states that the policy itself visits, each labelled with the expert's action, which turns the worst-case error of copying an expert from growing like T²ε to growing like Tε over an episode of T steps.
+@@ 5
+Suppose you learn to ride a bike only by watching videos of a perfect rider. The videos never show what to do when you wobble towards the kerb, because the perfect rider never wobbles. So the first wobble is the end of you. Now try it differently: you ride, and a coach runs beside you saying what she would do right now, "lean left!". A friend writes down where you were and what she said. Tonight you study those notes too. Tomorrow your notes cover wobbles.
+@@ 6 attr
+A track seen from above. The expert drives along the centre, and a narrow green band around that line marks the states seen in training. A behaviour-cloning learner makes one small slip, leaves the band into states it has never seen, drifts further and leaves the track. A DAgger learner makes the same slip but returns, because the expert labelled those states.
+@@ 7
+never seen in the demonstrations
+@@ 8
+first small slip
+@@ 9
+labelled by the expert in DAgger
+@@ 10
+off the track
+@@ 11
+expert
+@@ 12
+behaviour cloning
+@@ 13
+seen in training
+@@ 14
+Why copying an expert drifts. All training states lie in the green band, because the expert never left it. One slip puts the learner in the red zone, where it has no data and so slips again. DAgger's learner makes the same slip, but those states were labelled in an earlier round. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 15
+Behaviour cloning treats imitation as ordinary supervised learning: record the expert's (state, action) pairs and fit a policy to them (<a href="#d13">Day 13</a>). Supervised learning assumes that test inputs come from the same distribution as training inputs. A robot breaks that assumption, because its own actions decide which states it sees next.
+@@ 16
+The paper states the damage as a theorem. If the learner disagrees with the expert with probability ε on the expert's own states, its total cost J over T steps can be as bad as
+@@ 17
+and the bound is tight: there are problems where the extra cost really grows with the square of the horizon. With T = 100 and ε = 0.01 it reads T²ε = 100, which allows a mistake at every step. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011, Thm 2.1</a>
+@@ 18
+Earlier remedies existed, and each was awkward. Forward training learns a separate policy for every time step, which is impractical when T is large. SMILe and SEARN learn a random mixture of policies, some worse than others, so the controller may be unstable. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 19 attr
+Three rounds of DAgger as rows. Round 1: the expert drives, the visited states lie on the centre line, and the training set is D1. Round 2: the learner drives and drifts above the line, the expert labels each visited state with a correction, and the training set is D1 plus D2. Round 3: the learner drifts less, below the line, and the training set is D1, D2 and D3. After N rounds the best policy on validation data is kept.
+@@ 20
+round
+@@ 21
+who drives
+@@ 22
+visited states, labelled
+@@ 23
+train on
+@@ 24
+learner π̂₂
+@@ 25
+learner π̂₃
+@@ 26
+repeat for N rounds, then keep the policy that scores best on validation data
+@@ 27
+the expert stops driving after round 1, but labels every visited state
+@@ 28
+DAgger round by round, in its simplest setting (the expert drives only in round 1). Red dots are states the learner reached by its own driving; each green arrow is the expert's answer to "what would you do here?". The newest batch (orange) joins all earlier ones, and the next policy is trained on the lot. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011, Alg. 3.1</a>
+@@ 29
+The right training set is the one the learner will meet when it drives. Nobody can collect that in advance, because it depends on the learner. So collect it in rounds: train a policy, let it drive, have the expert label the states it reached, add them to the data, train again.
+@@ 30
+The paper's contribution is the proof that this works, by a <strong>reduction</strong> to online learning. Treat each round as one move in a repeated game whose loss is "how badly does a policy imitate the expert on this round's states". An algorithm with <strong>no regret</strong> does, on average, as well as the best single policy chosen in hindsight. Training on all data so far ("follow the leader") is such an algorithm. It follows that some policy in the sequence must do well on the states it visits itself. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 31
+Algorithm 3.1, with expert π*, learner π̂<sub>i</sub> in round i, and data set D:
+@@ 32
+Start with D empty and any policy π̂<sub>1</sub>.
+@@ 33
+In round i, drive T steps with the mixture π<sub>i</sub>: at each step, use the expert with probability β<sub>i</sub> and the learner otherwise.
+@@ 34
+Ask the expert for its action in every visited state, and add those pairs to D.
+@@ 35
+Train π̂<sub>i+1</sub> on all of D, as in behaviour cloning.
+@@ 36
+After N rounds, return the policy that does best on validation data.
+@@ 37
+The mixing weight β<sub>i</sub> starts at 1 and falls. The simplest choice, β<sub>1</sub> = 1 and 0 afterwards, has no parameter to tune and "often performs best in practice". Notice what the expert does from round 2 on: it labels, but its actions are not executed.
+@@ 38
+The guarantee (Theorem 3.2): after N = Õ(uT) rounds, some policy π̂ in the sequence satisfies
+@@ 39
+Here ε<sub>N</sub> is the loss of the best policy in hindsight on the states the learners visited, and u bounds how much one deviation from the expert can raise the remaining cost. The horizon enters as T, not T². With T = 100, ε = 0.01 and u = 1 the bound is about 1 extra mistake, against 100 for behaviour cloning. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 40
+Try it: slide T and watch behaviour cloning's curve bend upwards while DAgger's stays straight. Press Play to watch one rollout in which both learners get exactly the same slips.
+@@ 41
+Notice: at ε = 0.01 and T = 100 the exact toy gives behaviour cloning 37.2 bad steps (37.2% of the episode) against 1.00 for DAgger, a 37× gap, and the seeded simulation of 20,000 runs prints 37.26 and 1.00. In rollout 1 the slips come at steps 22 and 33: behaviour cloning spends the last 79 steps off the demonstrations, while DAgger pays 2 bad steps. This is a toy model of the worst case, not a result from the paper.
+@@ 42 attr
+Two plots against the amount of training data. Left, kart racing: average falls per lap stay near 3 or more for supervised learning, fall to about 2 for SMILe, and drop to zero for DAgger. Right, Super Mario: average distance per stage stays near 1,450 for supervised learning and rises to about 3,000 for the two best DAgger settings.
+@@ 43
+<a class="src" href="https://arxiv.org/abs/1011.0686">Figures 2 and 4, Ross 2011</a> Left: Super Tux Kart, falls off the track per lap (lower is better). Right: Super Mario Bros., distance travelled per stage (higher is better); D0, D0.5 and D0.9 are DAgger with different β schedules, Se is SEARN, Sm is SMILe, Sup is supervised learning. In both, look at the flat supervised line: more expert data does not help.
+@@ 44
+<strong>Super Tux Kart.</strong> A linear controller steers from a 25 × 19 pixel image at 5 Hz, with a human expert on a joystick; one lap (about 1,000 samples) per round, 20 rounds. DAgger almost never fell off after 5 rounds and never after 15. SMILe still fell about twice per lap after 20. The supervised baseline did not improve as data was added.
+@@ 45
+<strong>Super Mario Bros.</strong> The expert is a near-optimal planner, and the learner is four linear classifiers over 27,152 binary features. DAgger reached an average of 3,030 distance units per stage with β<sub>i</sub> = 0.5<sup>i−1</sup> and 2,980 with the simplest schedule, well above the other methods in the figure.
+@@ 46
+<strong>Handwriting recognition.</strong> Each character is predicted with the previous prediction as an extra input, so mistakes can chain. Character accuracy: 85.5% with DAgger, 83.6% with supervised training, 82% when each character is classified on its own. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 47
+This is the standard reference for two things at once: why imitation compounds its errors, and the cleanest fix. The loop of "let the learner act, have something better label it" now appears across robot learning. In teacher–student training for legged robots, a student that sees only real sensors is trained DAgger-style to copy a teacher that saw the simulator's hidden state. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a>
+@@ 48
+The other remedies in <a href="#d13">Day 13</a> attack the same T²ε from different sides: action chunking shortens the effective horizon (<a href="#p-aloha">ALOHA/ACT</a>), and generative policies copy demonstrations that contain several different strategies more faithfully (<a href="#p-diffpolicy">Diffusion Policy</a>).
+@@ 49
+<strong>It needs an expert on call.</strong> The expert must give the right action for any state the learner reaches. A planner or a simulator can. A human finds it hard to say what they would do without being the one in control.
+@@ 50
+<strong>Early rounds can be unsafe.</strong> A half-trained policy drives the real robot. Mixing in the expert with β<sub>i</sub> softens this but does not remove it.
+@@ 51
+<strong>The guarantee is conditional.</strong> It needs a no-regret learner and a policy class that contains a good imitator, so that ε<sub>N</sub> is small. If no policy in the class can copy the expert, DAgger cannot help.
+@@ 52
+<strong>It imitates and no more.</strong> The result is at best as good as the expert.
+@@ 53
+Read Section 2 first: the T²ε bound, why it is tight, and what the earlier methods did.
+@@ 54
+Then Algorithm 3.1 and the statements of Theorems 3.1 to 3.4. Skip Section 4's proofs on a first pass.
+@@ 55
+Finish with Section 5 and its Figures 2, 4 and 5.
+@@ 56
+Notation: π* is the expert, π̂<sub>i</sub> the learner after round i, d<sub>π</sub> the distribution of states met when running π, and J the total cost over T steps. Õ hides logarithmic factors.
+@@ 57
+A trap: "regret" here is a technical term from online learning (how much worse you did than the best fixed choice in hindsight), not a statement about the robot's feelings.
+@@ 58
+Q1. With T = 100 steps, ε = 0.01 and u = 1, what do the two worst-case bounds allow in extra cost: T²ε for behaviour cloning, and uTε for DAgger?
+@@ 59
+100 and 1
+@@ 60
+10 and 1
+@@ 61
+1 and 1
+@@ 62
+10,000 and 100
+@@ 63
+T²ε = 100² × 0.01 = 100, and uTε = 1 × 100 × 0.01 = 1. The value 10,000 forgets to multiply by ε. A bound of 100 over 100 steps says nothing at all, which is the point.
+@@ 64
+Q2. In round 3 of DAgger with β<sub>3</sub> = 0, who drives and who provides the labels?
+@@ 65
+The expert drives and the learner labels
+@@ 66
+The expert drives and labels, as in round 1
+@@ 67
+The learner drives; the expert labels the states the learner reached
+@@ 68
+The learner drives and labels its own states
+@@ 69
+The states must come from the learner's driving, because those are the states it will meet later. The labels must come from the expert, because the learner's own actions are what needs correcting.
+@@ 70
+Q3. In the kart experiment the supervised baseline does not improve as more expert laps are added. Why?
+@@ 71
+The linear controller is too simple to steer a kart
+@@ 72
+More expert laps add more of the same on-track states; states near the edge stay unlabelled
+@@ 73
+The expert makes more mistakes when tired
+@@ 74
+Ridge regression overfits as the data grows
+@@ 75
+The expert's laps all look alike, so they never show how to recover from a bad position. The same linear controller stops falling once DAgger supplies those states, so the model class was not the problem.
+@@ 76
+Q4. A human teleoperator is asked to label recorded robot states with "what would you have done here?". What is the main difficulty?
+@@ 77
+The labels must be given at exactly 5 Hz
+@@ 78
+The data set grows too large to store
+@@ 79
+The human's labels are always identical to the robot's actions
+@@ 80
+Without being in control, people give poor or inconsistent corrective actions
+@@ 81
+People steer by feeling the result of their own actions. Asked to label states they did not produce, without feedback, they find it hard to give the action they would really take. A planner or a simulator has no such problem.
+@@ 82
+S. Ross, G. J. Gordon, J. A. Bagnell, "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning", Proc. AISTATS 2011. <a href="https://arxiv.org/abs/1011.0686">arXiv:1011.0686</a> · <a href="https://arxiv.org/html/1011.0686v3">HTML</a> (accessed 2026-11-09)
+@@ 83
+S. Ross, J. A. Bagnell, "Efficient Reductions for Imitation Learning", Proc. AISTATS 2010, PMLR 9:661–668. <a href="https://proceedings.mlr.press/v9/ross10a.html">PMLR</a> (accessed 2026-10-26)
+@@ 84
+J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter, "Learning Quadrupedal Locomotion over Challenging Terrain", Science Robotics 5(47), 2020. <a href="https://arxiv.org/abs/2010.11251">arXiv:2010.11251</a> (accessed 2026-10-26)

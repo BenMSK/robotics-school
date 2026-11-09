@@ -1,0 +1,600 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 7</span>
+@@ 2
+Grasping &amp; manipulation
+@@ 3
+After today you can explain why a grasp holds, using contact models, friction cones, wrenches and closure, and check a two-finger grasp with Nguyen's angle test.
+@@ 4
+About 85 min · Needs Days 4–6
+@@ 5
+A fingertip can only push, and friction can resist sideways force only up to μ times that push, so every contact offers a cone of forces. A grasp holds when the cones together can balance any push or twist on the object. For two fingers in the plane this reduces to one picture: the line between the fingertips must lie inside both friction cones.
+@@ 6
+1. What one fingertip can transmit
+@@ 7 attr
+Three panels: a fingertip on a block as a frictionless point (one push along the normal, no sideways force), a point with friction (a cone of pushes) and a soft finger (a cone plus a twist about the normal), with 1, 3 and 4 wrench components in 3-D and 1, 2 and 2 in the plane
+@@ 8
+Frictionless point
+@@ 9
+push only
+@@ 10
+1 in 3-D
+@@ 11
+1 in the plane
+@@ 12
+Point with friction
+@@ 13
+cone of pushes
+@@ 14
+3 in 3-D
+@@ 15
+2 in the plane
+@@ 16
+Soft finger
+@@ 17
+cone + twist
+@@ 18
+4 in 3-D
+@@ 19
+The same fingertip under three contact models. The large numbers count the wrench components each contact can pass to the object in 3-D; in the plane, a soft finger and a point with friction both pass 2. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 20
+Every grasp is a handful of contacts, so grasping starts with one question: what can a single contact pass to the object? The answer is its <strong>contact model</strong>; Lynch and Park list three. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 21
+A <strong>frictionless point contact</strong> only stops the finger sinking in, so it transmits one thing: a push along the surface normal.
+@@ 22
+A <strong>point contact with friction</strong> also stops sliding: 3 force components in 3-D (one normal, two along the surface), 2 in the plane.
+@@ 23
+A <strong>soft finger</strong> is a squashed pad touching over a small patch. It also resists spinning about the normal, which adds a twist: 4 components in 3-D, but still 2 in the plane.
+@@ 24
+A contact carries one force component for each motion it forbids: a planar contact that sticks forbids 2 motions and carries 2. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> And a finger can push but never pull. That one-way rule shapes everything that follows.
+@@ 25
+2. Coulomb friction and the friction cone
+@@ 26 attr
+Side view of a fingertip pushing on a block. The friction cone at mu 0.5 opens 26.6 degrees each side of the normal. A 10 newton push at 20 degrees lies inside and sticks; one at 35 degrees lies outside and slips. Inset: a circular 3-D cone with a four-sided pyramid inside it
+@@ 27
+normal
+@@ 28
+10 N at 20°: f<tspan baseline-shift="-3" font-size="11">t</tspan> = 3.42 N ≤ μf<tspan baseline-shift="-3" font-size="11">n</tspan> = 4.70 N, sticks
+@@ 29
+10 N at 35°: f<tspan baseline-shift="-3" font-size="11">t</tspan> = 5.74 N &gt; μf<tspan baseline-shift="-3" font-size="11">n</tspan> = 4.10 N, slips
+@@ 30
+in 3-D
+@@ 31
+inscribed pyramid, 4 sides:
+@@ 32
+worst direction keeps 0.707 μ
+@@ 33
+8 sides 0.924 μ, 16 sides 0.981 μ
+@@ 34
+At μ = 0.5 the friction cone (green) opens 26.6° on each side of the normal. Only direction matters: the 20° push sticks and the 35° push slips, whatever their size. Inset: the 3-D cone, and the 4-sided pyramid that software often uses instead, which errs on the safe side. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 35
+Press a fingertip into a table, then push sideways. Up to a point the finger stays put; past it, it skids. <strong>Coulomb friction</strong>, formalized by Coulomb in 1781, captures this with one number, the <strong>coefficient of friction</strong> μ: <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 36
+Here f<sub>n</sub> is the normal force pressing in and f<sub>t</sub> the tangential force along the surface. While the contact sticks, friction supplies whatever f<sub>t</sub> is needed, up to μf<sub>n</sub>; once it slides, friction equals μf<sub>n</sub> and opposes the slip. μ depends on the two materials and "typically ranges from 0.1 to 1"; the model suits hard, dry materials. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 37
+Try it: drag the finger to tilt the push, or use the sliders. Compare the amber arrow f<sub>t</sub> with the green bar μf<sub>n</sub>; then change |f| and watch the verdict stay put.
+@@ 38
+Notice: at the defaults (μ = 0.5, 10 N at φ = 20°) α = 26.57°, f<sub>n</sub> = 9.40 N and f<sub>t</sub> = 3.42 N. That is under the 4.70 N limit, so the finger sticks with a 1.28 N margin; it would need only μ ≥ tan 20° = 0.364. Turn φ to 35° and it slips: 5.74 N against 4.10 N.
+@@ 39
+Why a cone? Push with force |f| at angle φ from the inward normal: f<sub>n</sub> = |f| cos φ and f<sub>t</sub> = |f| sin φ, so the contact sticks when
+@@ 40
+|f| sin φ ≤ μ |f| cos φ  ⇔  tan φ ≤ μ  ⇔  φ ≤ α = tan⁻¹ μ
+@@ 41
+The size of the push cancels. Only its direction matters, and the allowed directions form the <strong>friction cone</strong>, of half-angle α around the normal; in 3-D it is the circular cone √(f<sub>x</sub>² + f<sub>y</sub>²) ≤ μf<sub>z</sub>. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://manipulation.csail.mit.edu/clutter.html">Tedrake ch. 5</a> Pairs worth remembering: μ = 0.1 gives 5.71°, 0.3 gives 16.70°, 0.577 gives 30° and 1 gives 45°.
+@@ 42
+Lean on a mop with its handle nearly upright and the head will not slide, however hard you push: each extra newton adds as much grip as sideways force. Lower the handle and the same push sends it gliding.
+@@ 43 attr
+A box of 0.5 kilograms squeezed between two jaws with normal force F_n; friction on each face points up, the weight points down. Right: the minimum squeeze per finger falls as one over mu, 8.18 newtons at mu 0.3 and 4.91 at mu 0.5
+@@ 44
+friction ≤ μF<tspan baseline-shift="-3" font-size="11">n</tspan> on each face
+@@ 45
+0.5 kg
+@@ 46
+mg = 4.91 N
+@@ 47
+2μF<tspan baseline-shift="-3" font-size="11">n</tspan> ≥ mg   ⇒   F<tspan baseline-shift="-3" font-size="11">n</tspan> ≥ mg / (2μ)
+@@ 48
+squeeze per finger, 0.5 kg box
+@@ 49
+friction coefficient μ
+@@ 50
+F<tspan baseline-shift="-3" font-size="11">n</tspan> = mg / (2μ)
+@@ 51
+With jaws, friction does all the lifting: each face gives at most μF<sub>n</sub> of upward force. Halve μ and the squeeze needed doubles. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 52
+Friction is capped by the normal force, so a high μ alone holds nothing: no squeeze, no grip. A parallel jaw holding a box of mass m gets at most μF<sub>n</sub> of upward friction from each of its two faces, so
+@@ 53
+2μF<sub>n</sub> ≥ mg  ⇒  F<sub>n</sub> ≥ mg / (2μ)
+@@ 54
+A 0.5 kg box needs at least 4.91 N per finger at μ = 0.5, and 8.18 N at μ = 0.3. Real grippers squeeze harder than that. Repeat the classic "coin on a tilted book" test and you get a spread of μ values, and accelerating the arm adds inertial load, so planners prefer grasps that need little friction, and they add a margin. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 55
+3. Wrenches: force and torque in one vector
+@@ 56 attr
+A box with its centre O. A force f of (1, 0.5) newtons acts at p = (-5, 0.5) cm on the left face. Its line of action passes 2.68 cm from O, so it twists the box clockwise with torque -3.0 newton centimetres; the wrench is (1, 0.5, -3.0), or (1, 0.5, -0.6) after dividing the torque by r = 5 cm
+@@ 57
+box 10 × 6 cm, O at its centre
+@@ 58
+p = (−5, 0.5) cm,   f = (1, 0.5) N
+@@ 59
+= (−5)(0.5) − (0.5)(1) = −3.0 N·cm
+@@ 60
+|τ| = |f| · d = 1.118 N × 2.68 cm
+@@ 61
+÷ r = 5 cm:   (1, 0.5, −0.6)
+@@ 62
+now all three entries are in newtons
+@@ 63
+minus sign: the twist is clockwise
+@@ 64
+One fingertip force, seen as a wrench. Its line of action passes d = 2.68 cm from the centre O, so as well as pushing the box it twists it clockwise: τ = −|f|·d = −3.0 N·cm.
+@@ 65
+A force does two things to an object: it pushes it, and it twists it about any reference point. A <strong>wrench</strong> packs both into one vector: six numbers in 3-D (the moment m = p × f and the force f), three in the plane:
+@@ 66
+Lynch and Park write the planar wrench as (m<sub>z</sub>, f<sub>x</sub>, f<sub>y</sub>), the same numbers in another order. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Forces and torques have different units, so divide τ by a characteristic length r, here 5 cm: the figure's force becomes w = (1, 0.5, −0.6).
+@@ 67
+All wrenches together form <strong>wrench space</strong>, ℝ³ in the plane and ℝ⁶ in 3-D. A friction cone's two edges, each with unit normal force, give two <strong>primitive wrenches</strong>. Every force the finger can apply is a non-negative mix of them, and a grasp can produce exactly the non-negative mixes of all its contacts' primitive wrenches. The forces come from the finger's motors, as joint torques J<sup>T</sup>F (<a href="#d4">Day 4</a>).
+@@ 68
+4. Form closure and force closure
+@@ 69 attr
+Frictionless fingers push along the normal only. A triangle with three fingers at its side midpoints can still turn, because all three normals meet at its centre. Four fingers placed so the normals do not share a point lock it. A disk with six fingers can still spin
+@@ 70
+ℝⁿ needs n + 1 one-way pushes:  3 + 1 = 4 in the plane,  6 + 1 = 7 in space
+@@ 71
+3 fingers: still turns
+@@ 72
+all three normals meet
+@@ 73
+at the centre
+@@ 74
+4 fingers: locked
+@@ 75
+first-order form closure
+@@ 76
+(normals do not share a point)
+@@ 77
+6 fingers: still spins
+@@ 78
+a disk is “exceptional”:
+@@ 79
+no count locks it
+@@ 80
+Frictionless fingers push only along the normal. Three leave a triangle free to turn, because all three normals meet at its centre; four, placed so the normals do not share a point, lock it; no number locks a disk. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 81
+When does a grasp hold? <strong>Form closure</strong> uses geometry alone: the contacts hem the object in so it cannot move at all, even without friction. <strong>Force closure</strong> also uses friction: the contacts can resist any wrench on the object, given enough squeeze. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 82
+Counting gives a first test. A frictionless contact supplies one wrench direction, usable one way only, and one-way vectors must <strong>positively span</strong> the space: that takes at least n + 1 of them in ℝⁿ. Hence Lynch and Park's Theorem 12.6: first-order form closure needs at least 4 point contacts in the plane and 7 in space, counts they credit to Reuleaux (1876) and Somoff (1900). Disks, spheres and other surfaces of revolution are exceptions that no number of frictionless contacts can lock. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Checking a given set is a small linear program: with the contact wrenches as the columns of a full-rank F, does F k = 0 have a solution with every k<sub>i</sub> ≥ 1? Their Example 12.7 finds k = (2, 1, 2, 1). The chapter notes also point to later work on these counts, such as Markenscoff, Ni and Papadimitriou (1990). <a class="src" href="https://api.crossref.org/works/10.1177/027836499000900102">Markenscoff 1990</a>
+@@ 83 attr
+A box pinched by two point fingertips on opposite faces. The dashed axis runs through both contacts and both friction cones point along it, so every force a fingertip can apply passes through the axis and the box is free to spin about it. Soft pads or a third finger fix this
+@@ 84
+free to spin
+@@ 85
+axis through both contacts
+@@ 86
+Each fingertip force
+@@ 87
+passes through the axis,
+@@ 88
+so no finger can twist
+@@ 89
+the object about it.
+@@ 90
+Fix: soft pads that
+@@ 91
+resist twisting, or
+@@ 92
+a third finger.
+@@ 93
+Two point fingertips in 3-D. Every force they can apply passes through the axis joining them, so neither can twist the object about it. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://manipulation.csail.mit.edu/clutter.html">Tedrake ch. 5</a>
+@@ 94
+Friction changes the count. A frictional contact in the plane supplies two cone edges, so two fingers give four primitive wrenches, enough to positively span ℝ³: two fingers can force-close a planar object. In 3-D two point contacts are never enough, because neither can make a torque about the line through both contacts. A third contact is needed, or soft fingers with torsional friction. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://manipulation.csail.mit.edu/clutter.html">Tedrake ch. 5</a>
+@@ 95
+One warning. Force closure says the contacts <em>could</em> balance any wrench, given enough internal squeeze. Whether the object stays put depends on the forces the hand can actually produce: with weak motors, a force-closed object can still drop. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 96
+Hold a book between your flat palms and squeeze. You can shake it, tilt it, even twist it, and your palms push back whichever way it tries to go. Stop squeezing and it drops, however rough your skin. A slippery pyramid held by its sloping sides squirts out, because your palms can push it down but never up.
+@@ 97
+5. Two fingers: Nguyen's antipodal test
+@@ 98 attr
+Left: a 10 by 6 cm box held at (-5, 0.5) and (5, -1.0) cm; the line between the fingertips makes 8.5 degrees with both normals, inside the 26.6 degree cones, so it holds. Right: an equilateral triangle held at the midpoints of two sides; the line makes 30 degrees with both normals, outside the cones at mu 0.5 but inside the dashed cones at mu 0.6
+@@ 99
+Box, μ = 0.5
+@@ 100
+holds; any μ above 0.150 would do
+@@ 101
+Triangle, μ = 0.5 vs 0.6
+@@ 102
+θ = 30°: solid cones (26.6°) miss the line
+@@ 103
+dashed cones at μ = 0.6 (31.0°) hold it
+@@ 104
+needs μ &gt; tan 30° = 0.577
+@@ 105
+The lesson's two grasps under Nguyen's test. Left: the line between the fingertips is 8.5° off both normals, well inside the 26.6° cones. Right: on the triangle it is 30° off, outside the solid cones at μ = 0.5 and inside the dashed ones at μ = 0.6. <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 106
+For two fingers in the plane, force closure has a picture you can check by eye: the grasp holds if the contacts "can see each other" through their friction cones, that is, if the segment between them lies inside both cones. Lynch and Park credit this result to Nguyen (1988). <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://api.crossref.org/works/10.1177/027836498800700301">Nguyen 1988</a> Write θ<sub>1</sub> for the angle between finger 1's inward normal and the line to finger 2, and θ<sub>2</sub> for the same angle at finger 2. Then
+@@ 107
+force closure ⇔ max(θ<sub>1</sub>, θ<sub>2</sub>) &lt; α ⇔ μ &gt; tan max(θ<sub>1</sub>, θ<sub>2</sub>)
+@@ 108
+For the box, the segment from (−5, 0.5) to (5, −1.0) cm is (10, −1.5), so θ<sub>1</sub> = θ<sub>2</sub> = tan⁻¹(1.5/10) = 8.53° and any μ above 0.150 works. On the triangle θ = 30°, so μ must exceed tan 30° = 0.577, as in Lynch and Park's Fig. 12.22. No placement on those two sides does better: their normals are 120° apart, so θ<sub>1</sub> + θ<sub>2</sub> ≥ 60°.
+@@ 109
+Try it: step through the derivation. Each step highlights the part of the grasp it uses.
+@@ 110
+Notice: step 1 uses nothing but the two cones, 26.57° either side of each normal. Step 4 finds that a squeeze of λ ≥ 2.17 N lets the box carry a 1.5 N load, and step 6 boils everything down to μ &gt; tan max(θ<sub>1</sub>, θ<sub>2</sub>).
+@@ 111
+Try it: drag either fingertip along the outline (or use the sliders), switch to the triangle, and move μ. The line turns green when it lies inside both cones, and ε changes sign at the same moment.
+@@ 112
+Notice: the default box grasp has θ<sub>1</sub> = θ<sub>2</sub> = 8.53° and needs only μ &gt; 0.150, so at μ = 0.5 it holds with ε = +0.231; resisting a 2 N worst-case push takes 8.7 N of squeeze. Switch to the triangle: 30.00°, needs μ &gt; 0.577, fails at μ = 0.5 (ε = −0.030) and holds at μ = 0.6 (ε = +0.008).
+@@ 113
+Tedrake calls a grasp <strong>antipodal</strong> when the contact normals point in exactly opposite directions along the line between the contacts, a strict target that grasp planners like to aim for. <a class="src" href="https://manipulation.csail.mit.edu/clutter.html">Tedrake ch. 5</a> The physical test is looser, as the box's 8.5° tilt shows. It is also stricter in one way: without friction the cones shrink to lines, and even perfectly opposite fingers do not force-close.
+@@ 114
+6. How good is a grasp? The ε quality
+@@ 115 attr
+Wrench space with axes f_x, f_y and tau over r. The box grasp's four primitive wrenches at mu 0.5, (1, 0.5, -0.6), (1, -0.5, 0.4), (-1, -0.5, -0.7) and (-1, 0.5, 0.3), form a tetrahedron around the origin; the largest ball around the origin inside it has radius epsilon 0.231
+@@ 116
+radius of the
+@@ 117
+largest ball around
+@@ 118
+the origin that fits
+@@ 119
+inside the hull
+@@ 120
+box grasp, μ = 0.5,
+@@ 121
+r = 5 cm
+@@ 122
+triangle, μ = 0.5:
+@@ 123
+origin outside,
+@@ 124
+The box grasp in wrench space. Its four primitive wrenches surround the origin, so it is in force closure, and the biggest ball that fits around the origin has radius ε = 0.231. The same numbers come out of the widget above and the Python below.
+@@ 125
+Closure is a yes-or-no answer; a planner also wants to know how much margin a grasp has. Take every cone edge with unit normal force, f = n ± μt, as a primitive wrench w = (f<sub>x</sub>, f<sub>y</sub>, τ/r), and form the convex hull of these points. Then define
+@@ 126
+ε = signed distance from the origin to the nearest face of the hull
+@@ 127
+If ε &gt; 0, the origin is inside, the grasp is in force closure, and ε is the radius of the largest ball of wrenches around the origin that fits in the hull: the worst-direction disturbance the grasp resists per newton of total squeeze. If ε &lt; 0, some disturbance cannot be resisted at all. Lynch and Park describe this <strong>grasp quality</strong> measure, which is usually credited to Ferrari and Canny (1992). <a class="src" href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://api.crossref.org/works?query.bibliographic=Planning+optimal+grasps+Ferrari+Canny+1992&amp;rows=3">Ferrari &amp; Canny 1992</a>
+@@ 128
+Reading the output: the box at μ = 0.5 has ε = 0.231, so a 2 N worst-direction disturbance (with moments counted as τ/r) needs about 2/0.231 ≈ 8.7 N of total squeeze. ε also depends on choices: the length r, the origin (put it near the centre of mass) and the force budget. "Total normal force ≤ 1", used here, is one convention; "each finger ≤ f<sub>max</sub>" is another and gives a larger hull. Compare ε values only under one convention.
+@@ 129
+7. Grippers and touch
+@@ 130 attr
+Five end effectors: a parallel-jaw gripper (one motor; Dex-Net 2.0's YuMi opened 5.0 cm), a suction cup (holds at most pressure difference times area, 42 newtons for a 30 mm cup at 60 kilopascals in theory), a soft gripper (actuation, stiffness or adhesion), the Allegro Hand V4 (16 degrees of freedom, 1.08 kg) and the Shadow Dexterous Hand (20 actuated plus 4 under-actuated joints, 4.3 kg)
+@@ 131
+Parallel jaw
+@@ 132
+one motor, 1 DOF
+@@ 133
+Dex-Net 2.0's YuMi:
+@@ 134
+5.0 cm opening
+@@ 135
+Suction cup
+@@ 136
+holds at most ΔP · A
+@@ 137
+30 mm cup, 60 kPa:
+@@ 138
+42 N, in theory
+@@ 139
+Soft gripper
+@@ 140
+grips by deforming:
+@@ 141
+actuation, stiffness
+@@ 142
+or adhesion
+@@ 143
+Allegro Hand V4
+@@ 144
+3 fingers + thumb
+@@ 145
+16 DOF, 1.08 kg
+@@ 146
+Shadow Dexterous Hand
+@@ 147
+20 actuated + 4 under-actuated
+@@ 148
+= 24 joints, 4.3 kg
+@@ 149
+Five end effectors, from one motor to twenty. Figures come from their papers and makers, the hands as of Oct 2026. The suction force is the theoretical ΔP·A for a 30 mm cup at 60 kPa, an upper bound. <a class="src" href="https://arxiv.org/abs/1703.09312">Mahler 2017</a> <a class="src" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:10.1002/adma.201707035&amp;resultType=core&amp;format=json">Shintake 2018</a> <a class="src" href="https://www.allegrohand.com/sub/product/p.php?idx=1">Wonik 2026</a> <a class="src" href="https://www.shadowrobot.com/dexterous-hand-series/">Shadow 2026</a>
+@@ 150
+Most robot grasping uses a <strong>parallel-jaw gripper</strong>: two fingers, one motor, one degree of freedom, cheap and predictable, and the two-finger theory above applies directly. Dex-Net 2.0's ABB YuMi opened 5.0 cm and lifted objects under 0.25 kg; the gripper in Tedrake's notes opens 10.7 cm. <a class="src" href="https://arxiv.org/abs/1703.09312">Mahler 2017</a> <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake ch. 3</a> A <strong>suction gripper</strong> seals a cup and pulls a vacuum, holding with at most the pressure difference times the cup area, ΔP·A. Dex-Net 3.0 planned suction grasps from 2.8 million point clouds and succeeded on 98% of basic, 82% of typical and 58% of adversarial objects in 350 trials. <a class="src" href="https://arxiv.org/abs/1709.06670">Mahler 2018</a>
+@@ 151
+<strong>Soft grippers</strong> grasp by deforming, through actuation, controlled stiffness or controlled adhesion, and "can often grasp or manipulate a larger variety of objects" than rigid ones. <a class="src" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:10.1002/adma.201707035&amp;resultType=core&amp;format=json">Shintake 2018</a> <strong>Dexterous hands</strong> add fingers and joints. The Allegro Hand V4 has 16 active DOF in 4 fingers and weighs 1.08 kg. The Shadow Dexterous Hand has 20 actuated DOF plus 4 <strong>under-actuated</strong> joints (joints without a motor of their own): 24 joints and 4.3 kg, both as of Oct 2026. <a class="src" href="https://www.allegrohand.com/sub/product/p.php?idx=1">Wonik 2026</a> <a class="src" href="https://www.shadowrobot.com/dexterous-hand-series/">Shadow 2026</a>
+@@ 152 attr
+Cross-section of a GelSight fingertip: an object dents a soft elastomer coated with a reflective skin, on a clear plate; LEDs shine from several sides and a camera below records the shading. Right: the camera image becomes a height map, and printed markers drift where shear acts
+@@ 153
+object
+@@ 154
+reflective skin
+@@ 155
+elastomer, 2 mm
+@@ 156
+clear plate
+@@ 157
+LEDs
+@@ 158
+camera, 30 Hz
+@@ 159
+shading → height map
+@@ 160
+marker drift → shear
+@@ 161
+18 × 14 mm, about 20–30 µm
+@@ 162
+GelSight in cross-section. The camera never touches the object: it watches the dented, reflective skin from below, and the drift of printed markers reveals shear. <a class="src" href="https://publications.ri.cmu.edu/gelsight-high-resolution-robot-tactile-sensors-for-estimating-geometry-and-force">Yuan 2017</a>
+@@ 163
+Vision says where the object is; touch says what the contact is doing. A <strong>tactile sensor</strong> measures the contact at the fingertip. GelSight "basically measures geometry": a camera watches the inside of a soft elastomer with a reflective skin, lit from several directions, and <strong>photometric stereo</strong> turns the shading into a height map. Force and slip are inferred from the deformation. Optimized for resolution it reaches 1–2 µm; finger-sized versions typically resolve 30–100 µm. The fingertip versions for robot grippers use a 30 Hz webcam with an 18 × 14 mm field at about 20–30 µm, and markers about 1.1 mm apart reveal normal and shear force. A commercial pressure array, for comparison, resolves 5 mm. <a class="src" href="https://publications.ri.cmu.edu/gelsight-high-resolution-robot-tactile-sensors-for-estimating-geometry-and-force">Yuan 2017</a> A sensor that sees shear can warn when f<sub>t</sub> creeps toward μf<sub>n</sub>, before the slip.
+@@ 164
+8. Pick and place, analytic and learned
+@@ 165 attr
+Side view of one pick-and-place cycle: the gripper comes down from the start to the pregrasp, moves 9 cm down so its fingers surround the brick, closes, lifts back up, carries the brick 0.5 m, lowers it 9 cm and leaves. Below, the timeline: 4, 2, 2, 2, 5, 2, 2 and 2 seconds, 21 seconds in all
+@@ 166
+from the start, 0.40 m above: 4 s
+@@ 167
+transport 0.5 m at 10 cm/s: 5 s
+@@ 168
+pregrasp
+@@ 169
+grasp
+@@ 170
+retreat
+@@ 171
+place
+@@ 172
+9 cm
+@@ 173
+pick
+@@ 174
+to pregrasp
+@@ 175
+approach
+@@ 176
+close
+@@ 177
+lift
+@@ 178
+transport
+@@ 179
+open
+@@ 180
+21 s per cycle, about 171 picks per hour
+@@ 181
+One cycle with Tedrake's timing rules, as the widget below computes it: 9 s of free moves at 10 cm/s plus six 2-second steps near the object, 21 s in all, about 171 picks per hour. <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake ch. 3</a>
+@@ 182
+A task strings the pieces together: perceive the scene (<a href="#d9">Day 9</a>), propose and score <strong>grasp candidates</strong>, move to a <strong>pregrasp pose</strong>, approach, close, lift, carry, place and let go. Tedrake inserts the pregrasp "to approach the object without colliding with it": the gripper stops 9 cm back along the approach direction, moves in a short straight line to the grasp, and leaves the same way (AnyGrasp uses 10 cm). <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake ch. 3</a> <a class="src" href="https://arxiv.org/abs/2212.08333">Fang 2023</a> Only that short line comes near the object. The timing is deliberately slow: 10 s per metre of free motion, 2 s for each short move and each gripper action.
+@@ 183
+Closing and setting down are where millimetre errors become forces, a job for impedance control (<a href="#d6">Day 6</a>, <a href="#p-impedance">Hogan 1985</a>): with an illustrative 500 N/m virtual spring, a 5 mm error presses with only 2.5 N.
+@@ 184
+Try it: step through the nine stages or press Play; each step shows the gripper pose and its key number. Change the speed, the step time or μ and watch the cycle, the squeeze and the candidate scores.
+@@ 185
+Notice: at Tedrake's defaults (10 cm/s, 2 s steps) the cycle takes 21.0 s, 9.0 s of free moves plus 12.0 s of short moves and gripper actions, about 171 picks per hour. Closing on the 0.2 kg brick at μ = 0.5 needs 1.96 N per finger. In step 2, 11 of the 40 sampled grasps pass the cone test, and the best one (7.51 cm across, ε = +0.260) is the one the arm uses.
+@@ 186 attr
+Learned grasp planning: a depth image, many sampled candidates, a network that scores each with a quality Q between 0 and 1, and execution of the best. Cards: Dex-Net 2.0 (6.7 million synthetic examples labelled with robust epsilon, 0.8 s per plan), Contact-GraspNet (17 million simulated grasps, over 90 percent on unseen objects) and AnyGrasp (0.1 s, 93.3 percent against humans' 93.9, over 900 picks per hour)
+@@ 187
+depth image
+@@ 188
+(Day 9)
+@@ 189
+sample many
+@@ 190
+candidates
+@@ 191
+network scores
+@@ 192
+each: Q ∈ [0, 1]
+@@ 193
+execute the
+@@ 194
+best one
+@@ 195
+learned planners keep the pipeline and learn the scoring
+@@ 196
+Dex-Net 2.0 (2017)
+@@ 197
+6.7 M synthetic examples
+@@ 198
+labels from robust ε
+@@ 199
+plans in 0.8 s
+@@ 200
+93% known · 80% novel
+@@ 201
+Contact-GraspNet (2021)
+@@ 202
+17 M simulated grasps
+@@ 203
+6-DoF grasps in clutter
+@@ 204
+&gt;90% on unseen objects
+@@ 205
+(abstract)
+@@ 206
+AnyGrasp (2023)
+@@ 207
+dense 7-DoF poses, 0.1 s
+@@ 208
+93.3% vs humans' 93.9%
+@@ 209
+&gt;900 picks per hour
+@@ 210
+one arm
+@@ 211
+Learned planners keep the pipeline and learn the scoring. Numbers from each paper; Contact-GraspNet's are from its abstract. <a class="src" href="https://arxiv.org/abs/1703.09312">Mahler 2017</a> <a class="src" href="https://arxiv.org/abs/2103.14127">Sundermeyer 2021</a> <a class="src" href="https://arxiv.org/abs/2212.08333">Fang 2023</a>
+@@ 212
+Where do candidates and scores come from? Analytic planners compute them from a known object model, as in this lesson; learned planners predict them from a depth image, often of an object they have never seen (<a href="#d13">Day 13</a> covers learning for manipulation).
+@@ 213
+Dex-Net 2.0 (2017) trained a grasp-quality network on 6.7 million synthetic examples from 1,500 object models, labelled with an analytic robust ε metric. It planned in 0.8 s and succeeded on 93% of grasps on 8 known adversarial objects, where a registration baseline reached 95% but ran 3× slower, and on 80% on novel objects. <a class="src" href="https://arxiv.org/abs/1703.09312">Mahler 2017</a>
+@@ 214
+Contact-GraspNet (2021) treats observed points as potential contacts. Trained on 17 million simulated grasps, it reports over 90% success on unseen objects in structured clutter. <a class="src" href="https://arxiv.org/abs/2103.14127">Sundermeyer 2021</a>
+@@ 215
+AnyGrasp (2023) predicts dense 7-DoF grasps in about 100 ms. Clearing bins of over 300 unseen objects it succeeded on 93.3% of attempts, against 93.9% for people using a parallel jaw with the same rubber pads, and it exceeds 900 picks per hour on one arm. <a class="src" href="https://arxiv.org/abs/2212.08333">Fang 2023</a>
+@@ 216
+Learning did not replace the physics: Dex-Net 2.0's labels come from wrench-space quality, and AnyGrasp's labels are analytic too. <a class="src" href="https://arxiv.org/abs/1703.09312">Mahler 2017</a> <a class="src" href="https://arxiv.org/abs/2212.08333">Fang 2023</a>
+@@ 217
+<em>"High μ means a strong grip."</em> Friction is capped at μ times the normal force, so with no squeeze there is no grip. Even at μ = 0.5, a 0.5 kg box needs 4.9 N per finger.
+@@ 218
+<em>"Force closure means the object cannot move."</em> It means the contacts could balance any wrench, given enough squeeze. With weak motors a force-closed object still drops.
+@@ 219
+<em>"Antipodal means exactly opposite fingers."</em> That is a planner's strict target. The physics only needs the line inside both cones, and 8.5° of tilt is fine at μ = 0.5. Without friction, even exactly opposite fingers fail.
+@@ 220
+<em>"Two good fingers can hold anything in 3-D."</em> Two point contacts cannot resist a twist about the line joining them. Add soft pads or a third finger.
+@@ 221
+<em>"Three frictionless fingers can lock a planar part."</em> First-order form closure needs at least 4 contacts in the plane and 7 in space, and no number locks a disk.
+@@ 222
+<em>"A 30° cone means μ = 0.30."</em> α = tan⁻¹ μ, so a 30° cone means μ = 0.577, and 45° means μ = 1.
+@@ 223 attr
+The day on one page: contact models, the friction cone, wrenches, form and force closure, Nguyen's two-finger test, the epsilon quality, the squeeze needed by a parallel jaw, and the pick-and-place pipeline, each with a small sketch
+@@ 224
+1  Contacts
+@@ 225
+frictionless 1, friction 3,
+@@ 226
+soft finger 4 (3-D);
+@@ 227
+plane: 1, 2, 2. Push only.
+@@ 228
+2  Friction cone
+@@ 229
+half-angle α = tan⁻¹ μ
+@@ 230
+3  Wrench
+@@ 231
+compare τ/r with forces
+@@ 232
+4  Closure
+@@ 233
+frictionless: ≥ 4 (plane),
+@@ 234
+≥ 7 (space); disks never
+@@ 235
+friction: 2 fingers (plane)
+@@ 236
+5  Nguyen's test
+@@ 237
+μ &gt; tan max(θ₁, θ₂)
+@@ 238
+box 8.53° → μ &gt; 0.150
+@@ 239
+triangle 30° → μ &gt; 0.577
+@@ 240
+6  Quality ε
+@@ 241
+largest ball in the hull
+@@ 242
+box, μ 0.5: ε = +0.231
+@@ 243
+triangle: ε = −0.030
+@@ 244
+7  Squeeze
+@@ 245
+0.5 kg, μ 0.5 → 4.91 N
+@@ 246
+add margin: μ varies
+@@ 247
+8  Pick and place
+@@ 248
+pregrasp 9 cm, 10 cm/s,
+@@ 249
+2 s steps → 21 s cycle
+@@ 250
+learned: Dex-Net, AnyGrasp
+@@ 251
+The day on one page.
+@@ 252
+Q1. How many wrench components can a soft-finger contact transmit in 3-D?
+@@ 253
+1: a push along the normal
+@@ 254
+3: the forces in its friction cone
+@@ 255
+4: the cone's three force components plus a twist about the normal
+@@ 256
+6: every force and torque
+@@ 257
+A soft finger adds torsional friction about the normal to the three force components of a point contact with friction. 3 is the point contact with friction; all 6 would need the finger to be glued on.
+@@ 258
+Q2. What is the half-angle of the friction cone at μ = 0.5?
+@@ 259
+α = tan⁻¹ 0.5 = 26.57°. 45° belongs to μ = 1 and 30° to μ = 0.577; 63.4° is the complement, measured from the surface instead of the normal.
+@@ 260
+Q3. A finger pushes 10 N at 35° from the normal on a surface with μ = 0.5, and slips. You double the push to 20 N in the same direction. What happens?
+@@ 261
+It sticks: twice the push gives twice the friction
+@@ 262
+It sticks, because f<sub>n</sub> = 16.4 N is now larger than f<sub>t</sub>
+@@ 263
+It slips only while the push stays under 20 N
+@@ 264
+It still slips: f<sub>t</sub> and μf<sub>n</sub> both double
+@@ 265
+Both parts scale with |f|: f<sub>t</sub> = 11.47 N against μf<sub>n</sub> = 8.19 N. Only the direction counts, and 35° lies outside the 26.6° cone at any size. Friction does double, but so does the sideways demand; and comparing f<sub>n</sub> with f<sub>t</sub> forgets the factor μ.
+@@ 266
+Q4. Two fingers sit at the midpoints of two sides of an equilateral triangle. What friction do they need for force closure?
+@@ 267
+μ &gt; 0.27 (tan 15°)
+@@ 268
+μ &gt; 0.58 (tan 30°)
+@@ 269
+μ &gt; 1.00 (tan 45°)
+@@ 270
+The line between the contacts makes 30° with each normal, so μ must exceed tan 30° = 0.577 (Lynch and Park, Fig. 12.22). The widget shows the grasp failing at μ = 0.5 (ε = −0.030) and holding at 0.6. 0.27 comes from wrongly splitting the 30° between the two fingers: each finger's own angle is the full 30°.
+@@ 271
+Q5. Two point fingertips pinch a box in 3-D. Which disturbance can they never resist, however hard they squeeze?
+@@ 272
+A force along the line through the two contacts
+@@ 273
+The box's weight
+@@ 274
+A twist about the line through the two contacts
+@@ 275
+A twist about an axis perpendicular to that line
+@@ 276
+Every force a point fingertip applies passes through its contact, which lies on that line, so its torque about the line is zero, and squeezing harder adds none. A force along the line is resisted by the normal forces, and the weight by friction; soft pads or a third finger fix the twist.
+@@ 277
+Q6. A parallel jaw holds a 0.5 kg box with μ = 0.5. What is the least normal force each finger must apply?
+@@ 278
+About 4.9 N
+@@ 279
+About 2.5 N
+@@ 280
+About 0.25 N
+@@ 281
+Each of the two faces gives at most μF<sub>n</sub> of friction: 2μF<sub>n</sub> ≥ mg, so F<sub>n</sub> ≥ 0.5 × 9.81 / (2 × 0.5) = 4.91 N. 9.8 N forgets that both faces carry the weight; 2.5 N counts them twice.
+@@ 282
+A contact passes only some wrench components: a frictionless point 1, a point with friction 3 (2 in the plane), a soft finger 4. Fingers push; they never pull.
+@@ 283
+Coulomb friction |f<sub>t</sub>| ≤ μf<sub>n</sub> makes a cone of half-angle α = tan⁻¹ μ. The direction of a push decides stick or slip, and grip still needs squeeze: F<sub>n</sub> ≥ mg/(2μ) for a parallel jaw.
+@@ 284
+Wrenches (f<sub>x</sub>, f<sub>y</sub>, τ) live in wrench space. Form closure needs at least 4 frictionless contacts in the plane and 7 in space; two frictional fingers can force-close a planar object, but not a 3-D one.
+@@ 285
+Nguyen's test: two fingers force-close a planar object when the line between them lies inside both cones, μ &gt; tan max(θ<sub>1</sub>, θ<sub>2</sub>): 0.150 for the box, 0.577 for the triangle.
+@@ 286
+ε, the largest ball inside the wrench hull, measures the margin. Pick-and-place pipelines (a 9 cm pregrasp, 21 s cycles) and learned planners such as Dex-Net 2.0 and AnyGrasp build on this physics.
+@@ 287
+<a href="http://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, ch. 12 "Grasping and Manipulation", K. M. Lynch and F. C. Park, Cambridge University Press, 2017; preprint of May 3, 2017 (accessed 2026-10-26).
+@@ 288
+<a href="https://manipulation.csail.mit.edu/pick.html">Robotic Manipulation, ch. 3 "Basic Pick and Place"</a>, R. Tedrake, MIT working notes, 2020–2026 (accessed 2026-10-26).
+@@ 289
+<a href="https://manipulation.csail.mit.edu/clutter.html">Robotic Manipulation, ch. 5 "Bin Picking"</a>, R. Tedrake, MIT working notes, 2020–2026 (accessed 2026-10-26).
+@@ 290
+<a href="https://api.crossref.org/works/10.1177/027836498800700301">Constructing Force-Closure Grasps</a>, V.-D. Nguyen, International Journal of Robotics Research 7(3):3–16, 1988; Crossref record (accessed 2026-10-26).
+@@ 291
+<a href="https://api.crossref.org/works/10.1177/027836499000900102">The Geometry of Grasping</a>, X. Markenscoff, L. Ni and C. H. Papadimitriou, International Journal of Robotics Research 9(1):61–74, 1990; Crossref record (accessed 2026-10-26).
+@@ 292
+<a href="https://api.crossref.org/works?query.bibliographic=Planning+optimal+grasps+Ferrari+Canny+1992&amp;rows=3">Planning optimal grasps</a>, C. Ferrari and J. Canny, Proc. IEEE ICRA 1992, pp. 2290–2295; Crossref record (accessed 2026-10-26).
+@@ 293
+<a href="https://arxiv.org/abs/1703.09312">Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds and Analytic Grasp Metrics</a>, J. Mahler, J. Liang, S. Niyaz, M. Laskey, R. Doan, X. Liu, J. Aparicio Ojea and K. Goldberg, RSS 2017 (accessed 2026-10-26).
+@@ 294
+<a href="https://arxiv.org/abs/1709.06670">Dex-Net 3.0: Computing Robust Robot Vacuum Suction Grasp Targets in Point Clouds…</a>, J. Mahler et al., ICRA 2018 (accessed 2026-10-26).
+@@ 295
+<a href="https://arxiv.org/abs/2103.14127">Contact-GraspNet: Efficient 6-DoF Grasp Generation in Cluttered Scenes</a>, M. Sundermeyer, A. Mousavian, R. Triebel and D. Fox, ICRA 2021 (accessed 2026-10-26).
+@@ 296
+<a href="https://arxiv.org/abs/2212.08333">AnyGrasp: Robust and Efficient Grasp Perception in Spatial and Temporal Domains</a>, H.-S. Fang et al., IEEE Transactions on Robotics, 2023 (accessed 2026-10-26).
+@@ 297
+<a href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:10.1002/adma.201707035&amp;resultType=core&amp;format=json">Soft Robotic Grippers</a>, J. Shintake, V. Cacucciolo, D. Floreano and H. Shea, Advanced Materials 30:e1707035, 2018; abstract via Europe PMC (accessed 2026-10-26).
+@@ 298
+<a href="https://www.allegrohand.com/sub/product/p.php?idx=1">Allegro Hand V4</a>, Wonik Robotics, product page (accessed 2026-10-26).
+@@ 299
+<a href="https://www.shadowrobot.com/dexterous-hand-series/">Dexterous Hand Series</a>, Shadow Robot Company, product page (accessed 2026-10-26).
+@@ 300
+<a href="https://publications.ri.cmu.edu/gelsight-high-resolution-robot-tactile-sensors-for-estimating-geometry-and-force">GelSight: High-Resolution Robot Tactile Sensors for Estimating Geometry and Force</a>, W. Yuan, S. Dong and E. H. Adelson, Sensors 17(12):2762, 2017 (accessed 2026-10-26).

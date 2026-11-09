@@ -1,0 +1,582 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 6</span>
+@@ 2
+Control: from PID to impedance
+@@ 3
+After today you can tune a PD or PID loop and predict its overshoot and error, explain why robots cancel their own dynamics with computed torque, and say why a robot that touches things should behave like a spring and damper.
+@@ 4
+About 80 min · Needs Day 5
+@@ 5
+A controller measures, compares and pushes, a thousand times a second. PD control makes a joint behave like a mass on a spring and damper, so two numbers, ζ and ω<sub>n</sub>, predict its whole response. Robots become accurate by cancelling their own dynamics with a model (computed torque), and safe to touch by choosing that spring on purpose (impedance control).
+@@ 6
+1. Feedback: measure, compare, act
+@@ 7 attr
+Block diagram of a PID loop lifting a 1 kg mass: the target minus the measured height gives the error e; P, I and D terms (D acting on the measured velocity) add up, a saturation block limits the force u, and the mass obeys m x-double-dot = u − m g with gravity as a disturbance; the measured height feeds back.
+@@ 8
+PID controller
+@@ 9
+I   K<tspan dy="4" font-size="11">i</tspan><tspan dy="-4">·∫e dt</tspan>
+@@ 10
+ẋ, measured
+@@ 11
+limit ±u<tspan dy="4" font-size="11">max</tspan>
+@@ 12
+the mass (plant)
+@@ 13
+gravity m g = 9.81 N
+@@ 14
+x, measured by the encoder
+@@ 15
+one pass through this loop every 1 ms (1 kHz)
+@@ 16
+One loop that lifts a 1 kg mass by 1 m. The controller sees only the error e. Gravity is a disturbance it never measures, and the saturation block caps whatever force it asks for. The D branch reads the measured speed instead of the error; section 5 explains why. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 423</a>
+@@ 17
+A motor cannot be told "go to 30°". It can only be told how hard to push. <strong>Feedback</strong> turns pushing into positioning: measure where the joint is, compare that with where it should be, push in proportion to the difference, and repeat a millisecond later. The target is the <strong>setpoint</strong> x<sub>d</sub>. The difference is the <strong>error</strong>, e = x<sub>d</sub> − x. The thing being pushed is the <strong>plant</strong>, and the rule that turns error into force is the <strong>controller</strong>.
+@@ 18
+Feedback needs no model of the plant, so it corrects for things nobody told it about, like an unexpected payload. But it acts only after an error has appeared. Today follows that tension: pure feedback (PID), then feedback helped by a model (computed torque), then feedback that sets how the robot feels to the touch (impedance control).
+@@ 19
+The diagram already shows two facts of life. Gravity is a <strong>disturbance</strong>, a force the controller must fight without measuring it. And every motor has a ceiling: the <strong>saturation</strong> block clips the requested force to what the actuator can give. Both return in section 4.
+@@ 20
+Keeping a car in its lane is feedback. You see the drift and steer against it (P). You steer harder when the drift is growing fast (D). In a steady crosswind you end up holding a small constant correction (I). You never solve the car's equations; you keep correcting what you see.
+@@ 21
+2. PD on a mass: a virtual spring and damper
+@@ 22 attr
+Left: a mass m pulled toward the target x_d by a spring K_p and slowed by a damper K_d tied to the wall, the picture of PD control, with the error e = x_d − x marked. Right: a table matching mass, spring stiffness, damping, rest position and stretch to mass, K_p, K_d, target and error.
+@@ 23
+mass on a spring
+@@ 24
+PD loop
+@@ 25
+mass m
+@@ 26
+spring stiffness k
+@@ 27
+damping b
+@@ 28
+rest position
+@@ 29
+target x<tspan dy="4" font-size="11">d</tspan>
+@@ 30
+stretch
+@@ 31
+error e
+@@ 32
+the same equation, written for the error
+@@ 33
+PD control gives the mass a spring K<sub>p</sub> pulling it toward the target and a damper K<sub>d</sub> resisting its speed. The table is the dictionary: every result about masses on springs now applies to the control loop. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 422–423</a>
+@@ 34
+Take the simplest plant: a mass m pushed by a force u, with gravity switched off for now, so m ẍ = u. <strong>PD control</strong> pushes with one term proportional to the error and one that opposes the speed:
+@@ 35
+The <strong>proportional gain</strong> K<sub>p</sub> (N/m) acts as a virtual spring and the <strong>derivative gain</strong> K<sub>d</sub> (N·s/m) as a virtual damper. The target is fixed, so ė = −ẋ and ë = −ẍ. Put u into m ẍ = u:
+@@ 36
+That is a mass–spring–damper, written for the error. Divide by m and match the standard second-order form:
+@@ 37
+The <strong>natural frequency</strong> ω<sub>n</sub> sets the speed and the <strong>damping ratio</strong> ζ sets the shape. With m = 1 kg, K<sub>p</sub> = 100 N/m and K<sub>d</sub> = 12 N·s/m, ω<sub>n</sub> = 10 rad/s and ζ = 12/20 = 0.6. With friction b in a joint of inertia M, the same steps give ζ = (b + K<sub>d</sub>)/(2√(K<sub>p</sub>M)). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 423</a>
+@@ 38 attr
+Left: the s-plane for m = 1 kg and K_p = 100 N/m with three damping gains: K_d = 12 gives complex poles −6 ± 8j, K_d = 20 a double pole at −10, K_d = 30 two real poles at −26.2 and −3.8. Right: the matching step responses: the first overshoots 9.5%, the second rises fastest without overshoot, the third is sluggish.
+@@ 39
+Re
+@@ 40
+Im
+@@ 41
+stable half-plane
+@@ 42
+K<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> = 20: ζ = 1, −10 twice</tspan>
+@@ 43
+poles −26.2 and −3.8
+@@ 44
+dashed circle: |s| = ω<tspan dy="4" font-size="11">n</tspan><tspan dy="-4"> = 10 rad/s (K</tspan><tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> = 100)</tspan>
+@@ 45
+step response x (m)
+@@ 46
+ζ 0.6: overshoots 9.5%
+@@ 47
+ζ 1: no overshoot
+@@ 48
+ζ 1.5: sluggish
+@@ 49
+Same mass and spring, three dampers. Pole positions (left) predict the motion (right). All three have ω<sub>n</sub> = 10 rad/s, so the complex and double poles sit on the dashed circle. Only K<sub>d</sub> = 12 is a widget default; the others show the neighbours. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 410–412</a>
+@@ 50
+To find the motion, try e = e<sup>st</sup>. It solves the equation when s² + 2ζω<sub>n</sub>s + ω<sub>n</sub>² = 0:
+@@ 51
+These roots are the <strong>closed-loop poles</strong>. The error is a sum of e<sup>st</sup> terms, so a pole's real part is a decay rate (here e<sup>−6t</sup>) and its imaginary part is a wiggle, the <strong>damped frequency</strong> ω<sub>d</sub> = 8 rad/s. Poles in the left half-plane mean the error dies out. ζ &lt; 1 gives complex poles and overshoot. ζ = 1, <strong>critical damping</strong>, is the fastest response without overshoot. ζ &gt; 1 gives two real poles, one of them slow.
+@@ 52
+Tie a toy car to a doorknob with a rubber band, pull it back and let go. It shoots toward the door, overshoots, and bounces back and forth. Now do it on sand: the band still pulls the car to the door, but it creeps in without bouncing. A robot's controller is an invisible rubber band plus invisible sand, and engineers choose how stretchy and how sandy.
+@@ 53
+3. Reading a step response
+@@ 54 attr
+Top: the step response of the PD loop (ζ = 0.6, ω_n = 10 rad/s) with four numbered marks: rise time 0.185 s, a 9.5% overshoot peak at 0.393 s, entry into the ±2% band at 0.594 s, and the estimate 4/(ζω_n) = 0.667 s. Bottom left: overshoot as a function of the damping ratio. Bottom right: the formulas with today's numbers.
+@@ 55
+height x (m)
+@@ 56
+target
+@@ 57
+rise, 10% → 90%: 0.185 s
+@@ 58
+peak +9.5% at t<tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> = 0.393 s</tspan>
+@@ 59
+inside ±2% for good: 0.594 s
+@@ 60
+estimate 4/(ζω<tspan dy="4" font-size="11">n</tspan><tspan dy="-4">): 0.667 s</tspan>
+@@ 61
+damping ratio ζ
+@@ 62
+overshoot (%)
+@@ 63
+for ζ = 0.6 and ω<tspan dy="4" font-size="11">n</tspan><tspan dy="-4"> = 10 rad/s:</tspan>
+@@ 64
+overshoot = e<tspan dy="-5" font-size="11">−πζ/√(1 − ζ²)</tspan><tspan dy="5"> = 9.48%</tspan>
+@@ 65
+peak time t<tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> = π/ω</tspan><tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> = π/8 = 0.393 s</tspan>
+@@ 66
+settling t<tspan dy="4" font-size="11">s</tspan><tspan dy="-4"> ≈ 4/(ζω</tspan><tspan dy="4" font-size="11">n</tspan><tspan dy="-4">) = 4/6 = 0.667 s</tspan>
+@@ 67
+(exact 2% crossing: 0.594 s)
+@@ 68
+Top: the PD loop's response to a 1 m step (gravity off), computed from the formula below; the numbered marks match the list. Bottom left: overshoot depends on ζ alone. Lynch and Park's three examples and today's loop are marked. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 406, 412–413</a>
+@@ 69
+Four numbers summarize a step response. The <strong>rise time</strong> is how long the output takes to climb from 10% to 90% of its final value. The <strong>overshoot</strong> is how far the peak passes the final value, in percent. The <strong>settling time</strong> is when the output enters a ±2% band around its final value and stays there. The <strong>steady-state error</strong> is the gap left at the end. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 406</a>
+@@ 70
+For ζ &lt; 1, the mass starting at rest 1 m below its target follows
+@@ 71
+x(t) = 1 − e<sup>−ζω<sub>n</sub>t</sup>[cos ω<sub>d</sub>t + (ζ/√(1 − ζ²)) sin ω<sub>d</sub>t]
+@@ 72
+Its speed is proportional to e<sup>−ζω<sub>n</sub>t</sup> sin ω<sub>d</sub>t, which first returns to zero at the <strong>peak time</strong> t<sub>p</sub> = π/ω<sub>d</sub>. At t<sub>p</sub>, cos π = −1 and sin π = 0, so the peak is 1 + e<sup>−ζω<sub>n</sub>π/ω<sub>d</sub></sup> and
+@@ 73
+overshoot = e<sup>−πζ/√(1 − ζ²)</sup> × 100%
+@@ 74
+It depends on ζ alone: 0.1 gives 73%, 0.5 gives 16%, 0.8 gives 1.5%. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 413</a> For ζ = 0.6 it is 9.48%, at t<sub>p</sub> = π/8 = 0.393 s. The envelope e<sup>−6t</sup> shrinks to 2% after about 4/(ζω<sub>n</sub>) = 0.667 s, a handy estimate of the settling time; the exact crossing is 0.594 s.
+@@ 75
+The tuning trade-off hides in the formulas: raising K<sub>p</sub> raises ω<sub>n</sub>, so everything happens sooner, but it lowers ζ, so the overshoot grows unless K<sub>d</sub> grows with √K<sub>p</sub>.
+@@ 76
+4. Gravity, integral action and windup
+@@ 77 attr
+Top: height of the mass over 2 s for four controllers: PD settles 9.8 cm short; PID overshoots 25.5%; PID with a 30 N force limit overshoots 39.1%; with clamping anti-windup only 10.4%. Bottom: the integral term for the two limited runs, which winds up to 42 N without anti-windup and stays near 14 N with clamping.
+@@ 78
+PD: 9.4%, stops 9.8 cm short
+@@ 79
+PID, K<tspan dy="4" font-size="11">i</tspan><tspan dy="-4"> = 200: 25.5%</tspan>
+@@ 80
+PID, |u| ≤ 30 N: 39.1%
+@@ 81
+PID, 30 N + clamping: 10.4%
+@@ 82
+integral part K<tspan dy="4" font-size="11">i</tspan><tspan dy="-4">·∫e dt (N)</tspan>
+@@ 83
+where it must end: m g = 9.81 N
+@@ 84
+no anti-windup: winds up to 42 N
+@@ 85
+clamping: peaks at 13.8 N
+@@ 86
+Four runs of the widget below (same physics, dt = 1 ms). Top: PD stops 9.8 cm short; K<sub>i</sub> = 200 closes the gap but overshoots 25.5%; capping the force at 30 N makes it 39.1%; clamping brings it back to 10.4%. Bottom: while the motor is pinned at 30 N, the unclamped integral keeps collecting error, up to 42 N of stored push, and that push is paid back as overshoot.
+@@ 87
+Now switch gravity on: m ẍ = u − m g. At rest ẍ = 0, so the controller must supply u = m g = 9.81 N. The D term is zero at rest, so the spring term alone must hold the weight:
+@@ 88
+K<sub>p</sub>e<sub>ss</sub> = m g  ⇒  e<sub>ss</sub> = m g / K<sub>p</sub> = 9.81/100 = 0.0981 m
+@@ 89
+The mass stops 9.8 cm short of a 1 m step. Raising K<sub>p</sub> shrinks the gap, to 2.5 cm at K<sub>p</sub> = 400, but never closes it, and ζ drops to 0.3. A robot joint has the same problem: it rests where K<sub>p</sub>e balances the gravity torque. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 424</a>
+@@ 90
+<strong>Integral action</strong> adds a term that keeps growing as long as any error remains:
+@@ 91
+u = K<sub>p</sub>e + K<sub>i</sub>∫e dt − K<sub>d</sub>ẋ
+@@ 92
+The only resting state has e = 0, with the integral alone holding the 9.81 N. To check stability, differentiate the closed loop once; the constant m g drops out:
+@@ 93
+Its roots are −4.67 ± 7.30j and −2.66, all stable. The <strong>Routh–Hurwitz criterion</strong> says that a cubic s³ + a<sub>2</sub>s² + a<sub>1</sub>s + a<sub>0</sub> with positive coefficients is stable exactly when a<sub>2</sub>a<sub>1</sub> &gt; a<sub>0</sub>; here, K<sub>i</sub> &lt; K<sub>d</sub>K<sub>p</sub>/m = 1200. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 424–425</a> The price is overshoot: 25.5% instead of 9.4%. Lynch and Park note that "in practice, K<sub>i</sub> = 0 for many robot controllers, since stability is paramount." <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 425</a>
+@@ 94
+Try it: start at the defaults (PD only), then press the four buttons from left to right and watch the curve, the force and the poles. Slide K<sub>i</sub> past 1200 to cross the Routh limit, or switch the D term to act on the error.
+@@ 95
+Notice: at the defaults (K<sub>p</sub> = 100, K<sub>d</sub> = 12, K<sub>i</sub> = 0, no limit) the mass rises in 0.185 s, overshoots 9.4%, settles in 0.593 s and stops 0.0981 m short. The PD poles sit at −6.00 ± 8.00j, with ζ = 0.60 and ω<sub>n</sub> = 10.0 rad/s, and the peak force is 100 N.
+@@ 96
+The last two buttons show what real motors add: saturation. With |u| ≤ 30 N the mass accelerates at most (30 − 9.81)/1 = 20.2 m/s², so the error shrinks slowly while the integral keeps adding error the motor cannot act on. This is <strong>integrator windup</strong>, and the stored push is unwound by overshooting: 39.1%, with 1.475 s to settle. <strong>Anti-windup</strong> limits the integral. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 425</a> Its simplest form, clamping, stops integrating while the output is saturated and the error pushes the same way: 10.4% and 0.737 s. A common alternative, back-calculation, bleeds the integral in proportion to how far the request exceeds the limit.
+@@ 97
+The same experiment in NumPy, with the same integrator as the widget: semi-implicit Euler at dt = 1 ms for 10 s.
+@@ 98
+5. The D term: kick and noise
+@@ 99 attr
+Left: the force in the first 25 ms after a 1 m setpoint step: with the D term on the error it spikes to 12,100 N for one sample, then pulls back; on the measurement it starts smoothly at 100 N. Right: speed estimated from position with 0.1 mm of noise: the raw finite difference is very noisy; a 20 Hz low-pass filter is smooth but lags the true step in speed at 60 ms, shown dashed.
+@@ 100
+Derivative kick: force u (N)
+@@ 101
+D on the error: a 12,100 N spike
+@@ 102
+D on the measurement: no spike
+@@ 103
+time after the step (ms)
+@@ 104
+Derivative noise: speed (m/s)
+@@ 105
+raw difference: 0.14 m/s RMS of noise
+@@ 106
+20 Hz low-pass: 0.011 m/s, ≈ 8 ms late
+@@ 107
+time (ms)
+@@ 108
+Left: the first 25 ms after the setpoint jumps by 1 m (K<sub>p</sub> = 100, K<sub>d</sub> = 12, no force limit). Right: the speed of a mass estimated from a position sensor with 0.1 mm of noise, sampled at 1 kHz; at 60 ms the mass starts moving at 0.3 m/s (dashed). The RMS values are long-run averages for this noise level.
+@@ 109
+The D term has two traps. The first is the <strong>derivative kick</strong>. A computer estimates ė as (e<sub>k</sub> − e<sub>k−1</sub>)/dt, so when the setpoint jumps by 1 m within one 1 ms sample, ė = 1000 m/s and K<sub>d</sub>ė = 12,000 N; with the 100 N from K<sub>p</sub>, that is a 12,100 N spike. The cure is <strong>derivative on measurement</strong>: −K<sub>d</sub>ẋ instead of K<sub>d</sub>ė. The two agree while the target holds still, and only the error version kicks when it jumps. Switched to the error, the widget's overshoot rises from 9.4% to 29.1%, because the spike flings the mass upward at 12 m/s. A real motor would clip the spike, but not the jolt.
+@@ 110
+The second trap is noise. Robots usually get speed by differencing encoder positions and low-pass filtering the result. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 404</a> Differencing amplifies noise: σ = 0.1 mm of position noise at 1 kHz becomes √2·σ/dt = 0.14 m/s of speed noise, which K<sub>d</sub> = 12 turns into 1.7 N of jittering force. A first-order 20 Hz <strong>low-pass filter</strong> cuts it to 0.011 m/s (0.14 N), at the price of about 8 ms of lag, the filter's time constant 1/(2π·20 Hz). Noise caps K<sub>d</sub>, just as stability caps K<sub>i</sub>.
+@@ 111
+6. Loops inside loops
+@@ 112 attr
+Cascaded joint control: a position loop (about 1 kHz) commands a velocity loop, which commands a current loop (about 10 kHz) driving the motor, whose torque is k_t times the current. Three feedback paths return current, velocity and position. A timeline shows ten current-loop updates inside one 1 ms outer-loop period.
+@@ 113
+position
+@@ 114
+≈ 1 kHz
+@@ 115
+velocity
+@@ 116
+PI
+@@ 117
+in between
+@@ 118
+current
+@@ 119
+≈ 10 kHz
+@@ 120
+motor + joint
+@@ 121
+measured current i
+@@ 122
+velocity q̇ from the encoder
+@@ 123
+position q from the encoder
+@@ 124
+1 ms
+@@ 125
+one outer-loop period (1 ms) holds 10 current-loop updates (0.1 ms each)
+@@ 126
+A typical joint nests three loops. Each treats the loop inside it as an ideal actuator, which is fair only because the inner loop is much faster. The timeline shows the split that Lynch and Park call typical: 10 kHz for the current loop, 1 kHz for the loop that requests torques. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 445</a>
+@@ 127
+The PID widget pretends that the force u appears the instant it is requested. In a motor, torque comes from current, τ = k<sub>t</sub>i (<a href="#d5">Day 5</a>), and current has to be pushed through the winding's resistance and inductance against the back-voltage. So joints use <strong>cascade control</strong>: a fast current loop makes the current follow its command, a velocity loop around it asks for current, and a position loop around that asks for velocity. "A typical example is 10 kHz for the local current control loop and 1 kHz for the outer control loop requesting joint torques." <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 445</a>
+@@ 128
+Each inner loop should run several times faster than the loop around it, so the outer loop can ignore its dynamics. Real hardware follows the pattern: the ODrive motor controller cascades a position P loop, a velocity PI loop and a current PI loop. <a class="src" href="https://docs.odriverobotics.com/v/latest/manual/control.html">ODrive docs</a> Franka's research arm takes real-time commands at 1 kHz in five modes (gravity- and friction-compensated joint torque, joint position or velocity, Cartesian pose or velocity) and streams measurements back at the same rate, including link-side joint torques (as of Oct 2026). <a class="src" href="https://frankarobotics.github.io/docs/overview.html">Franka FCI docs</a> The rest of today's controllers live in that outer loop and ask for torque.
+@@ 129
+7. Use the model: gravity compensation and computed torque
+@@ 130 attr
+Two copies of the course arm asked to hold straight out with PD gains of 100 N·m/rad. Left, PD alone: the arm droops 19.5° at the shoulder until the virtual springs balance gravity, leaving the tip 0.62 m from its target. Right, PD plus gravity compensation: the model supplies 36.3 and 6.9 N·m and the arm stays on target.
+@@ 131
+PD alone
+@@ 132
+PD + gravity compensation
+@@ 133
+the arm droops until the springs balance gravity:
+@@ 134
+K<tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> e = g(q)  →  shoulder 19.5° low, elbow 3.6° low</tspan>
+@@ 135
+the tip ends up 0.62 m from its target
+@@ 136
+the model supplies the holding torque,
+@@ 137
+so the error is zero at rest
+@@ 138
+The course arm from Day 5 (2 kg at the elbow, 1 kg at the tip) asked to hold straight out, with K<sub>p</sub> = 100 N·m/rad on both joints. Holding it there takes 36.3 and 6.9 N·m. PD alone can make torque only from error, so the arm gives up 19.5° at the shoulder. With the model's g(q) added, the error at rest is zero.
+@@ 139
+On an arm the gravity problem gets worse, because the holding torque g(q) changes with the pose (<a href="#d5">Day 5</a>). The cheap fix is <strong>gravity compensation</strong>: a model supplies the holding torque and PD handles only the rest.
+@@ 140
+The tilde marks the controller's model of gravity, which may differ from the real g. With a perfect model and a fixed target, the arm settles on the target from any start. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 432–433</a> Along a moving path it still lags, because speeding up and slowing down the links needs torque too, and PD produces that torque only from error. Integral action does not fix this either: it "will not eliminate tracking error along arbitrary trajectories". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 426</a>
+@@ 141
+The full fix uses the whole model. <strong>Computed torque control</strong>, also called inverse-dynamics control, picks the torque that the model says will produce a chosen acceleration v. It chooses v as the planned acceleration plus PD feedback:
+@@ 142
+The planned acceleration q̈<sub>d</sub> is <strong>feedforward</strong>: torque sent before any error appears. Because the measured state is used to cancel the robot's nonlinear terms, the method is also called <strong>feedback linearization</strong>; Lynch and Park name it the "feedforward plus feedback linearizing controller". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 429</a>
+@@ 143
+Try it: step through the derivation. Each step highlights the part of the block diagram it uses.
+@@ 144
+Notice: step 3 is where the nonlinear robot disappears. With an exact model q̈ = v at every pose and speed, so one pair of gains gives the same critically damped error on every joint (steps 5 and 6). Step 7 is the catch: real models are never exact.
+@@ 145
+Try it: press Play and watch the three arms chase the grey ghost, or drag the time slider. Then set the tip-mass model error to +20%, and raise the gains to K<sub>p</sub> = 1000 to see how far pure feedback can go.
+@@ 146
+Notice: at the defaults (exact model, K<sub>p</sub> = 100, K<sub>d</sub> = 20) the RMS tip errors are 287 mm for PD, 180 mm for PD + gravity compensation and 0.09 mm for computed torque, yet the peak torques are similar: 35.2, 39.1 and 36.5 N·m.
+@@ 147
+The torques are alike because all three controllers move the same arm along the same path. What differs is when each torque arrives: PD waits for an error to build up, while computed torque sends it on time from the model and feedback only cleans up. The leftover 0.09 mm comes from holding each torque fixed for a whole millisecond; with 0.1 ms steps it falls to 0.0095 mm, so read it as "essentially zero". A wrong model brings the error back: a +20% tip-mass error gives 15.5 mm, and −20% gives 24.0 mm. Higher gains help pure PD, down to 34.3 mm at K<sub>p</sub> = 1000, but large gains amplify sensor noise (section 5) and can shake the joints and links. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 424</a> Computed torque follows a plan; it does not choose one. Choosing the plan by optimization, re-planned at every tick, is model predictive control: see <a href="https://benmsk.github.io/convexopt-school/#d17">ConvexOpt School, Day 17</a> for MPC as a quadratic program and <a href="#d12">Day 12</a> for a sampling-based version on mobile robots.
+@@ 148
+Going deeper (optional): why PD + gravity compensation always settles
+@@ 149
+With a perfect g̃ and a fixed target, the arm obeys M(q)q̈ + C(q, q̇)q̇ = K<sub>p</sub>e − K<sub>d</sub>q̇. Define an "error energy": the potential energy in the virtual springs plus the arm's kinetic energy.
+@@ 150
+Differentiate and substitute the dynamics. The Coriolis terms drop out because Ṁ − 2C is skew-symmetric (<a href="#d5">Day 5</a>), which leaves
+@@ 151
+The dampers only ever remove energy. The arm cannot rest anywhere except e = 0, because a stretched spring would set it moving again, so it converges to the target from any start (the Krasovskii–LaSalle principle). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 432–433</a>
+@@ 152
+8. Touching the world: impedance control
+@@ 153 attr
+Top: the hand, a mass m, touches a wall of stiffness k_env while its target x_d sits 5 cm inside the wall; a spring K and damper D in the controller connect the hand to x_d. Bottom: the robot behaves as an impedance (motion in, force out) and the world as an admittance (force in, motion out).
+@@ 154
+wall, k<tspan dy="4" font-size="11">env</tspan>
+@@ 155
+5 cm
+@@ 156
+spring K
+@@ 157
+damper D
+@@ 158
+hand
+@@ 159
+approaching at 0.25 m/s
+@@ 160
+controller:  F = K(x<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> − x) + D(ẋ</tspan><tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> − ẋ)</tspan>
+@@ 161
+in steady contact both springs carry the same force:
+@@ 162
+F = K·k<tspan dy="4" font-size="11">env</tspan><tspan dy="-4">/(K + k</tspan><tspan dy="4" font-size="11">env</tspan><tspan dy="-4">) · (x</tspan><tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> − x</tspan><tspan dy="4" font-size="11">w</tspan><tspan dy="-4">)</tspan>
+@@ 163
+robot = an impedance
+@@ 164
+motion in → force out
+@@ 165
+world = an admittance
+@@ 166
+force in → motion out
+@@ 167
+force F
+@@ 168
+motion x
+@@ 169
+Top: impedance control makes the hand behave like a mass held by a spring K and a damper D to a target x<sub>d</sub>, which may lie inside an obstacle. In contact, the wall is a second spring in series with the first. Bottom: the pairing Hogan argued for. The robot measures motion and answers with force; the world answers force with motion. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 441–443</a>
+@@ 170
+So far the goal was a small error. That is the wrong goal once the robot touches something. A stiff position servo that meets an unexpected wall turns a few centimetres of error into hundreds of newtons. A pure force controller has the opposite problem: with nothing to push against, it drifts. In 1985 Neville Hogan argued that controlling position or force alone is not enough; the controller must shape the dynamic relation between them. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985 (abstract)</a> <a class="src" href="https://api.crossref.org/works/10.1115/1.3140702">Crossref</a> The robot should behave like a chosen spring, damper and mass (<a href="#p-impedance">Paper Bible: Hogan 1985</a>):
+@@ 171
+This is <strong>impedance control</strong>. The hand force F becomes joint torques through τ = J<sup>T</sup>F (<a href="#d4">Day 4</a>), plus compensation for the arm's own dynamics. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 444</a> An <strong>impedance</strong> maps motion to force, Z(s) = F(s)/X(s) = ms² + bs + k, and its inverse, from force to motion, is an <strong>admittance</strong>. Good motion control means high impedance and good force control means low impedance, and an impedance-controlled robot "should only be coupled to an admittance-type environment", such as a free object. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 441–443</a>
+@@ 172
+In steady contact the virtual spring and the wall carry the same force, K(x<sub>d</sub> − x) = k<sub>env</sub>(x − x<sub>w</sub>). Eliminate x:
+@@ 173
+F<sub>ss</sub> = K·k<sub>env</sub>/(K + k<sub>env</sub>) · (x<sub>d</sub> − x<sub>w</sub>)
+@@ 174
+Aim 5 cm into a 10,000 N/m wall with K = 200 N/m and the hand presses with 200·10,000/10,200 × 0.05 = 9.80 N. A stiff position servo with K = 20,000 N/m presses with 333.3 N for the same plan.
+@@ 175
+Try it: press Play (it runs at quarter speed) or drag the time slider. Then press "Stiff position", make the wall ten times stiffer, and halve or double the approach speed.
+@@ 176
+Notice: with K = 200 N/m and D = 40 N·s/m the hand touches the wall at 0.407 s, hits with a 39.5 N peak, bounces once, and settles at 9.8 N with the wall squeezed by 3.95 mm. The stiff servo (K = 20,000 N/m, D = 400 N·s/m) peaks at 347.8 N and holds 333.3 N.
+@@ 177
+The steady force follows the series-spring formula, but the impact peak does not. A rough estimate is v√(m k<sub>env</sub>) = 0.25·√(2·10,000) = 35.4 N, close to the simulated 39.5 N: the peak depends mainly on the moving mass and the approach speed, not on K. In the widget, 0.1 m/s gives a 15.1 N peak and 0.5 m/s gives 85.0 N, while the steady force stays at 9.8 N. A soft controller cannot undo momentum already in the arm, so low moving mass, slow approaches and compliant hardware matter as much as the control law.
+@@ 178
+<strong>Admittance control</strong> turns the loop around. A wrist force–torque sensor measures the contact force, the controller computes the motion the virtual mass–spring–damper would make, ẍ<sub>d</sub> = M<sup>−1</sup>(f<sub>ext</sub> − Bẋ − Kx), and a stiff position loop tracks it. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 444</a> It suits stiff, highly geared industrial arms that are good at position control. Impedance control instead needs good torque control, from backdrivable joints or joint torque sensors (<a href="#d5">Day 5</a>). Each has a weak side: a large K combined with delays, sensor quantization and noise turns oscillatory or unstable, and admittance control struggles to render a small virtual mass. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 444–445</a> Collaborative arms expose these parameters: the Franka Research 3 offers adjustable Cartesian stiffness from 10 to 3000 N/m (as of Oct 2026). <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a>
+@@ 179 attr
+Left: an eraser on a chalkboard with axes x and y along the board and z out of it; the controller slides it along x and presses it into the board. Right: the six natural constraints set by the board and the six artificial constraints chosen by the controller, one per direction.
+@@ 180
+chalkboard
+@@ 181
+eraser
+@@ 182
+slide: v<tspan dy="4" font-size="11">x</tspan><tspan dy="-4"> = k</tspan><tspan dy="4" font-size="11">1</tspan>
+@@ 183
+press:
+@@ 184
+natural constraint
+@@ 185
+(the board decides)
+@@ 186
+artificial constraint
+@@ 187
+(the controller decides)
+@@ 188
+each of the 6 directions gets one rule:
+@@ 189
+a motion rule or a force rule, never both
+@@ 190
+Hybrid control of an eraser on a frictionless board. The board fixes three motions and three forces; the controller chooses the other six: slide along x at speed k<sub>1</sub> and press into the board with force k<sub>2</sub>. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 438–439</a>
+@@ 191
+When a task has clear directions, like wiping a board, <strong>hybrid force/position control</strong> splits them: force control along the surface normal, position control along the surface. Raibert and Craig proposed it in 1981. <a class="src" href="https://api.crossref.org/works/10.1115/1.3139652">Raibert &amp; Craig 1981</a> The contact decides which direction is which. The board imposes <strong>natural constraints</strong>: the eraser cannot move into it, and a frictionless board cannot push sideways. In each of the six directions the controller then sets one <strong>artificial constraint</strong>, a desired motion or a desired force, never both. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 437–439</a> Grasping on <a href="#d7">Day 7</a> builds on these contact ideas.
+@@ 192 attr
+Left, transient contact: a moving robot link hits a free forearm, which recoils, so the contact is brief. Right, quasi-static contact: a hand clamped between a gripper and a table cannot escape, so the force keeps building.
+@@ 193
+transient contact
+@@ 194
+quasi-static contact
+@@ 195
+robot link
+@@ 196
+forearm
+@@ 197
+recoils
+@@ 198
+the arm is free to move away,
+@@ 199
+so the contact lasts a moment
+@@ 200
+table
+@@ 201
+gripper
+@@ 202
+force builds
+@@ 203
+the hand is pinned: force keeps building
+@@ 204
+Collaborative-robot safety distinguishes two kinds of contact. In a transient hit the body can recoil; in a quasi-static clamp it cannot, so the force keeps building. The permitted limits differ by body region and by contact type. <a class="src" href="https://publikationen.dguv.de/widgets/pdf/download/article/4526">IFA 2022</a>
+@@ 205
+Safety
+@@ 206
+Impedance control makes a robot gentler, but it is not a safety function. Robots that work near people rely on certified safety functions and limits set by standards. As of Oct 2026:
+@@ 207
+ISO 10218-1:2025 (industrial robots) and ISO 10218-2:2025 (robot applications and robot cells) were published in February 2025 and replace the 2011 editions. <a class="src" href="https://www.iso.org/standard/73933.html">ISO 2025a</a> <a class="src" href="https://committee.iso.org/standard/73934.html">ISO 2025b</a>
+@@ 208
+ISO/TS 15066:2016 on collaborative robots is still listed as current, last confirmed in 2022 and marked "to be revised". <a class="src" href="https://www.iso.org/standard/62996.html">ISO 2016</a> ISO describes 10218-2 as complementing it. A 2026 review reports that the body-region tables of TS 15066 now also appear in an informative annex of ISO 10218-2:2025; we have not checked the standard itself. <a class="src" href="https://arxiv.org/pdf/2602.17822">Hartmann 2026</a>
+@@ 209
+<strong>Power and force limiting</strong> lets a robot touch a person only below thresholds that depend on the body region and on whether the contact is transient or quasi-static. The thresholds come from pain studies with volunteers; the IFA's studies used more than 100 subjects and 29 body locations. <a class="src" href="https://publikationen.dguv.de/widgets/pdf/download/article/4526">IFA 2022</a> This lesson deliberately quotes no limit values: use the standard itself.
+@@ 210
+Another layer of protection is a safety filter, which minimally changes a controller's command so that a safety constraint always holds: see <a href="https://benmsk.github.io/convexopt-school/#d20">ConvexOpt School, Day 20</a>.
+@@ 211 attr
+Cheat sheet in six cards: PD as a spring and damper with its natural frequency, damping ratio and poles; step-response metrics; integral and derivative pitfalls; cascaded loops and their rates; computed torque and its linear error equation; impedance control and contact forces.
+@@ 212
+1 · PD = spring + damper
+@@ 213
+poles −ζω<tspan dy="4" font-size="11">n</tspan><tspan dy="-4"> ± jω</tspan><tspan dy="4" font-size="11">d</tspan><tspan dy="-4">: left = stable</tspan>
+@@ 214
+1 kg, 100, 12 → ζ 0.6, −6 ± 8j
+@@ 215
+2 · Read the step
+@@ 216
+overshoot = e<tspan dy="-5" font-size="11">−πζ/√(1 − ζ²)</tspan>
+@@ 217
+rise = time from 10% to 90%
+@@ 218
+3 · I and D, carefully
+@@ 219
+gravity error e<tspan dy="4" font-size="11">ss</tspan><tspan dy="-4"> = m g/K</tspan><tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> = 9.8 cm</tspan>
+@@ 220
+I removes it; stable if K<tspan dy="4" font-size="11">i</tspan><tspan dy="-4"> &lt; K</tspan><tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> K</tspan><tspan dy="4" font-size="11">p</tspan><tspan dy="-4">/m</tspan>
+@@ 221
+saturated? clamp the integral
+@@ 222
+D on the measurement, low-passed
+@@ 223
+4 · Loops inside loops
+@@ 224
+current ≈ 10 kHz (τ = k<tspan dy="4" font-size="11">t</tspan><tspan dy="-4"> i)</tspan>
+@@ 225
+inside velocity, inside position
+@@ 226
+outer loop ≈ 1 kHz (Franka FCI)
+@@ 227
+each inner loop much faster
+@@ 228
+5 · Use the model
+@@ 229
+τ = M(q)(q̈<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> + K</tspan><tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> ė + K</tspan><tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> e) + Cq̇ + g</tspan>
+@@ 230
+⇒  ë + K<tspan dy="4" font-size="11">d</tspan><tspan dy="-4"> ė + K</tspan><tspan dy="4" font-size="11">p</tspan><tspan dy="-4"> e = 0, any pose</tspan>
+@@ 231
+tip error 287 → 180 → 0.09 mm
+@@ 232
+20% model error → 15.5 mm
+@@ 233
+6 · Touch softly
+@@ 234
+contact: K·k/(K + k) × 5 cm
+@@ 235
+impact peak ≈ v√(m k): slow down
+@@ 236
+The whole day in six cards. The numbers are the lesson's running examples: a 1 kg mass with K<sub>p</sub> = 100 and K<sub>d</sub> = 12, the course arm from Day 5, and a 2 kg hand pushing on a 10,000 N/m wall.
+@@ 237
+<em>"More K<sub>p</sub> is always better."</em> → It shrinks the gravity error m g/K<sub>p</sub>, but it lowers ζ (more overshoot), amplifies noise, and at a finite servo rate can shake the joints or go unstable.
+@@ 238
+<em>"The integral term just makes it more accurate."</em> → It also adds overshoot (9.4% → 25.5%), destabilizes the loop beyond K<sub>i</sub> = 1200 here, and winds up under saturation (39.1%).
+@@ 239
+<em>"The D term should see the setpoint change."</em> → That is the derivative kick, a 12,100 N spike here. Take the derivative of the measurement and filter it.
+@@ 240
+<em>"Computed torque needs no feedback."</em> → A 20% error in the model's tip mass raises the tip error from 0.09 mm to 15.5 mm. Feedback keeps model errors bounded.
+@@ 241
+<em>"Impedance control is force control."</em> → It sets the relation between motion and force, and the force follows from that choice: 9.8 N with K = 200 N/m, 333 N with K = 20,000 N/m, for the same plan.
+@@ 242
+<em>"A compliant controller makes impacts safe."</em> → The impact peak (39.5 N here) is set mostly by moving mass and speed, not by K. Safety needs low mass, low speed and certified limits.
+@@ 243
+Q1. A 1 kg mass under PD control has K<sub>p</sub> = 100 N/m and K<sub>d</sub> = 12 N·s/m. What is its damping ratio ζ?
+@@ 244
+ζ = K<sub>d</sub>/(2√(m K<sub>p</sub>)) = 12/(2·10) = 0.6. The answer 1.2 forgets the factor 2, and 6 is ζω<sub>n</sub>, the decay rate in the poles −6 ± 8j, not ζ itself.
+@@ 245
+Q2. The same loop now lifts the mass against gravity (m g = 9.81 N), still with PD only. Where does the mass come to rest after a 1 m step?
+@@ 246
+Exactly at 1 m, because the D term removes the error
+@@ 247
+9.81 mm short of the target
+@@ 248
+9.81 cm short of the target
+@@ 249
+Nowhere: it oscillates forever
+@@ 250
+At rest only the spring term pushes, so K<sub>p</sub>e = m g and e = 9.81/100 = 0.0981 m. The D term is zero at rest, so it cannot help. A gap of 9.81 mm would need K<sub>p</sub> = 1000.
+@@ 251
+Q3. What does clamping anti-windup do?
+@@ 252
+It stops integrating while the actuator is saturated and the error pushes the same way
+@@ 253
+It lowers K<sub>p</sub> whenever the actuator saturates
+@@ 254
+It adds a second derivative term to brake the overshoot
+@@ 255
+It raises the actuator limit so the motor never saturates
+@@ 256
+It keeps the integral from storing error the motor cannot act on. In the widget it cuts the overshoot of the 30 N-limited PID from 39.1% to 10.4%. It changes no gains and cannot change the motor's limit.
+@@ 257
+Q4. With a perfect model, computed torque turns the error of each joint into…
+@@ 258
+a pure integrator that needs no feedback
+@@ 259
+an open-loop playback of precomputed torques
+@@ 260
+a nonlinear pendulum whose behaviour depends on the pose
+@@ 261
+a linear mass–spring–damper, ë + K<sub>d</sub>ė + K<sub>p</sub>e = 0
+@@ 262
+The model cancels M, C and g, which leaves q̈ = v. With v = q̈<sub>d</sub> + K<sub>d</sub>ė + K<sub>p</sub>e the error obeys ë + K<sub>d</sub>ė + K<sub>p</sub>e = 0 at every pose. It is still feedback: the PD terms are part of v.
+@@ 263
+Q5. An impedance-controlled hand with K = 200 N/m aims 5 cm into a wall of stiffness 10,000 N/m. Once it settles, roughly how hard does it press?
+@@ 264
+Exactly 10 N, which is K × 5 cm
+@@ 265
+About 500 N, which is k<sub>env</sub> × 5 cm
+@@ 266
+About 333 N
+@@ 267
+The two springs are in series: F = K k<sub>env</sub>/(K + k<sub>env</sub>) × 0.05 = 200·10,000/10,200 × 0.05 = 9.80 N. The wall gives way by about 1 mm, so the answer is a little less than K × 5 cm. 333 N is the stiff servo with K = 20,000 N/m.
+@@ 268
+Q6. In the impedance widget you double the approach speed from 0.25 to 0.5 m/s and keep K = 200 N/m. What happens?
+@@ 269
+The impact peak roughly doubles (39.5 → 85.0 N); the steady force stays 9.8 N
+@@ 270
+The peak and the steady force both double
+@@ 271
+The peak stays the same; the steady force doubles
+@@ 272
+Nothing changes, because K alone sets the force
+@@ 273
+The impact is set by momentum, roughly v√(m k<sub>env</sub>), so it grows with speed. The steady force depends only on the two springs and the 5 cm aim. This is why speed limits matter for safety even with a soft controller.
+@@ 274
+Feedback measures, compares and pushes. PD on a mass is a virtual spring and damper: ω<sub>n</sub> = √(K<sub>p</sub>/m), ζ = K<sub>d</sub>/(2√(m K<sub>p</sub>)), poles −ζω<sub>n</sub> ± jω<sub>d</sub>.
+@@ 275
+Overshoot depends on ζ alone, e<sup>−πζ/√(1 − ζ²)</sup> (9.5% at ζ = 0.6), and the 2% settling time is about 4/(ζω<sub>n</sub>).
+@@ 276
+Gravity leaves PD an error m g/K<sub>p</sub>. The integral removes it but adds overshoot, is stable only while K<sub>i</sub> &lt; K<sub>d</sub>K<sub>p</sub>/m, and winds up under saturation, so clamp it. Put D on the measurement and filter it.
+@@ 277
+Joint control is a cascade: a current loop at about 10 kHz inside velocity and position or torque loops at about 1 kHz.
+@@ 278
+Computed torque cancels M, C and g with a model, giving ë + K<sub>d</sub>ė + K<sub>p</sub>e = 0 at every pose; model errors come back as a disturbance (0.09 mm → 15.5 mm).
+@@ 279
+Impedance control sets the spring and damper the world feels, F = K(x<sub>d</sub> − x) + D(ẋ<sub>d</sub> − ẋ). Contact force follows springs in series (9.8 N vs 333 N), but impact peaks need low mass and low speed too.
+@@ 280
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a> (May 2017 preprint), K. M. Lynch and F. C. Park, Cambridge University Press 2017. Ch. 11, Robot Control, pp. 404–452; page numbers are the printed ones (accessed 2026-10-26).
+@@ 281
+Impedance Control: An Approach to Manipulation, Parts I–III, N. Hogan, ASME Journal of Dynamic Systems, Measurement, and Control 107(1):1–7, 8–16, 17–24, March 1985. Crossref records: <a href="https://api.crossref.org/works/10.1115/1.3140702">Part I</a>, <a href="https://api.crossref.org/works/10.1115/1.3140713">Part II</a>, <a href="https://api.crossref.org/works/10.1115/1.3140701">Part III</a> (accessed 2026-10-26).
+@@ 282
+<a href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Abstract of Hogan 1985, Part I</a>, CiteDrive index entry (secondary; accessed 2026-10-26).
+@@ 283
+Hybrid Position/Force Control of Manipulators, M. H. Raibert and J. J. Craig, ASME Journal of Dynamic Systems, Measurement, and Control 103(2):126–133, June 1981. <a href="https://api.crossref.org/works/10.1115/1.3139652">Crossref record</a> (accessed 2026-10-26).
+@@ 284
+<a href="https://frankarobotics.github.io/docs/overview.html">Franka Control Interface: Overview</a>, Franka Robotics (accessed 2026-10-26).
+@@ 285
+<a href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka Research 3 datasheet</a>, release 2.6, Franka Robotics, July 2026 (accessed 2026-10-26).
+@@ 286
+<a href="https://docs.odriverobotics.com/v/latest/manual/control.html">Control</a>, ODrive documentation v0.6.12, ODrive Robotics (accessed 2026-10-26).
+@@ 287
+<a href="https://www.iso.org/standard/73933.html">ISO 10218-1:2025, Robotics — Safety requirements — Part 1: Industrial robots</a>, ISO, 2025 (accessed 2026-10-26).
+@@ 288
+<a href="https://committee.iso.org/standard/73934.html">ISO 10218-2:2025, Robotics — Safety requirements — Part 2: Industrial robot applications and robot cells</a>, ISO, 2025 (accessed 2026-10-26).
+@@ 289
+<a href="https://www.iso.org/standard/62996.html">ISO/TS 15066:2016, Robots and robotic devices — Collaborative robots</a>, ISO, 2016 (accessed 2026-10-26).
+@@ 290
+<a href="https://publikationen.dguv.de/widgets/pdf/download/article/4526">IFA Report 2/2022: Bestimmung biomechanischer Korridore</a>, Institut für Arbeitsschutz der DGUV with Fraunhofer IFF, 2022 (accessed 2026-10-26).
+@@ 291
+<a href="https://arxiv.org/pdf/2602.17822">Evolution of Safety Requirements in Industrial Robotics: Comparative Analysis of ISO 10218-1/2 (2011 vs. 2025) and Integration of ISO/TS 15066</a>, D. Hartmann et al., arXiv 2602.17822, 2026 (secondary; accessed 2026-10-26).

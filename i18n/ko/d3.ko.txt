@@ -1,0 +1,586 @@
+@@ 1
+<span class="eyebrow">1주차 · Day 3</span>
+@@ 2
+=
+@@ 3
+오늘을 마치면 joint 각도로부터 로봇의 tool이 어디에 있는지 계산할 수 있습니다. 2-link 팔은 손으로, 실제 6축 UR5e는 Denavit–Hartenberg 표로 계산합니다.
+@@ 4
+약 80분 · Day 2 필요
+@@ 5
+로봇 팔은 하나의 chain입니다: base, joint, link, joint, link, …, tool. link마다 frame을 하나씩 붙이면 tool의 pose는 joint마다 하나씩 있는 4×4 transform의 곱이 됩니다: T = A<sub>1</sub>(θ<sub>1</sub>)·A<sub>2</sub>(θ<sub>2</sub>)⋯A<sub>n</sub>(θ<sub>n</sub>). Denavit와 Hartenberg의 규칙을 쓰면 A 하나가 숫자 네 개로 줄어들어, 6축 팔이 여섯 행짜리 표에 들어갑니다. 단, 그 표가 두 convention 중 어느 쪽으로 쓰였는지 알아야 합니다.
+@@ 6
+1. Link, joint, 그리고 chain
+@@ 7 attr
+타일 여섯 개: revolute, prismatic, helical joint는 DOF가 1이고 공간에서 constraint가 5개입니다. cylindrical과 universal joint는 2와 4, spherical joint는 3과 3입니다.
+@@ 8
+=
+@@ 9
+=
+@@ 10
+회전 하나
+@@ 11
+공간에서 constraint 5개
+@@ 12
+=
+@@ 13
+직선 이동 하나
+@@ 14
+=
+@@ 15
+회전과 전진이 묶임
+@@ 16
+=
+@@ 17
+=
+@@ 18
+회전과 이동이 독립
+@@ 19
+공간에서 constraint 4개
+@@ 20
+=
+@@ 21
+회전 둘
+@@ 22
+=
+@@ 23
+=
+@@ 24
+회전 셋
+@@ 25
+공간에서 constraint 3개
+@@ 26
+DOF + constraint = 6, 공간 속 자유 물체의 자유도
+@@ 27
+흔히 쓰는 joint 여섯 가지. 공간에 놓인 자유 물체는 DOF가 6이므로, 자유도 f개를 남기는 joint는 constraint 6 − f개를 겁니다. 산업용 팔은 거의 전부 모터로 구동하는 revolute joint로 만들고, 가끔 prismatic joint가 섞입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Table 2.1</a>
+@@ 28
+<a href="#d1">Day 1</a>에서는 기구(mechanism)의 자유도가 몇 개인지 셌습니다. 오늘은 다른 질문을 합니다. joint 값이 주어지면 tool은 어디에 있을까요? 팔은 1-DOF joint로 이 질문에 답합니다. 모터 하나와 encoder 하나로 구동하고 측정할 수 있는 숫자가 정확히 하나이기 때문입니다. revolute joint는 회전하고, 그 숫자는 각도 θ입니다. prismatic joint는 직선으로 미끄러지고, 그 숫자는 길이 d입니다. 위의 여섯 joint 중 다섯은 Denavit와 Hartenberg의 1955년 논문 제목에 나오는 "lower pair"입니다. universal joint는 사실 축이 교차하는 revolute joint 두 개입니다. <a class="src" href="https://doi.org/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a>
+@@ 29
+<strong>serial chain</strong>(직렬 연쇄)은 base에서 tool까지 joint n개를 한 줄로 이은 것이고, 그 configuration은 joint 벡터 q = (θ<sub>1</sub>, …, θ<sub>n</sub>)입니다. <strong>Forward kinematics (FK)</strong>(정기구학)는 q를 tool frame의 pose T(q)로 보내는 함수입니다. T(q)는 <a href="#d2">Day 2</a>에서 본 4×4 transform입니다. 답은 언제나 정확히 하나입니다. 반대 방향, 즉 원하는 pose에서 joint 값을 구하는 문제가 inverse kinematics이고, <a href="#d4">Day 4</a>에서 다룹니다.
+@@ 30
+2. Link 두 개, 손으로 풀기
+@@ 31 attr
+l1 = 1.0 m인 link 1이 30도, l2 = 0.7 m인 link 2가 link 1 기준 45도인 2-link 팔. 고리 모양 workspace 가운데 색칠된 사분면 안에 그려져 있습니다. 오른쪽 막대는 x = 0.866 + 0.181 = 1.047 m, y = 0.500 + 0.676 = 1.176 m를 보여 줍니다.
+@@ 32
+도달 가능: 0.3 ≤ r ≤ 1.7 m
+@@ 33
+=
+@@ 34
+=
+@@ 35
+=
+@@ 36
+tool 각도 φ = θ₁ + θ₂ = 75°
+@@ 37
+팔꿈치 e = (0.866, 0.500)
+@@ 38
+끝 p = (1.047, 1.176)
+@@ 39
+풀이 예제. θ<sub>2</sub>는 link 1의 연장선(점선)에서 잰 각도이므로, link 2는 θ<sub>1</sub> + θ<sub>2</sub> = 75° 방향을 가리킵니다. 오른쪽: x와 y는 각각 두 link "그림자"의 합입니다.
+@@ 40
+모든 것을 배울 수 있는 가장 작은 팔을 고릅니다. 평면 위의 link 두 개, l<sub>1</sub> = 1.0 m와 l<sub>2</sub> = 0.7 m입니다(코스 팔이며, Day 4–6에 다시 나옵니다). 팔꿈치 모터는 link 1 위에 얹혀 link 1과 함께 돕니다. 그래서 θ<sub>2</sub>는 x 축이 아니라 link 1에서 잽니다. 1단계, link 1의 끝에 있는 팔꿈치:
+@@ 41
+=
+@@ 42
+2단계, 팔의 끝. link 2는 θ<sub>1</sub> + θ<sub>2</sub> 방향을 가리키므로, 그 벡터를 e에 더합니다:
+@@ 43
+=
+@@ 44
+=
+@@ 45
+tool의 orientation은 덤으로 나옵니다. tool은 φ = θ<sub>1</sub> + θ<sub>2</sub> 방향을 가리킵니다. 교과서에서는 c<sub>1</sub>을 cos θ<sub>1</sub>, s<sub>12</sub>를 sin(θ<sub>1</sub> + θ<sub>2</sub>)의 뜻으로 줄여 씁니다. 그러면 x = l<sub>1</sub>c<sub>1</sub> + l<sub>2</sub>c<sub>12</sub>, y = l<sub>1</sub>s<sub>1</sub> + l<sub>2</sub>s<sub>12</sub>입니다. θ<sub>1</sub> = 30°, θ<sub>2</sub> = 45°를 넣어 보면, 팔꿈치는 (0.8660, 0.5000)에 있고 link 2는 75° 방향을 가리키며, 끝은 (0.8660 + 0.7·0.2588, 0.5000 + 0.7·0.9659) = <strong>(1.0472, 1.1761) m</strong>에 있습니다.
+@@ 46 attr
+변이 l1, l2, r이고 팔꿈치의 내각이 180도 − theta2인 삼각형 base–팔꿈치–끝과, 그 옆의 코사인 법칙. 오른쪽에는 r = 0.3 m인 접힌 팔과 r = 1.7 m인 곧게 편 팔이 있습니다.
+@@ 47
+=
+@@ 48
+=
+@@ 49
+θ₁은 식에 없음: 어깨는
+@@ 50
+끝을 원 위에서 돌리기만 함
+@@ 51
+두 극단
+@@ 52
+base에서의 거리는 팔꿈치 각도에만 달려 있습니다. 접으면 끝이 0.3 m 떨어져 있고, 곧게 펴면 1.7 m입니다.
+@@ 53
+끝은 base에서 얼마나 멀까요? 삼각형 base–팔꿈치–끝에 코사인 법칙을 쓰면 θ<sub>1</sub> 없이 답이 나옵니다. 예제 pose에서는:
+@@ 54
+=
+@@ 55
+따라서 r은 |l<sub>1</sub> − l<sub>2</sub>| = 0.3 m에서 l<sub>1</sub> + l<sub>2</sub> = 1.7 m까지 변합니다. joint limit이 없으면 도달 가능한 집합은 고리 모양 영역(annulus) 0.3 ≤ r ≤ 1.7 m이고, 넓이는 π(1.7² − 0.3²) = 8.80 m²입니다. Day 1에서 말한 workspace가 바로 이것입니다.
+@@ 56
+직접 해 보기: 팔꿈치나 끝을 드래그하거나 슬라이더를 움직여 보세요. 축 위의 색 막대를 지켜보세요. θ<sub>2</sub>만 움직이는 동안에는 link 1이 x와 y에 보태는 몫이 그대로입니다. 그다음 Workspace 보기를 켜고 팔꿈치를 θ<sub>2</sub> = 180°로 접어 보세요. 끝이 안쪽 원 위에 놓입니다.
+@@ 57
+눈여겨볼 점: θ<sub>1</sub> = 30°, θ<sub>2</sub> = 45°에서 수치 표시는 x = 0.8660 + 0.1812 = 1.0472 m와 y = 0.5000 + 0.6761 = 1.1761 m로 채워지고, r = 1.5748 m, tool 각도는 75°입니다. "다른 팔꿈치"는 같은 끝에 닿는 두 번째 pose (66.6°, −45.0°)를 그립니다. 이것이 Day 4의 문제입니다.
+@@ 58
+친구에게 길을 알려 준다고 합시다. "30° 방향을 보고 1.0 m 걸어가. 그다음 왼쪽으로 45° 돌아서 0.7 m 걸어가." 두 번째 지시는 첫 번째 지시가 끝난 자리와 방향을 기준으로 해야만 뜻이 통합니다. link 2가 θ<sub>1</sub> + θ<sub>2</sub> 방향을 가리키는 이유가 바로 이것입니다. 모든 serial 팔은 joint가 몇 개든 이런 "돌고 걷기" 지시를 늘어놓은 목록입니다.
+@@ 59
+3. 곱으로 쓰는 forward kinematics
+@@ 60 attr
+frame 세 개로 그린 2-link 팔: base frame 0, x가 link 1을 따르는 팔꿈치의 frame 1, x가 link 2를 따르는 끝의 frame 2. 굽은 화살표 A1과 A2가 이웃한 frame을 잇고, 점선 화살표 T02 = A1 A2가 base와 끝을 잇습니다. 아래에는 A1(q1)부터 An(qn)으로 이어진 frame 0부터 n까지의 일반적인 chain이 있습니다.
+@@ 61
+=
+@@ 62
+{1} 팔꿈치
+@@ 63
+{2} 끝
+@@ 64
+joint마다 움직이는 frame 하나 추가
+@@ 65
+=
+@@ 66
+base에서 θ₁ 돌고 x 따라 l₁ 전진
+@@ 67
+=
+@@ 68
+팔꿈치에서 θ₂ 돌고 x 따라 l₂ 전진
+@@ 69
+각 동작은 앞선 동작들이
+@@ 70
+남긴 frame에서 수행
+@@ 71
+=
+@@ 72
+같은 팔을 frame의 chain으로 본 그림. A<sub>1</sub>은 frame {0}을 {1}로, A<sub>2</sub>는 {1}을 {2}로 옮기고, 둘의 곱은 base를 끝으로 옮깁니다. 모든 serial 팔이 이렇게 동작하며, joint마다 A<sub>i</sub>가 하나씩 있습니다.
+@@ 73
+link 두 개까지는 삼각함수로 충분했지만, 3-D에서 link가 여섯 개면 sin 항에 파묻히고 맙니다. 일반적인 방법은 <a href="#d2">Day 2</a>의 방법입니다. link마다 frame을 붙이고 transform을 이어 곱합니다. 평면 joint는 각자 자기 frame에서 두 가지 일을 합니다. z 둘레로 θ<sub>i</sub>만큼 돌고, 새 x를 따라 l<sub>i</sub>만큼 걷습니다. 3×3 homogeneous 형식(x, y, 그리고 1)으로 쓰면:
+@@ 74
+=
+@@ 75
+삼각함수 덧셈정리가 항을 정리해 줍니다(c<sub>1</sub>c<sub>2</sub> − s<sub>1</sub>s<sub>2</sub> = c<sub>12</sub>). 마지막 열은 손으로 구한 끝의 위치이고, 회전 블록은 tool이 θ<sub>1</sub> + θ<sub>2</sub> 방향을 가리킨다고 말해 줍니다. joint가 n개인 임의의 serial 팔에서는: <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App. C</a>
+@@ 76
+각 A<sub>i</sub>는 <strong>link transform</strong>(link 변환)입니다. link i−1의 frame에서 본 link i frame의 pose입니다. joint 변수 하나에만 의존하고, 순서가 중요합니다. 왼쪽에서 오른쪽으로 읽으면 각 동작은 앞선 동작들이 남긴 frame에서 이루어집니다. Day 2의 body-frame 규칙입니다.
+@@ 77
+팔을 앞으로 뻗고 팔꿈치를 살짝 굽혀 보세요. 제가 "어깨는 조금 위로, 팔꿈치는 반쯤 굽혀"라고 말하면, 여러분은 보지 않고도 손이 어디에 있을지 가리킬 수 있어요. 로봇은 같은 일을 숫자로 해요. 관절마다 "이만큼 돌고, 다음 부분은 길이가 이만큼"이라고 알려 주면, 로봇은 어깨에서 손까지 한 걸음씩 더해 나가요. 이렇게 더해 나가는 것이 forward kinematics예요. 굽힌 정도에서 손의 위치를 알아내는 거예요.
+@@ 78
+4. Denavit–Hartenberg: link마다 숫자 네 개
+@@ 79 attr
+꼬인 위치에 있는 두 joint 축. frame i−1은 joint i 축 위에 있습니다. common normal은 joint i 축에서 joint i+1 축으로 이어집니다. offset d는 첫 번째 축을 따라, 길이 a는 common normal을 따라, 각도 theta는 첫 번째 축 둘레로, twist alpha는 common normal 둘레로 그려져 있습니다. frame i는 normal이 joint i+1 축과 만나는 곳에 있습니다.
+@@ 80
+joint i 축 (zᵢ₋₁)
+@@ 81
+joint i+1 축 (zᵢ)
+@@ 82
+=
+@@ 83
+=
+@@ 84
+1  z 둘레로 θᵢ 회전
+@@ 85
+2  z 따라 dᵢ 이동
+@@ 86
+3  x 따라 aᵢ 이동
+@@ 87
+4  x 둘레로 αᵢ 비틀기
+@@ 88
+=
+@@ 89
+zᵢ₋₁ 둘레, xᵢ₋₁에서 xᵢ까지
+@@ 90
+=
+@@ 91
+zᵢ₋₁ 따라, oᵢ₋₁에서 normal까지
+@@ 92
+=
+@@ 93
+xᵢ 따라, 축 i에서 축 i+1까지
+@@ 94
+=
+@@ 95
+xᵢ 둘레, zᵢ₋₁에서 zᵢ까지
+@@ 96
+두 joint 축 사이의 DH parameters 네 개(standard convention). 파란 쌍 θ와 d는 joint i의 축 z<sub>i−1</sub>을 따라 작용합니다. 분홍 쌍 a와 α는 common normal x<sub>i</sub>를 따라 작용합니다. frame i는 joint i+1의 축 위에 놓입니다.
+@@ 97
+일반적인 강체 transform에는 숫자 여섯 개가 필요합니다. 위치에 셋, orientation에 셋입니다. 1955년 Denavit와 Hartenberg(<a href="#p-dh">Paper Bible</a>)는 모든 frame을 정해진 규칙대로 놓으면 네 개로 충분하다는 것을 보였습니다. <a class="src" href="https://doi.org/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a> Universal Robots가 쓰는 standard 형식에서는:
+@@ 98
+z<sub>i−1</sub>은 joint i의 축을 따라 놓입니다. 따라서 frame i−1은 joint i 위에 있습니다.
+@@ 99
+x<sub>i</sub>는 <strong>common normal</strong>(공통 법선)을 따라 놓입니다. common normal은 두 joint 축 모두와 직각으로 만나는 단 하나의 직선이며, 축 i에서 축 i+1 쪽을 향합니다.
+@@ 100
+y는 오른손 frame이 되도록 정합니다.
+@@ 101
+그러면 <strong>DH parameters</strong> 네 개가 frame i−1을 frame i로 옮깁니다. <strong>joint angle</strong>(관절각) θ<sub>i</sub>는 z<sub>i−1</sub> 둘레로 돌리고, <strong>link offset</strong>(link 오프셋) d<sub>i</sub>는 그 축을 따라 밉니다. <strong>link length</strong>(link 길이) a<sub>i</sub>는 common normal을 따라 밀고, <strong>link twist</strong>(link 비틀림) α<sub>i</sub>는 그 둘레로 돌립니다. revolute joint에서는 θ<sub>i</sub>가, prismatic joint에서는 d<sub>i</sub>가 변합니다. 나머지 셋은 하드웨어가 정합니다.
+@@ 102
+직접 해 보기: 네 가지 동작을 한 단계씩 넘겨 보세요. 단계마다 기본 행렬 하나를 지금까지의 곱 오른쪽에 곱하고, 그림은 움직이는 frame이 어디까지 왔는지 보여 줍니다.
+@@ 103
+눈여겨볼 점: 두 번의 이동은 마지막 열(원점)만 바꾸고, 두 번의 회전은 앞의 세 열(축)만 바꿉니다. 마지막 단계에서는 A<sub>1</sub>을 UR5e의 첫 행으로 확인합니다: z<sub>1</sub> = (0, −1, 0), o<sub>1</sub> = (0, 0, 0.1625) m.
+@@ 104
+왜 숫자 네 개로 충분할까요? 규칙에 따르면 x<sub>i</sub>는 z<sub>i−1</sub>과 수직이면서 그 축과 만나야 합니다. 그래서 y 방향 이동도, y 둘레 회전도 필요 없습니다. 배치 규칙 두 개로 숫자 두 개를 아끼는 셈이고, Denavit와 Hartenberg는 "네 개가 최소"임을 보였습니다. 그 대가는 자유입니다. Modern Robotics의 Figure C.3에는 y 방향의 순수한 이동만으로 이어진 두 frame이 나오는데, 어떤 DH parameters로도 이 관계를 기술할 수 없습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.2</a>
+@@ 105
+5. 실제 팔: UR5e
+@@ 106 attr
+DH 표로 그린, joint 각도가 모두 영인 UR5e의 평면도와 측면도. 팔은 높이 0.1625 m에서 −x 방향으로 누워 있고, 손목은 옆으로 0.1333 m와 0.0996 m 비켜난 뒤 0.0997 m 내려갑니다. 점선은 base 축에서 flange까지의 거리 0.8497 m를 나타냅니다.
+@@ 107
+평면도 (z₀ 아래로 봄)
+@@ 108
+q = 0의 UR5e
+@@ 109
+=
+@@ 110
+base 축에서 0.8497 m
+@@ 111
+측면도 (+y₀ 방향으로 봄)
+@@ 112
+DH 표만으로 그린 q = 0의 UR5e. 위: 팔은 −x 방향으로 누워 있고, 손목 offset d<sub>4</sub>와 d<sub>6</sub>이 flange를 옆으로 0.2329 m 밀어냅니다. 측면: 손목은 d<sub>5</sub> = 0.0997 m만큼 내려갑니다. flange는 결국 base 축에서 0.8497 m 떨어진 곳에 놓입니다. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a>
+@@ 113
+Universal Robots는 UR5e의 standard DH 표를 지원 사이트에 공개하고 있습니다. 그 페이지에는 UR의 "a"가 Wikipedia의 "r"이라는 설명이 있습니다. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a> 여섯 joint는 모두 revolute입니다. a 열에는 긴 link 두 개가 들어 있습니다. 음수 부호는 UR의 frame에서 q = 0일 때 팔이 −x 방향으로 뻗는다는 뜻일 뿐입니다. 손목은 a = 0이고, 손목의 offset은 d<sub>4</sub>, d<sub>5</sub>, d<sub>6</sub>에 들어 있습니다. joint 2, 3, 4는 평행하므로 α<sub>2</sub> = α<sub>3</sub> = 0입니다.
+@@ 114
+=
+@@ 115
+=
+@@ 116
+=
+@@ 117
+2 (어깨)
+@@ 118
+3 (팔꿈치)
+@@ 119
+4 (손목 1)
+@@ 120
+5 (손목 2)
+@@ 121
+6 (손목 3)
+@@ 122
+q = 0에서는 모든 A<sub>i</sub>가 상수 행렬이어서 그림에서 곱을 따라갈 수 있습니다. d<sub>1</sub>만큼 위로, a<sub>2</sub> + a<sub>3</sub>만큼 바깥으로, d<sub>4</sub>만큼 옆으로, d<sub>5</sub>만큼 아래로, d<sub>6</sub>만큼 옆으로 갑니다.
+@@ 123
+base 축에서의 거리는 √(0.8172² + 0.2329²) = 0.8497 m이고, UR5e 데이터시트의 <strong>reach</strong>(도달 거리) 850 mm와 맞습니다. <a class="src" href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR5e datasheet 2024</a> reach는 정의된 값이지, flange가 닿을 수 있는 가장 먼 점이 아닙니다. 손목을 바깥으로 돌린 상태까지 포함해 여섯 각도 전체를 수치 탐색하면 flange 중심은 base 축에서 0.969 m까지 나갑니다(이 코스의 계산이며 UR의 수치가 아닙니다).
+@@ 124
+직접 해 보기: "ready"에서 시작해 <em>frame →</em>을 눌러 표를 한 행씩 따라가 보세요. 해당하는 행이 모델 아래에서 강조됩니다. 그다음 "zero"를 누르고 flange를 위의 숫자와 비교해 보세요.
+@@ 125
+눈여겨볼 점: "ready", 즉 q = (0, −90°, 90°, −90°, −90°, 0)에서 flange는 (−0.4919, −0.1333, 0.4879) m에 있고 base 축에서 0.5096 m 떨어져 있으며, flange의 z 축은 정확히 아래를 향합니다. R<sub>06</sub>의 셋째 열이 (0, 0, −1)입니다. "zero"에서는 (−0.8172, −0.2329, 0.0628) m와 0.8497 m가 나옵니다.
+@@ 126
+"Day 4 목표"는 Day 4의 inverse kinematics가 되찾으려 할 pose입니다. 2026년 10월 기준으로 Universal Robots는 UR5e의 이름을 UR7e로 바꿨습니다. 실제로 들 수 있는 payload 7.5 kg을 반영한 이름입니다. 팔의 기계 구조는 그대로이고, 새 이름에 들어간 reach는 측정 방법을 바꿔서 나온 값입니다. <a class="src" href="https://www.universal-robots.com/insights/faq/?email=&amp;query=1">Universal Robots FAQ 2026</a>
+@@ 127
+6. 같은 팔, 다른 표
+@@ 128 attr
+같은 joint 세 개와 link를 그린 두 패널. 왼쪽 standard DH: frame i가 link i의 먼 쪽 끝, joint i+1 위에 있습니다. 오른쪽 modified DH: frame i가 link i의 가까운 쪽 끝, joint i 위에 있습니다. 각 패널 아래에는 link transform 공식과 그것을 쓰는 곳이 적혀 있습니다.
+@@ 129
+=
+@@ 130
+frame i가 link i의 먼 쪽 끝에
+@@ 131
+=
+@@ 132
+=
+@@ 133
+=
+@@ 134
+=
+@@ 135
+=
+@@ 136
+Universal Robots, Corke의 toolbox
+@@ 137
+=
+@@ 138
+frame i가 link i의 가까운 쪽 끝에
+@@ 139
+=
+@@ 140
+=
+@@ 141
+점은 joint 축(z, 지면에서 나오는 방향)이고, x는 link를 따라갑니다.
+@@ 142
+같은 joint 세 개, 두 가지 convention. standard DH는 frame i를 link i의 먼 쪽 끝에, modified DH는 가까운 쪽 끝에 둡니다. 그래서 두 표의 숫자는 서로 다른 행에 들어갑니다. <a class="src" href="https://en.wikipedia.org/wiki/Denavit%E2%80%93Hartenberg_parameters">Wikipedia, DH parameters</a>
+@@ 143
+실무에서는 두 가지 DH convention이 쓰입니다. <strong>standard DH</strong>(표준 DH, distal 또는 classic이라고도 합니다)에서는 frame i가 link i의 먼 쪽 끝, joint i+1의 축 위에 있고, 순서는 4절과 같습니다. Universal Robots의 표가 이 방식이고, Peter Corke의 Robotics Toolbox도 같은 Rz·tz·tx·Rx 순서를 출력합니다. <a class="src" href="https://petercorke.github.io/robotics-toolbox-python/arm_dh.html">Corke, Robotics Toolbox</a> Craig의 1986년 교과서에서 나온 <strong>modified DH</strong>(수정 DH)에서는 frame i가 link i의 가까운 쪽 끝, joint i 자신의 축 위에 있고, 순서가 달라집니다. <a class="src" href="https://ci.nii.ac.jp/ncid/BA00617070">Craig 1986</a> Modern Robotics의 Appendix C가 이 방식을 쓰고, Franka는 FR3 팔의 사양을 "Craig의 convention을 따라" 적습니다. <a class="src" href="https://frankarobotics.github.io/docs/robot_specifications.html">Franka FCI docs</a>
+@@ 144
+=
+@@ 145
+한 팔에 대한 두 표는 한 칸 밀린 차이만 납니다. standard 곱 A<sub>1</sub>A<sub>2</sub>⋯A<sub>6</sub>을 풀어 쓴 뒤, 각 Trans<sub>x</sub>(a<sub>i</sub>)·Rot<sub>x</sub>(α<sub>i</sub>)를 다음 joint의 Rot<sub>z</sub>·Trans<sub>z</sub>와 묶어 보세요. 묶음 하나가 modified 표의 한 행이 되고, a와 α는 윗행에서 가져옵니다. 아래는 UR5e를 두 방식으로 쓴 표입니다. 두 표로 계산한 FK는 10<sup>−16</sup> m까지 일치합니다(이 코스의 검증).
+@@ 146
+행 i
+@@ 147
+=
+@@ 148
+=
+@@ 149
+UR의 표를 실수로 modified 공식에 넣으면, "ready" pose에서 계산된 flange가 실제 위치에서 0.35 m 떨어진 곳에 놓입니다(이 코스의 계산). 표마다 base frame과 zero pose도 다릅니다. Modern Robotics의 UR5 예제는 UR의 base frame을 z 둘레로 180° 돌린 base frame을 씁니다. 그래서 이 책은 항상 "link frame에 대한 간결한 설명을 파라미터 값과 함께" 제시하라고 조언합니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.2</a>
+@@ 150
+7. DH가 무너질 때: 거의 평행한 축
+@@ 151 attr
+왼쪽: 0.425 m 떨어진 정확히 평행한 두 축. 가능한 common normal이 많고, 고른 것은 a = 0.425 m, d = 0입니다. 오른쪽: 둘째 축을 0.1도 기울인 그림(과장해서 그림). 두 축이 243.5 m 위에서 만나므로 DH 행은 a = 0, d = 243.5 m가 됩니다. 아래: d = a cot epsilon은 기울기 1, 0.1, 0.01도에서 24.35 m, 243.51 m, 2,435.07 m입니다.
+@@ 152
+정확히 평행
+@@ 153
+UR5e joint 2와 3
+@@ 154
+축 2
+@@ 155
+축 3
+@@ 156
+어느 높이든 가능: d = 0 선택
+@@ 157
+ε = 0.1° 기울임
+@@ 158
+(기울기 70× 과장)
+@@ 159
+원래 normal
+@@ 160
+축이 만남
+@@ 161
+243.5 m 위
+@@ 162
+새 DH 행: a = 0, d = 243.5 m
+@@ 163
+a = 0.425 m 떨어진 축에서 d ≈ a·cot ε
+@@ 164
+정확히 평행한 축에는 common normal이 무수히 많고, DH에서는 d = 0을 고를 수 있습니다. 두 축이 이루는 평면 안에서 한 축을 0.1° 기울이면 두 축이 243.5 m 떨어진 곳에서 만납니다. DH 행이 (a, d) = (0.425 m, 0)에서 (0, 243.5 m)로 뜁니다.
+@@ 165
+DH에는 약점이 있습니다. UR5e의 joint 2, 3, 4처럼 평행한 joint 축입니다. 정확히 평행한 축에는 common normal이 무수히 많고, Modern Robotics는 0인 파라미터가 가장 많아지는 것을 고르라고 조언합니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.1</a> 하지만 정확히 평행한 실제 팔은 없습니다. 두 축의 공통 평면 안에서 축 3을 축 2 쪽으로 작은 각도 ε만큼 기울이면, 두 축은 이제 a·cot ε 떨어진 곳에서 만납니다. 0.1° 기울이면 (a, d) = (0.425 m, 0)이 (0, 243.51 m)로 바뀝니다.
+@@ 166
+물리적으로는 아주 작은 변화인데 파라미터는 크게 뜁니다. 여기서 DH는 <strong>ill-conditioned</strong>(조건이 나쁜) 상태입니다. "축의 방향이 조금만 바뀌어도 joint 축 사이의 common normal이 크게 달라질 수 있기" 때문입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §C.6</a> Universal Robots의 FAQ도 같은 말을 합니다. "standard DH는 평행한 joint를 기술할 때 singular합니다." 그래서 UR의 calibration 데이터에는 "작은 각도 보정을 나타내는 큰 숫자"가 들어 있습니다. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a> UR 팔은 한 대씩 공장에서 측정하고, 그 편차를 calibration 파일에 저장합니다. <a class="src" href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Universal Robots, robot motion</a> Hayati(1983)는 이 link 파라미터를 추정하는 방법을 연구했고, calibration 문헌에서는 거의 평행한 축 문제의 해결책을 내놓은 연구로 인용됩니다. <a class="src" href="https://api.crossref.org/works/10.1109/CDC.1983.269783">Hayati 1983</a>
+@@ 167
+더 깊이 (선택): product of exponentials
+@@ 168 attr
+home 위치에서 x 방향으로 뻗은 Modern Robotics의 UR5. 보라색 화살표 여섯 개가 screw axis S1부터 S6을 나타내고, flange에 frame M이 있습니다. 옆 패널에는 공식에 필요한 것과 팔의 치수(밀리미터)가 적혀 있습니다.
+@@ 169
+M: home에서의 flange
+@@ 170
+=
+@@ 171
+PoE에 필요한 것
+@@ 172
+M: home에서의 flange pose
+@@ 173
+Sᵢ = (ωᵢ, vᵢ): base
+@@ 174
+frame에서 쓴 joint i의
+@@ 175
+screw axis
+@@ 176
+UR5 치수 (mm)
+@@ 177
+home에 있는 Modern Robotics의 UR5. 화살표 하나하나가 base frame에서 쓴 joint의 screw axis S<sub>i</sub>이고, M은 flange의 pose입니다. link frame은 필요 없습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Ex. 4.5</a>
+@@ 178
+Modern Robotics는 link frame을 전혀 쓰지 않고 FK를 만듭니다. 로봇을 home 위치에 두고 flange의 pose M을 기록합니다. 그리고 joint마다 base frame에서 본 <strong>screw axis</strong>(나선 축) S<sub>i</sub> = (ω<sub>i</sub>, v<sub>i</sub>)를 기록합니다. ω<sub>i</sub>는 축의 방향이고, 축 위의 아무 점 q<sub>i</sub>에 대해 v<sub>i</sub> = −ω<sub>i</sub> × q<sub>i</sub>입니다. joint i를 θ<sub>i</sub>만큼 돌리는 것은 screw motion e<sup>[S<sub>i</sub>]θ<sub>i</sub></sup>이고, 팔 전체는 <strong>product of exponentials (PoE)</strong>가 됩니다: <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §4.1</a>
+@@ 179
+화살표 여섯 개와 pose 하나이고, 각각 물리적 의미가 있습니다. revolute joint와 prismatic joint를 똑같이 다루며, 거의 평행한 축에서도 값이 뛰지 않습니다. "D–H 표현과 달리 link 기준 frame을 정의할 필요가 없습니다." 이 공식은 Brockett에게서 나왔습니다. <a class="src" href="https://api.crossref.org/works/10.1007/bfb0031048">Brockett, MTNS</a> 책의 결론은 이렇습니다. "D–H parameters를 쓸 실용적 이유도, 그 밖의 이유도 거의 없습니다."
+@@ 180 attr
+상자 두 개: Modern Robotics의 product of exponentials는 flange를 0.095, 0.109, 0.988 m에 놓고, Universal Robots의 UR5용 standard DH 표는 −0.0947, −0.1091, 0.9887 m에 놓습니다. 둘 사이의 양방향 화살표에는 base를 z 둘레로 180도 돌린다고 적혀 있습니다. 아래에는 위에서 내려다본 두 base frame이 서로 반대 방향을 향하고 있습니다.
+@@ 181
+=
+@@ 182
+=
+@@ 183
+=
+@@ 184
+Universal Robots의 UR5 표
+@@ 185
+base를 z 둘레로 180° 회전
+@@ 186
+=
+@@ 187
+=
+@@ 188
+θ = (0, −90°, 0, 0, 90°, 0): 한 점, 두 가지 표현
+@@ 189
+base frame을 맞추고 나면 두 방법과 두 출처가 같은 점을 줍니다. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots, DH parameters</a>
+@@ 190
+교차 검증: Modern Robotics의 Example 4.5는 UR5입니다(치수는 위 그림에 있습니다). θ = (0, −90°, 0, 0, 90°, 0)에서 PoE는 flange를 (0.095, 0.109, 0.988) m에 놓습니다. 구형 UR5에 대한 Universal Robots의 standard DH 표(d<sub>1</sub> = 0.089159, a<sub>2</sub> = −0.425, a<sub>3</sub> = −0.39225, d<sub>4</sub> = 0.10915, d<sub>5</sub> = 0.09465, d<sub>6</sub> = 0.0823 m)로는 (−0.0947, −0.1091, 0.9887) m가 나옵니다. 책의 base frame은 z 둘레로 180° 돌아가 있어 x와 y의 부호가 뒤집힙니다. 따라서 둘은 같은 점입니다.
+@@ 191
+8. Workspace: reachable과 dexterous
+@@ 192 attr
+link가 1.0, 0.7, 0.2 m인 평면 팔의 workspace 위쪽 절반. tool 끝은 0.1에서 1.9 m까지의 파란 고리에 닿습니다. 0.5에서 1.5 m까지의 초록 고리는 모든 orientation으로 닿을 수 있습니다. 초록 고리 안의 한 점에는 tool 방향이 원 전체로 그려져 있고, 1.8 m의 한 점에는 바깥을 향하는 방향만 그려져 있습니다.
+@@ 193
+모든 tool 각도
+@@ 194
+바깥을 향한
+@@ 195
+tool만 가능
+@@ 196
+=
+@@ 197
+=
+@@ 198
+=
+@@ 199
+tool link가 짧은 평면 팔(1.0, 0.7, 0.2 m). tool 끝은 파란 고리 전체, 0.1–1.9 m에 닿습니다. 모든 방향을 향한 채 도착할 수 있는 곳은 초록 고리 0.5–1.5 m뿐입니다. 바깥 가장자리 근처에서는 바깥을 향한 tool만 들어맞습니다.
+@@ 200
+<a href="#d1">Day 1</a>에서 workspace를 정의했습니다. 실제로는 두 가지를 더 구분해야 합니다. <strong>reachable workspace</strong>(도달 가능 작업 공간)는 tool이 적어도 한 가지 orientation으로 닿을 수 있는 모든 위치입니다. <strong>dexterous workspace</strong>는 그중 모든 orientation으로 닿을 수 있는 부분입니다. 위의 팔에서는 손목 joint가 목표를 중심으로 한 반지름 0.2 m 원 위 어디에든 놓일 수 있어야 합니다. 그래서 목표는 r − 0.2 ≥ 0.3과 r + 0.2 ≤ 1.7을 만족해야 합니다. 곧 고리 0.5 ≤ r ≤ 1.5 m이고, 넓이는 6.28 m²로 reachable의 11.31 m²보다 작습니다. 2-link 팔에는 dexterous workspace가 아예 없습니다. 각 점에서 tool 각도가 한두 가지 팔꿈치 pose로 정해져 버리기 때문입니다.
+@@ 201
+joint limit은 둘 다 줄입니다. 실제 joint에는 stop(기계적 멈춤 장치), 케이블, 덮개가 있습니다. 2-link 팔에 θ<sub>1</sub> ∈ [−90°, 90°], θ<sub>2</sub> ∈ [−150°, 150°]를 주어 봅시다. θ<sub>2</sub> = 180° 근처의 접힌 pose가 사라지고, 안쪽 반지름이 0.3 m에서 √(1.49 + 1.4 cos 150°) = 0.527 m로 커지며, 고리의 뒤쪽이 없어집니다.
+@@ 202
+직접 해 보기: limit 슬라이더를 드래그하면서 joint space의 상자(오른쪽)와 그 상자가 옮겨진 모습(왼쪽)이 함께 바뀌는 것을 지켜보세요. 넓이 추정값 세 가지를 비교한 다음, sample을 20,000개로, 셀을 0.10 m로 바꿔 보세요.
+@@ 203
+눈여겨볼 점: 기본 limit에서 정확한 넓이는 5.53 m²로 고리 8.80 m²보다 37% 작고, sample은 r = 0.527–1.700 m에 닿습니다. sample 5,000개 가운데 하나라도 들어 있는 0.05 m 셀을 세면 4.70 m²밖에 나오지 않습니다. sample이 성기면 구멍이 남기 때문입니다. hit-or-miss sampling은 5.50 ± 0.08 m²를 줍니다.
+@@ 204
+5.53 m²는 어디서 나올까요? 이 limit에서는 각 반지름 r마다 팔이 각도 폭 π + 2β(r)인 호를 차지합니다. 여기서 β = atan2(l<sub>2</sub> sin θ<sub>2</sub>, l<sub>1</sub> + l<sub>2</sub> cos θ<sub>2</sub>)는 link 1과 끝을 향한 직선 사이의 각도이며, 그 r을 주는 팔꿈치 각도 θ<sub>2</sub>에서 계산합니다. 호를 모두 더하면:
+@@ 205
+A = ∫ (π + 2β(r)) r dr, r은 0.527에서 1.7 m까지, = 5.53 m²
+@@ 206 attr
+정확한 값 5.53제곱미터와 비교한 넓이 추정값의 점 그림: sample이 든 0.05 m 셀은 sample 5,000개에서 4.70, 20,000개에서 5.72이고, 0.10 m 셀은 5.92와 6.02이며, hit-or-miss는 5.50 ± 0.08과 5.45 ± 0.04입니다.
+@@ 207
+넓이 추정값 (m²)
+@@ 208
+정확한 값 5.53
+@@ 209
+셀 0.05 m, N = 5,000
+@@ 210
+셀 0.05 m, N = 20,000
+@@ 211
+셀 0.10 m, N = 5,000
+@@ 212
+셀 0.10 m, N = 20,000
+@@ 213
+=
+@@ 214
+=
+@@ 215
+같은 영역을 재는 세 가지 방법. 셀 개수는 sample 수와 셀 크기에 따라 달라집니다. hit-or-miss 추정값은 정확한 값 주위에 표준오차 정도로 흩어집니다(막대: ±1 표준오차). 모든 숫자는 위젯의 seed를 고정한 sampler에서 나왔습니다.
+@@ 216
+sample이 든 셀을 세는 방법은 양쪽으로 편향됩니다. sample이 성기면 구멍이 생기고, 일부만 덮인 경계 셀은 통째로 세어집니다. 정직한 추정 방법은 hit-or-miss입니다. 팔을 둘러싼 3.4 × 3.4 m 상자에 무작위로 점을 던지고, 점마다 inverse kinematics로 검사한 뒤, 맞은 비율에 11.56 m²를 곱합니다. 점들이 바깥 테두리 근처에 몰려 있다는 점도 눈여겨보세요. θ<sub>2</sub> = 0 근처에서는 팔이 거의 곧게 펴져 있어 θ<sub>2</sub>를 바꿔도 r이 거의 변하지 않습니다. 그래서 많은 joint sample이 얇은 고리 안에 떨어집니다. joint space에서 균일하다고 평면에서도 균일한 것은 아닙니다. 그 원인의 이름은 <a href="#d4">Day 4</a>에서 나옵니다. Jacobian입니다.
+@@ 217
+<strong>"DH의 a는 link의 길이다."</strong> a는 두 joint 축 사이 common normal의 길이이고, "실제 물리적 link의 길이와 꼭 일치하지는 않습니다"(Modern Robotics, §C.1). UR5e의 손목은 a = 0이고, 손목의 offset은 d<sub>4</sub>, d<sub>5</sub>, d<sub>6</sub>에 들어 있습니다.
+@@ 218
+<strong>"DH convention은 하나뿐이다."</strong> standard(UR, Corke)와 modified(Craig, Modern Robotics의 Appendix C, Franka)는 frame을 다르게 놓습니다. 그래서 같은 팔인데도 행이 한 칸 밀린 표가 나옵니다. convention을 밝히지 않은 표는 의미가 없습니다.
+@@ 219
+<strong>"어떤 frame 선택이든 DH로 쓸 수 있다."</strong> DH 규칙대로 놓은 frame만 가능합니다. Modern Robotics의 Figure C.3처럼 y 방향으로만 미끄러지는 관계는 DH로 기술할 수 없습니다.
+@@ 220
+<strong>"평행한 축은 쉬운 경우다."</strong> 평행한 축의 common normal은 유일하지 않고, 거의 평행한 축에서는 d가 폭발합니다. 간격 0.425 m에서 0.1° 기울이면 243.5 m가 됩니다.
+@@ 221
+<strong>"reach는 tool이 닿을 수 있는 가장 먼 거리다."</strong> UR5e의 850 mm는 q = 0에서의 flange 거리(0.8497 m)와 맞습니다. 손목을 바깥으로 돌리면 flange는 base 축에서 약 0.97 m까지 나갑니다.
+@@ 222
+<strong>"joint limit은 별로 중요하지 않다."</strong> ±90°와 ±150°의 limit은 2-link 팔의 workspace를 8.80에서 5.53 m²로 줄입니다. 37% 손실입니다.
+@@ 223 attr
+하루를 요약한 타일 여섯 개: 2-link 공식, link transform의 곱으로 쓴 FK, standard DH transform, modified DH transform과 행 밀림, UR5e zero pose의 flange 위치와 reach 확인, 그리고 함정들(거의 평행한 축, product of exponentials, joint limit, dexterous workspace).
+@@ 224
+Link 두 개, 손으로
+@@ 225
+=
+@@ 226
+=
+@@ 227
+tool 각도 φ = θ₁ + θ₂
+@@ 228
+Frame의 chain
+@@ 229
+joint마다 4×4 하나를 곱함
+@@ 230
+왼쪽→오른쪽, base→tool
+@@ 231
+답은 언제나 정확히 하나
+@@ 232
+=
+@@ 233
+θ, d: zᵢ₋₁ 둘레와 방향
+@@ 234
+a, α: xᵢ 방향과 둘레
+@@ 235
+frame i는 joint i+1 축 위
+@@ 236
+=
+@@ 237
+frame i는 joint i 축 위
+@@ 238
+같은 팔: a, α가 한 행 아래로
+@@ 239
+두 convention을 섞지 말 것
+@@ 240
+UR5e, 검증
+@@ 241
+≈ 데이터시트 reach 850 mm
+@@ 242
+함정과 대안
+@@ 243
+평행 축 0.1° 기울임: d = 243.5 m
+@@ 244
+=
+@@ 245
+limit ±90°/±150°: 8.80 → 5.53 m²
+@@ 246
+=
+@@ 247
+하루 전체를 한 페이지에.
+@@ 248
+Q1. 2-link 팔이 l<sub>1</sub> = 1.0 m, l<sub>2</sub> = 0.7 m이고 θ<sub>1</sub> = 30°, θ<sub>2</sub> = 45°입니다(θ<sub>2</sub>는 link 1에서 잰 각도). 끝은 어디에 있을까요?
+@@ 249
+link 2는 θ<sub>1</sub> + θ<sub>2</sub> = 75° 방향을 가리키므로 x = 0.866 + 0.7 cos 75° = 1.047, y = 0.5 + 0.7 sin 75° = 1.176입니다. (1.361, 0.995)는 θ<sub>2</sub>를 x 축에서 잰 각도로 본 것이고, (1.176, 1.047)은 sin과 cos을 맞바꾼 것입니다.
+@@ 250
+Q2. joint limit이 없을 때 그 팔의 reachable workspace는 무엇일까요?
+@@ 251
+원판 r ≤ 1.7 m
+@@ 252
+고리 0.7 ≤ r ≤ 1.7 m
+@@ 253
+고리 1.0 ≤ r ≤ 1.7 m
+@@ 254
+고리 0.3 ≤ r ≤ 1.7 m
+@@ 255
+r² = l<sub>1</sub>² + l<sub>2</sub>² + 2l<sub>1</sub>l<sub>2</sub> cos θ<sub>2</sub>는 θ<sub>2</sub> = 180°에서의 (l<sub>1</sub> − l<sub>2</sub>)²부터 θ<sub>2</sub> = 0에서의 (l<sub>1</sub> + l<sub>2</sub>)²까지 변합니다. 끝은 0.3 m보다 가까이 올 수 없으므로 꽉 찬 원판이 아닙니다.
+@@ 256
+Q3. standard DH link transform의 네 가지 기본 동작은 어떤 순서로 곱할까요?
+@@ 257
+=
+@@ 258
+=
+@@ 259
+=
+@@ 260
+=
+@@ 261
+standard DH는 먼저 joint 축 z를 따라 작용하고(θ, d), 그다음 common normal x를 따라 작용합니다(a, α). 두 번째 보기는 modified (Craig) DH로, 앞 행의 a와 α를 씁니다.
+@@ 262
+Q4. Universal Robots의 DH 표를 쓰면 q = 0에서 UR5e의 flange는 어디에 있을까요?
+@@ 263
+p = (a<sub>2</sub> + a<sub>3</sub>, −(d<sub>4</sub> + d<sub>6</sub>), d<sub>1</sub> − d<sub>5</sub>)입니다. 첫 번째 보기는 손목 offset d<sub>4</sub>–d<sub>6</sub>을 빠뜨린 것이고, 두 번째 보기는 똑바로 선 upright pose (0, −90°, 0, −90°, 0, 0)입니다.
+@@ 264
+Q5. 어느 joint가 2 DOF, 즉 같은 축에 대한 회전과 그와 독립인 직선 이동을 가질까요?
+@@ 265
+=
+@@ 266
+=
+@@ 267
+=
+@@ 268
+=
+@@ 269
+Cylindrical입니다. helical joint도 한 축을 따라 돌면서 미끄러지지만, pitch가 둘을 하나로 묶으므로 1 DOF입니다. universal joint는 교차하는 축에 대한 회전 두 개를, spherical joint는 세 개를 가집니다.
+@@ 270
+Q6. 실제 팔의 joint 2와 3이 평행에서 0.1° 기울어 있고 0.425 m 떨어져 있습니다. 둘 사이의 DH 행은 어떻게 될까요?
+@@ 271
+θ가 정의되지 않는다
+@@ 272
+a가 음수가 된다
+@@ 273
+DH로는 더 이상 revolute joint를 기술할 수 없다
+@@ 274
+d가 0에서 약 243 m로 뛰고 a는 0으로 떨어진다
+@@ 275
+두 축이 공통 평면 안에서 기울어 있으면 0.425·cot 0.1° = 243.5 m 떨어진 곳에서 만나므로, common normal이 그곳으로 옮겨 가고 길이가 0으로 줄어듭니다. 물리적으로는 아주 작은 변화인데 파라미터는 크게 뜁니다. calibration을 거친 UR 표에 "큰 숫자"가 들어 있는 이유입니다.
+@@ 276
+Forward kinematics는 joint 값을 tool pose로 보냅니다. 답은 언제나 하나이고, serial 팔에서는 joint마다 하나씩 있는 4×4의 곱입니다: T<sub>0n</sub> = A<sub>1</sub>(q<sub>1</sub>)⋯A<sub>n</sub>(q<sub>n</sub>).
+@@ 277
+Link 두 개: x = l<sub>1</sub>c<sub>1</sub> + l<sub>2</sub>c<sub>12</sub>, y = l<sub>1</sub>s<sub>1</sub> + l<sub>2</sub>s<sub>12</sub>, tool 각도 θ<sub>1</sub> + θ<sub>2</sub>. (30°, 45°)에서 끝은 (1.0472, 1.1761) m에 있습니다.
+@@ 278
+Standard DH: A<sub>i</sub> = Rot<sub>z</sub>(θ<sub>i</sub>)·Trans<sub>z</sub>(d<sub>i</sub>)·Trans<sub>x</sub>(a<sub>i</sub>)·Rot<sub>x</sub>(α<sub>i</sub>). θ와 d는 joint 축을 따라, a와 α는 common normal을 따라 작용합니다. modified DH는 a와 α를 한 행 밀어 쓰므로, 표가 어느 쪽을 쓰는지 항상 확인하세요.
+@@ 279
+UR5e의 표에 따르면 zero pose의 flange는 (−0.8172, −0.2329, 0.0628) m, base 축에서 0.8497 m 떨어진 곳에 있고, 데이터시트의 reach 850 mm와 맞습니다.
+@@ 280
+거의 평행한 축은 DH를 ill-conditioned로 만듭니다(0.1° 기울이면 d = 243.5 m). product of exponentials는 link frame을 아예 쓰지 않습니다.
+@@ 281
+dexterous workspace는 reachable workspace 안에 있고, joint limit은 둘 다 줄입니다. ±90°와 ±150°는 2-link 팔의 workspace를 8.80에서 5.53 m²로 줄입니다.
+@@ 282
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch, F. C. Park, Cambridge University Press, 2017. preprint PDF, Table 2.1, Ch. 4, App. C (2026-10-26 접속).
+@@ 283
+=
+@@ 284
+<a href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">DH Parameters for calculations of kinematics and dynamics</a>, Universal Robots 지원 문서 (2026-10-26 접속).
+@@ 285
+<a href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Robot motion: DH parameters</a>, Universal Robots 개발자 사이트 (2026-10-26 접속).
+@@ 286
+<a href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR5e Technical Specification</a>, Universal Robots 데이터시트, 2024 (2026-10-26 접속).
+@@ 287
+<a href="https://www.universal-robots.com/insights/faq/?email=&amp;query=1">Universal Robots FAQ</a>: UR5e와 UR10e의 이름이 UR7e와 UR12e로 바뀜 (2026-10-26 접속).
+@@ 288
+<a href="https://frankarobotics.github.io/docs/robot_specifications.html">Control Interface Specification and Robot Limits</a>, Franka Robotics FCI 문서 (2026-10-26 접속).
+@@ 289
+<a href="https://ci.nii.ac.jp/ncid/BA00617070">Introduction to Robotics: Mechanics &amp; Control</a>, J. J. Craig, Addison-Wesley, 1986. CiNii Books 서지 기록 (2026-10-26 접속).
+@@ 290
+<a href="https://api.crossref.org/works/10.1109/CDC.1983.269783">Robot arm geometric link parameter estimation</a>, S. Hayati, 22nd IEEE Conference on Decision and Control, 1983, pp. 1477–1483. Crossref 기록 (2026-10-26 접속).
+@@ 291
+<a href="https://api.crossref.org/works/10.1007/bfb0031048">Robotic manipulators and the product of exponentials formula</a>, R. W. Brockett, Mathematical Theory of Networks and Systems 수록, Springer LNCIS, pp. 120–129. Crossref 기록 (2026-10-26 접속).
+@@ 292
+<a href="https://petercorke.github.io/robotics-toolbox-python/arm_dh.html">DH robots</a>, Robotics Toolbox for Python 문서, P. Corke (2026-10-26 접속).
+@@ 293
+<a href="https://en.wikipedia.org/wiki/Denavit%E2%80%93Hartenberg_parameters">Denavit–Hartenberg parameters</a>, Wikipedia. 두 가지 곱셈 순서를 확인하는 데만 사용 (2026-10-26 접속).

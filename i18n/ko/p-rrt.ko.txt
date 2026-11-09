@@ -1,0 +1,162 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+시작점에서 tree를 키웁니다. 무작위 점을 향해 가장 가까운 vertex에서 한 step씩 뻗기를 되풀이합니다. 그러면 모든 방향으로 움직일 수 없는 로봇이라도 tree가 아직 탐색하지 않은 공간으로 끌려갑니다.
+@@ 4
+무작위 state를 고르고, 그 state에 가장 가까운 tree vertex를 찾아, control input을 적용해 그 vertex에서 sample 쪽으로 작은 step만큼 뻗습니다. 이를 되풀이하면 free space로 빠르게 퍼지는 tree가 자라며, 주어진 두 state를 정확히 연결할 필요가 전혀 없습니다. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 5
+어두운 방에서 자라는 덩굴을 떠올려 봐요. 누군가 계속 아무 데나 공을 던지고, 그때마다 공에 가장 가까운 잔가지가 공 쪽으로 조금 자라요. 덩굴 바깥쪽 잔가지들이 텅 빈 방의 대부분과 가장 가깝기 때문에 가장 자주 뽑혀요. 그래서 덩굴은 구석구석까지 금세 뻗어 나가요. 그냥 아무 방향으로나 자라는 덩굴이라면 시작한 자리 주변에서 계속 맴돌았을 거예요.
+@@ 6
+1998년 무렵 <a href="#p-prm">probabilistic roadmap</a> 덕분에 joint가 많은 팔의 계획은 실용적이 되었습니다. 하지만 roadmap은 configuration 쌍을 정확히 잇는 local planner로 만들어지고, 많은 로봇에게는 바로 이 step이 어렵습니다. 자동차는 옆으로 미끄러져 pose에 들어갈 수 없습니다. hovercraft나 위성은 운동량이 있어서 <strong>state</strong>에 위치뿐 아니라 속도도 들어갑니다. LaValle은 이런 시스템에서 "connection 문제는 nonlinear controller를 설계하는 것만큼 어려울 수 있다"고 씁니다. 그런데 roadmap은 이 일을 수천 번 요구합니다. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 7
+당시의 또 다른 randomized planner인 randomized potential field는 잘 고른 potential function에 의존했습니다. 보고서는 장애물, differential constraint, dynamics가 모두 있을 때 이를 고르는 일을 "벅찬 과제"라고 부릅니다. 빠져 있던 것은 로봇을 forward로 시뮬레이션하기만 하면 되는 planner였습니다. 이 input을 잠깐 적용하고, 어디에 도착하는지 보는 것입니다.
+@@ 8 attr
+같은 tree의 세 성장 단계를 보여 주는 정사각형 그림 세 개. 첫째 그림에서는 중심에서 모서리를 향해 뻗은 네 갈래의 작은 십자 모양입니다. 둘째 그림에서는 그 갈래들이 가지를 쳤습니다. 셋째 그림에서는 tree가 가는 가지로 정사각형을 고르게 채웁니다.
+@@ 9
+<a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">Section 3, LaValle 1998</a> 빈 100 × 100 정사각형의 중심에서 단위 step으로 자라는 RRT입니다. 먼저 모서리 쪽으로 몇 갈래를 뻗은 뒤 빈틈을 채웁니다. 무작위로 고른 vertex에서 무작위 방향으로 뻗는 tree라면 중심 주변에 뭉쳐 있었을 것입니다.
+@@ 10
+이런 성장을 만드는 규칙은 한 줄입니다. 무작위 vertex가 아니라 <em>무작위 sample에 가장 가까운</em> vertex에서 뻗습니다. uniform random 점에 가장 가까운 vertex는 어느 것일까요? 공간을 vertex마다 하나씩 <strong>Voronoi regions</strong>로 나눕니다. 각 region에는 다른 어떤 vertex보다 그 vertex에 더 가까운 점들이 들어 있습니다. vertex가 뽑힐 확률은 그 region이 공간에서 차지하는 비율과 같습니다. tree 바깥쪽 vertex는 미탐색 공간과 맞닿아 있어 큰 region을 차지하고, 안쪽 vertex는 이웃에 둘러싸여 작은 region을 차지합니다. 그래서 frontier에서 가장 자주 뻗어 나가고, 뻗을 때마다 큰 region이 더 작은 region들로 쪼개집니다. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 11 attr
+왼쪽: iteration 한 번. 작은 tree, 가위표로 표시한 random sample, sample에서 가장 가까운 tree vertex까지의 점선, 그 vertex에서 sample 쪽으로 난 짧은 새 edge. 오른쪽: 정사각형 안의 vertex 30개짜리 tree와 모든 vertex의 Voronoi region. tip vertex 8개의 region은 음영으로 표시되어 있고 정사각형의 70퍼센트를 덮습니다.
+@@ 12
+iteration 한 번
+@@ 13
+=
+@@ 14
+=
+@@ 15
+새 vertex
+@@ 16
+=
+@@ 17
+3 sample 쪽으로 step, free면 유지
+@@ 18
+누가 가장 가까운가? Voronoi regions
+@@ 19
+주황: tip 8개가 면적의 70%
+@@ 20
+왼쪽은 알고리즘 전체입니다. 오른쪽은 이 페이지를 위해 계산한 vertex 30개짜리 tree와 각 vertex의 Voronoi region입니다. tip 8개는 vertex의 27%에 불과하지만 정사각형의 70%에 대해 가장 가까운 vertex입니다. 그래서 sample 10개 중 약 7개가 tip에서 뻗어 나갑니다. tip의 region은 평균적으로 안쪽 vertex region의 6.3배입니다.
+@@ 21
+LaValle 자신은 RRT 페이지에서 이 방법을 "탐색을 가장 큰 Voronoi region 쪽으로 bias하는 Monte-Carlo 방식"이라고 요약합니다. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle, About RRTs</a>
+@@ 22
+보고서는 일반적인 state space X에 대해 알고리즘을 기술하므로 x에 속도도 담을 수 있습니다. 로봇의 물리는 함수 하나 ẋ = f(x, u)로 들어옵니다. control input u 아래에서 state가 변하는 비율입니다.
+@@ 23
+<strong>Sample</strong>(3번째 줄). free 여부와 상관없이 공간 전체에서 무작위 state를 뽑습니다.
+@@ 24
+<strong>Nearest vertex</strong>(4번째 줄). 직접 고른 거리 함수 ρ로 sample에 가장 가까운 tree vertex를 찾습니다.
+@@ 25
+<strong>Input 고르기</strong>(5번째 줄). 로봇이 가진 input 중에서, 움직임을 충돌 없이 유지하면서 x<sub>near</sub>를 sample에 가장 가깝게 가져가는 것을 고릅니다.
+@@ 26
+<strong>Simulate</strong>(6번째 줄). 짧은 시간 Δt 동안 ẋ = f(x, u)를 적분합니다. 가장 단순한 형태는 Euler step 한 번입니다.
+@@ 27
+=
+@@ 28
+<strong>Grow</strong>(7, 8번째 줄). 새 state를 vertex로 추가합니다. edge는 그 state를 만든 input u를 저장하므로, tree의 가지는 그 자체로 로봇이 실행할 수 있는 명령 목록입니다.
+@@ 29
+어느 방향으로든 자유롭게 움직일 수 있는 로봇이라면 ‖u‖ ≤ 1에서 f(x, u) = u이고, step 3과 4는 "sample 쪽으로 고정 길이만큼 직선 step을 밟는다"로 줄어듭니다. <a href="#d11">Day 11</a>과 위젯이 쓰는 버전이 이것이고, step은 η = 0.5 m입니다. 자동차라면 input은 "전진하며 왼쪽으로 조향", "전진하며 오른쪽으로 조향" 등이 될 수 있습니다. planner는 주어진 한 pose에서 다른 pose로 운전하는 법을 전혀 알 필요가 없습니다.
+@@ 30
+tree는 탐색 방법이지 아직 planner는 아닙니다. 보고서의 마지막 절은 tree를 목표로 향하게 하는 두 방법을 제안합니다. sample의 작은 일부를 목표 쪽으로 bias하거나, 목표에서 둘째 tree를 키워 둘을 잇는 것입니다. bias가 너무 강하면 tree가 "potential field 방법과 같은 함정에 빠질 수 있다"고 보고서는 경고합니다. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a> LaValle의 후속 교과서는 iteration 100번에 한 번쯤 목표를 sampling하라고 제안하고, tree 두 개를 쓰는 변형은 RRT-Connect가 되었습니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> <a class="src" href="https://doi.org/10.1109/ROBOT.2000.844730">Kuffner &amp; LaValle 2000</a>
+@@ 31
+직접 해 보기: ▶ 재생을 누르고 왼쪽 tree인 RRT가 목표를 찾기 전까지 퍼져 나가는 모습을 지켜보세요(오른쪽은 같은 sample로 키운 RRT*입니다). 그런 다음 seed를 몇 번 바꿔 보세요. 첫 path는 매번 다르고, 결코 최단 path가 아닙니다.
+@@ 32
+눈여겨볼 점: seed 14에서 tree는 iteration 541에 처음 목표에 도달하고, RRT의 path는 26.9 m로 최적값 18.15 m의 1.48배입니다. iteration 3,000에서 tree의 vertex가 2,609개가 되어도 여전히 26.89 m입니다. RRT는 한 번 찾은 path를 결코 고치지 않습니다. 위젯의 둘째 tree인 <a href="#p-rrtstar">RRT*</a>는 25.8 m에서 출발해 그때까지 path를 19.45 m(1.072×)로 줄입니다.
+@@ 33 attr
+계획 예시 네 개. 왼쪽 위: 직사각형이 두꺼운 벽의 좁은 틈을 통과하고, 양쪽에 직각으로 꺾인 가지의 tree가 있습니다. 오른쪽 위: 한쪽으로만 돌 수 있는 자동차가 나선형의 큰 호를 그립니다. 왼쪽 아래: 육각형과 여러 블록 주위로 고리 모양 곡선이 얽혀 있고 path 하나가 강조되어 있습니다. 오른쪽 아래: 자동차의 매끄러운 path가 직사각형 장애물로 된 미로를 굽이굽이 지납니다.
+@@ 34
+<a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">Section 4, LaValle 1998</a> 보고서의 예시 네 개로, 각각 평면에서 움직이는 rigid body와 그 tree, 해 하나를 보여 줍니다. 왼쪽 위: 자유롭게 움직일 수 있는 물체의 좁은 통로. 오른쪽 위: 전진과 우회전만 할 수 있는 자동차. 왼쪽 아래: 장애물 사이에서 전진과 좌회전만 할 수 있는 자동차. 오른쪽 아래: 복잡한 장면에서 dynamics를 포함한 자동차 모델(5차원 state).
+@@ 35
+보고서는 4쪽 분량이고 결과를 표가 아닌 그림으로 보여 줍니다. 주장은 다음과 같습니다. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 36
+<strong>적용 범위.</strong> RRT는 "최대 12 degrees of freedom의 holonomic, nonholonomic, kinodynamic planning 문제에" 적용되었고, dynamics를 포함한 3D rigid body(12차원 state space)도 여기에 들어갑니다.
+@@ 37
+<strong>Coverage.</strong> 빈 정사각형에서 tree의 vertex는 고르게 퍼집니다. 보고서에 따르면 이 균일성은 chi-square test로 거듭 확인되었습니다.
+@@ 38
+<strong>Path 품질.</strong> convex 2D 공간 실험에서 tree를 따라 vertex까지 가는 path는 직선 최적값보다 평균 1.3~2.0배 길었습니다. 위젯의 세계에는 벽이 있지만 1.48이라는 값은 같은 규모입니다.
+@@ 39
+<strong>step당 비용.</strong> iteration마다 nearest-neighbour query 한 번과 incremental collision check 한 번이면 되고, edge 수도 roadmap에 필요한 것보다 훨씬 적습니다.
+@@ 40
+roadmap과 비교해 속도가 빠르다는 주장은 하지 않습니다. "결정적인 실험 비교를 하기는 어렵다"는 것입니다. 이 페이지의 바탕이 된 시험(위젯 세계에서 무작위 seed 500개, 우리 계산)에서 첫 path는 중앙값 550 iteration에 나왔고 길이는 최적값의 1.49배였습니다.
+@@ 41
+RRT는 처음 보는 장면에서 query 하나를 푸는 기본 planner 계열이 되었습니다. 설정된 planner가 없으면 MoveIt은 RRT-Connect로 되돌아갑니다(2026년 10월 기준). <a class="src" href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">MoveIt source</a> forward 시뮬레이션만 있으면 되므로 실제 dynamics를 가진 자동차, 항공기, 우주선으로 계획의 길을 열었고, LaValle과 Kuffner의 "Randomized Kinodynamic Planning"(2001)이 이를 학술지 논문으로 온전히 다룹니다. <a class="src" href="https://doi.org/10.1177/02783640122067453">LaValle &amp; Kuffner 2001</a> 그리고 알려진 약점인 개선되지 않는 path는 13년 뒤 <a href="#p-rrtstar">RRT*</a>가 고쳤습니다.
+@@ 42
+<a href="#d11">Day 11</a>에서는 RRT와 RRT*를 나란히 만들고, <a href="#d12">Day 12</a>에서는 이 방법이 겨냥한 constraint를 가진 바퀴 달린 로봇을 소개합니다.
+@@ 43
+<strong>path는 들쭉날쭉하고 계속 그대로입니다.</strong> iteration을 늘려도 가지만 늘어날 뿐 이미 찾은 path는 짧아지지 않습니다. RRT의 최선 path의 cost는 almost surely 최적값보다 큰 값으로 수렴합니다. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a> 실제 시스템은 결과를 나중에 smoothing합니다. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt docs</a>
+@@ 44
+<strong>거리 함수가 중요합니다.</strong> "nearest"에는 metric ρ가 필요합니다. 보고서도 인정하듯 이상적인 metric, 곧 두 state 사이를 이동하는 실제 cost는 계획 문제 자체만큼 계산하기 어렵습니다. 그래서 단순한 metric을 쓰고 잘 되기를 바랍니다.
+@@ 45
+<strong>수렴 속도 분석이 없습니다.</strong> 보고서는 수렴 속도를 "아직 열려 있는 중요한 분석 과제"라고 부르고, 장애물이 있는 공간에서는 더 느릴 것으로 예상합니다. 좁은 통로는 들어가는 데 매우 오래 걸릴 수 있습니다.
+@@ 46
+<strong>nearest-neighbour search는 tree와 함께 커집니다.</strong> 공간 자료구조를 쓰지 않으면 iteration마다 모든 vertex를 탐색합니다. 어떤 planner에서는 이 탐색이 collision checking과 맞먹는 bottleneck이 됩니다. <a class="src" href="https://arxiv.org/abs/1607.04800">Kleinbort 2016</a>
+@@ 47
+<strong>"불가능"이라고 말하지 못합니다.</strong> PRM처럼 probabilistically complete입니다. path가 있으면 찾을 확률은 1로 수렴하지만, 실패한 실행은 아무것도 증명하지 않습니다.
+@@ 48
+보고서는 LaValle의 사이트에 무료로 있고 15분이면 읽습니다. PDF에 쓸 만한 text layer가 없어 검색과 복사가 되지 않으니 화면으로 읽으세요. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 49
+Section 2: 9줄짜리 알고리즘. 가정이 얼마나 적은지 눈여겨보세요.
+@@ 50
+Section 3, "Nice Properties of RRTs": 세 단계의 성장 그림과 Voronoi 논증이 두 문단에 담겨 있습니다.
+@@ 51
+그림은 Section 4에서 봅니다. Section 5 "Research Issues"는 goal bias, tree 두 개, 아직 없는 수렴 분석을 정리합니다.
+@@ 52
+그다음 같은 사이트의 한 페이지짜리 "About RRTs"를 읽고, 깔끔한 pseudocode와 tree 두 개를 쓰는 planner는 LaValle의 무료 교과서 Section 5.5에서 봅니다. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle, About RRTs</a> <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 53
+표기 함정. x는 state이고 속도를 포함할 수 있으므로, 탐색하는 "공간"은 configuration space의 두 배 차원일 수 있습니다. Δt는 거리가 아니라 time step이고, 미터 단위의 step 길이는 여기서 따라 나옵니다. 웹 페이지에서는 같은 알고리즘을 configuration q와 step Δq로 BUILD_RRT라고 씁니다. 그리고 이 이름은 탐색하는 tree만 가리킵니다. 그 페이지는 "대개 RRT만으로는 planning 문제를 푸는 데 부족하다"고 말하며, planner는 tree에 목표에 도달하는 방법을 더한 것입니다.
+@@ 54
+Q1. tree 가장자리의 vertex에서 가장 자주 뻗어 나가는 이유는 무엇입니까?
+@@ 55
+알고리즘이 frontier vertex 목록을 유지하고 거기서 고르기 때문에
+@@ 56
+공간의 가장 큰 몫에 대해 가장 가까운 vertex이므로 uniform random sample이 가장 자주 선택하기 때문에
+@@ 57
+sample이 미탐색 영역에서만 뽑히기 때문에
+@@ 58
+goal bias가 tree를 바깥으로 끌어당기기 때문에
+@@ 59
+알고리즘에는 frontier를 아는 부분이 전혀 없습니다. sample은 공간 전체에서 uniform하게 뽑히고, 바깥쪽 vertex가 큰 Voronoi region을 차지할 뿐입니다. vertex 30개 예시에서 tip 8개가 sample의 약 70%를 가져갑니다.
+@@ 60
+Q2. 전진과 좌회전만 할 수 있는 자동차가 있습니다. straight-line local planner를 쓰는 roadmap은 못 하는데 RRT는 이 자동차의 계획을 세울 수 있는 이유는 무엇입니까?
+@@ 61
+RRT가 더 촘촘한 격자를 쓰기 때문에
+@@ 62
+RRT가 자동차가 도달할 수 있는 pose만 sampling하기 때문에
+@@ 63
+RRT가 충돌을 더 꼼꼼히 검사하기 때문에
+@@ 64
+RRT는 허용된 input으로 vertex에서 forward로 시뮬레이션만 하고, 주어진 두 state를 정확히 이을 필요가 없기 때문에
+@@ 65
+알고리즘의 5, 6번째 줄은 자동차 자신의 input 하나를 잠깐 적용합니다. 새 vertex는 자동차가 도착한 곳이므로, 모든 edge는 구성상 주행 가능합니다. sample은 여전히 어디에서나 뽑히며, 선택의 방향을 잡아 줄 뿐입니다.
+@@ 66
+Q3. 위젯에서 RRT의 첫 path는 26.9 m이고 최적값은 18.15 m입니다. iteration을 100,000번 더 돌리면 어떻게 됩니까?
+@@ 67
+최적값과 멀리 떨어진 채 남습니다. RRT는 가지를 계속 더하지만 이미 있는 가지를 rewire하지 않습니다
+@@ 68
+18.15 m로 수렴합니다
+@@ 69
+tree가 차면서 더 길어집니다
+@@ 70
+1,000 iteration마다 tree를 처음부터 다시 만듭니다
+@@ 71
+각 vertex는 태어날 때의 parent를 그대로 유지합니다. Karaman과 Frazzoli는 RRT의 cost가 almost surely 최적이 아닌 값으로 수렴함을 증명했습니다. RRT*는 parent selection과 rewiring을 더해, 여기서는 iteration 3,000까지 19.45 m에 도달합니다.
+@@ 72
+Q4. step 길이는 0.5 m입니다. 가장 가까운 vertex는 (2, 2)에, random sample은 (5, 6)에 있습니다. 새 vertex는 어디입니까?
+@@ 73
+sample은 방향 (3, 4)/5 = (0.6, 0.8)로 5 m 떨어져 있습니다. 그 방향으로 0.5 m 가면 (2 + 0.3, 2 + 0.4)입니다. sample 자체는 끌어당기는 방향일 뿐입니다. (3.5, 4)는 중점이고, (2.5, 2.5)는 각 좌표에 0.5를 더한 값입니다.
+@@ 74
+S. M. LaValle (1998). Rapidly-Exploring Random Trees: A New Tool for Path Planning. Technical Report 98-11, Computer Science Department, Iowa State University. <a href="https://lavalle.pl/papers/Lav98c.pdf">PDF</a> (2026-11-09 접속); <a href="https://lavalle.pl/papers.html">논문 목록</a>.
+@@ 75
+S. M. LaValle. About RRTs. <a href="https://lavalle.pl/rrt/about.html">lavalle.pl</a> (2026-11-09 접속).
+@@ 76
+=
+@@ 77
+S. M. LaValle &amp; J. J. Kuffner (2001). Randomized Kinodynamic Planning. <em>IJRR</em> 20(5):378–400. <a href="https://doi.org/10.1177/02783640122067453">doi:10.1177/02783640122067453</a> (읽지 않음, 참고 문헌으로만 인용).
+@@ 78
+J. J. Kuffner &amp; S. M. LaValle (2000). RRT-Connect: An Efficient Approach to Single-Query Path Planning. ICRA 2000, pp. 995–1001. <a href="https://doi.org/10.1109/ROBOT.2000.844730">doi:10.1109/ROBOT.2000.844730</a> (읽지 않음).
+@@ 79
+=
+@@ 80
+=
+@@ 81
+MoveIt 문서: <a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">OMPL Planner</a>, <a href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">ompl_interface.cpp source</a> (2026-10-26 접속).

@@ -1,0 +1,420 @@
+@@ occgrid
+"A 10 m by 7.5 m occupancy grid. Grey level is each cell's probability of being occupied: white free, black occupied, mid-grey unknown."
+==
+"10 m × 7.5 m occupancy grid. 회색 농도는 각 cell이 occupied일 확률입니다: 흰색은 free, 검은색은 occupied, 중간 회색은 unknown."
+@@ occgrid
+"hidden walls: blue outline · robot: purple dot · beams of the last scan: amber"
+==
+"숨은 벽: 파란 윤곽 · 로봇: 보라색 점 · 마지막 scan의 beam: 주황색"
+@@ occgrid
+open?"door open":"door"
+==
+open?"문 열림":"문"
+@@ occgrid
+"Scans",k+" of 21"
+==
+"Scan 수",k+" / 21"
+@@ occgrid
+"Cells observed",obs+" / 1200",(100*obs/1200).toFixed(1)+"% of the map"
+==
+"관측된 cell",obs+" / 1200","지도의 "+(100*obs/1200).toFixed(1)+"%"
+@@ occgrid
+"Believed occupied"
+==
+"occupied로 판단"
+@@ occgrid
+"ℓ > 0; the hidden map has 181"
+==
+"ℓ > 0; 숨은 지도는 181개"
+@@ occgrid
+"Believed free"
+==
+"free로 판단"
+@@ occgrid
+"ℓ < 0; the hidden map has 1019"
+==
+"ℓ < 0; 숨은 지도는 1019개"
+@@ occgrid
+"Wrong cells"
+==
+"잘못된 cell"
+@@ occgrid
+"believed state ≠ hidden map"
+==
+"판단한 상태 ≠ 숨은 지도"
+@@ occgrid
+"Scans",k+" of "+R.K,"robot parked at the door"
+==
+"Scan 수",k+" / "+R.K,"로봇이 문 앞에 정지"
+@@ occgrid
+"Door",open?"open":"closed",open?"opened after scan "+R.doorAt:"opens after scan "+R.doorAt
+==
+"문",open?"열림":"닫힘",open?"scan "+R.doorAt+" 뒤에 열렸음":"scan "+R.doorAt+" 뒤에 열림"
+@@ occgrid
+"Door cell ℓ"
+==
+"문 cell ℓ"
+@@ occgrid
+"Doorway reads free",R.freeAt>0?(R.freeAt-R.doorAt)+" misses":"not in 200 scans",R.freeAt>0?"at scan "+R.freeAt+(clamp?", clamped":", no clamp"):""
+==
+"문 자리가 free로",R.freeAt>0?"miss "+(R.freeAt-R.doorAt)+"번":"scan 200번 안에 안 됨",R.freeAt>0?"scan "+R.freeAt+"에서"+(clamp?", clamp 있음":", clamp 없음"):""
+@@ occgrid
+"Other setting",Ralt.freeAt>0?(Ralt.freeAt-Ralt.doorAt)+" misses":"over 180 misses",clamp?"without the clamp":"with the clamp"
+==
+"다른 설정",Ralt.freeAt>0?"miss "+(Ralt.freeAt-Ralt.doorAt)+"번":"miss 180번 초과",clamp?"clamp 없을 때":"clamp 있을 때"
+@@ occgrid
+"after scan "+k
+==
+"scan "+k+" 뒤"
+@@ occgrid
+"Share of the map observed after each scan"
+==
+"각 scan 뒤 관측된 지도의 비율"
+@@ occgrid
+label:"observed"
+==
+label:"관측 비율"
+@@ occgrid
+name:"cells observed"
+==
+name:"관측된 cell"
+@@ occgrid
+"Log odds of the middle door cell after each scan, with and without clamping"
+==
+"각 scan 뒤 가운데 문 cell의 log odds, clamp 유무 비교"
+@@ occgrid
+"door ℓ"
+==
+"문 ℓ"
+@@ occgrid
+"clamped to [−2, 3.5]"
+==
+"[−2, 3.5]로 clamp"
+@@ occgrid
+"no clamp"
+==
+"clamp 없음"
+@@ occgrid
+"door opens"
+==
+"문 열림"
+@@ occgrid
+"Experiment"
+==
+"실험"
+@@ occgrid
+"Drive the loop: 21 scans"
+==
+"loop 주행: scan 21개"
+@@ occgrid
+"Wait at a closed door (fresh map)"
+==
+"닫힌 문 앞에서 대기 (새 지도)"
+@@ occgrid
+"Clamp ℓ to [−2, 3.5]: "+(clamp?"on":"off")
+==
+"ℓ을 [−2, 3.5]로 clamp: "+(clamp?"켬":"끔")
+@@ occgrid
+"Clamp ℓ to [−2, 3.5]: on"
+==
+"ℓ을 [−2, 3.5]로 clamp: 켬"
+@@ occgrid
+"Show hidden walls"
+==
+"숨은 벽 표시"
+@@ occgrid
+"Door opens after scan"
+==
+"문이 열리는 scan"
+@@ occgrid
+"Door opens now"
+==
+"지금 문 열기"
+@@ occgrid
+"Next scan"
+==
+"다음 scan"
+@@ occgrid
+"Occupancy grid from 72-beam LiDAR scans"
+==
+"72-beam LiDAR scan으로 만드는 occupancy grid"
+@@ occgrid
+"The robot knows its pose. Every scan adds +0.847 to the log odds ℓ of each cell where a beam ended and −0.405 to each cell a beam crossed (4 m range, no noise). Grey level = p(occupied)."
+==
+"로봇은 자기 pose를 압니다. scan마다 beam이 끝난 cell의 log odds ℓ에 +0.847을, beam이 지나간 cell에 −0.405를 더합니다(4 m 거리, noise 없음). 회색 농도 = p(occupied)."
+@@ icp
+"Map outline and the scan points; amber lines join each scan point to its nearest map point"
+==
+"지도 윤곽과 scan 점. 주황색 선은 각 scan 점을 가장 가까운 지도 점과 잇습니다"
+@@ icp
+"map: 700 points along the grey outline"
+==
+"지도: 회색 윤곽을 따라 점 700개"
+@@ icp
+w>=2*K?"done":s%2?"fit and move (step "+(k+1)+")":"match: nearest map point for each scan point"
+==
+w>=2*K?"완료":s%2?"fit 후 이동 (step "+(k+1)+")":"match: 각 scan 점의 최근접 지도 점"
+@@ icp
+Math.min(K,s%2&&f>0.5?k+1:k)+" of "+K
+==
+Math.min(K,s%2&&f>0.5?k+1:k)+" / "+K
+@@ icp
+"mean distance to the map"
+==
+"지도까지의 평균 거리"
+@@ icp
+"Rotation error"
+==
+"회전 오차"
+@@ icp
+"vs the true −"+th0+"°"
+==
+"참값 −"+th0+"° 대비"
+@@ icp
+"Translation error"
+==
+"이동 오차"
+@@ icp
+(ok?"Converges":"Stuck in a local minimum")+" after "+K+" iterations: RMS "+(R.it[K].rms*1000).toFixed(2)+" mm, rotation off by "+fin.rot.toFixed(2)+"°, translation off by "+(fin.tr*1000).toFixed(1)+" mm."
+==
+"iteration "+K+"번 뒤 "+(ok?"수렴":"local minimum에 갇힘")+": RMS "+(R.it[K].rms*1000).toFixed(2)+" mm, 회전 오차 "+fin.rot.toFixed(2)+"°, 이동 오차 "+(fin.tr*1000).toFixed(1)+" mm."
+@@ icp
+" At the true pose the RMS would be "+(R.rmsTrue*1000).toFixed(1)+" mm."
+==
+" 참 pose에서의 RMS는 "+(R.rmsTrue*1000).toFixed(1)+" mm입니다."
+@@ icp
+"Nearest-neighbour RMS after each ICP iteration, log scale"
+==
+"각 ICP iteration 뒤의 nearest-neighbour RMS, log scale"
+@@ icp
+"Start rotation θ₀"
+==
+"시작 회전 θ₀"
+@@ icp
+"Step: match / fit"
+==
+"한 step: match / fit"
+@@ icp
+"ICP: iterative closest point, step by step"
+==
+"ICP: iterative closest point, 한 step씩"
+@@ icp
+"The scan (blue, 140 points) starts turned by θ₀ about the origin and shifted by (0.4, −0.3) m. Each iteration matches every scan point to its nearest map point (amber), then applies the closed-form best rotation and shift for those pairs."
+==
+"scan(파란색, 점 140개)은 원점을 중심으로 θ₀만큼 돌아가고 (0.4, −0.3) m만큼 옮겨진 채 시작합니다. iteration마다 모든 scan 점을 가장 가까운 지도 점과 짝짓고(주황색), 그 쌍들에 대한 closed-form 최적 회전과 이동을 적용합니다."
+@@ icp
+"25° (default)"
+==
+"25° (기본값)"
+@@ posegraph
+"Left: the pose graph of a square drive, true square dashed, estimated poses as dots, odometry edges as lines and the loop-closure edge in pink. Right: the sparsity pattern of the 51 by 51 matrix H."
+==
+"왼쪽: 정사각형 주행의 pose graph. 실제 정사각형은 점선, 추정 pose는 점, odometry edge는 선, loop-closure edge는 분홍색입니다. 오른쪽: 51 × 51 행렬 H의 sparsity pattern."
+@@ posegraph
+"x₀ fixed"
+==
+"x₀ 고정"
+@@ posegraph
+" (converged)"
+==
+" (수렴)"
+@@ posegraph
+"gap x₁₆ to x₀: "+S.gap.toFixed(3)+" m"
+==
+"x₁₆–x₀ 간격: "+S.gap.toFixed(3)+" m"
+@@ posegraph
+"sparsity of H (51 × 51)"
+==
+"H의 sparsity (51 × 51)"
+@@ posegraph
+nz+" of 289 blocks nonzero"
+==
+"block 289개 중 "+nz+"개 nonzero"
+@@ posegraph
+"= 17 nodes + 2 × "+(loopOn?17:16)+" edges"
+==
+"= node 17개 + 2 × edge "+(loopOn?17:16)+"개"
+@@ posegraph
+"pink: the loop edge's blocks"
+==
+"분홍: loop edge의 block"
+@@ posegraph
+"no loop edge: a pure band"
+==
+"loop edge 없음: 순수한 band"
+@@ posegraph
+"violet: x₀ is anchored, so"
+==
+"보라: x₀는 고정이라"
+@@ posegraph
+"it is dropped: 48 × 48 solve"
+==
+"행·열 제거: 48 × 48 solve"
+@@ posegraph
+"Nonzero blocks of H"
+==
+"H의 nonzero block"
+@@ posegraph
+nzBlocks(S.H)+" of 289"
+==
+nzBlocks(S.H)+" / 289"
+@@ posegraph
+"H is 51 × 51: 17 × 17 blocks"
+==
+"H는 51 × 51: 17 × 17 block"
+@@ posegraph
+k+" of "+(steps.length-1)
+==
+k+" / "+(steps.length-1)
+@@ posegraph
+"RMSE vs truth"
+==
+"참값 대비 RMSE"
+@@ posegraph
+"position error over 17 poses"
+==
+"pose 17개의 위치 오차"
+@@ posegraph
+"Loop gap ‖x₁₆ − x₀‖"
+==
+"Loop 간격 ‖x₁₆ − x₀‖"
+@@ posegraph
+"heading gap "+d10_f(S.head,1)+"°"
+==
+"heading 간격 "+d10_f(S.head,1)+"°"
+@@ posegraph
+loopOn?"17 edges":"16 odometry edges"
+==
+loopOn?"edge 17개":"odometry edge 16개"
+@@ posegraph
+"Largest |Δx| this step"
+==
+"이번 step의 최대 |Δx|"
+@@ posegraph
+k?"stops below 10⁻⁶":"no step yet"
+==
+k?"10⁻⁶ 미만이면 정지":"아직 step 없음"
+@@ posegraph
+"gap (m)"
+==
+"간격 (m)"
+@@ posegraph
+"max |Δx|"
+==
+"최대 |Δx|"
+@@ posegraph
+"Loop-closure edge: "+(loopOn?"on":"off")
+==
+"Loop-closure edge: "+(loopOn?"켬":"끔")
+@@ posegraph
+"Loop-closure edge: on"
+==
+"Loop-closure edge: 켬"
+@@ posegraph
+"Solve to convergence"
+==
+"수렴할 때까지 풀기"
+@@ posegraph
+"↺ Back to odometry"
+==
+"↺ odometry로 되돌리기"
+@@ posegraph
+"Pose-graph SLAM: one loop edge, a few Gauss–Newton steps"
+==
+"Pose-graph SLAM: loop edge 하나, Gauss–Newton step 몇 번"
+@@ posegraph
+"Odometry overestimates each 1 m step by 2% and each turn by 1°, so the square does not close. The loop edge says x₁₆ is back at x₀. Each step solves H Δx = −b for all 16 free poses at once."
+==
+"odometry는 1 m step마다 2%, 회전마다 1°씩 과대 추정하므로 정사각형이 닫히지 않습니다. loop edge는 x₁₆가 x₀로 돌아왔다고 말합니다. step마다 H Δx = −b를 풀어 free pose 16개를 한꺼번에 움직입니다."
+@@ d10derive
+"One cell and a beam, four probability bars, and the cell's log odds over four beams; the parts used in this step are highlighted"
+==
+"cell 하나와 beam 하나, 확률 막대 네 개, beam 네 개에 걸친 cell의 log odds. 이 단계에서 쓰는 부분이 강조됩니다"
+@@ d10derive
+"one cell m, one beam zₜ"
+==
+"cell m 하나, beam zₜ 하나"
+@@ d10derive
+"newest beam zₜ: a hit"
+==
+"최신 beam zₜ: hit"
+@@ d10derive
+"older beams z₁:ₜ₋₁ (dashed)"
+==
+"이전 beam z₁:ₜ₋₁ (점선)"
+@@ d10derive
+"before: p(m | z₁:ₜ₋₁)"
+==
+"이전: p(m | z₁:ₜ₋₁)"
+@@ d10derive
+"after: p(m | z₁:ₜ)"
+==
+"이후: p(m | z₁:ₜ)"
+@@ d10derive
+"log odds ℓ, beam by beam"
+==
+"beam별 log odds ℓ"
+@@ d10derive
+"Bayes for one cell"
+==
+"cell 하나에 대한 Bayes"
+@@ d10derive
+"static world: p(z<sub>t</sub> | m, z<sub>1:t−1</sub>) = p(z<sub>t</sub> | m)"
+==
+"정적인 세계: p(z<sub>t</sub> | m, z<sub>1:t−1</sub>) = p(z<sub>t</sub> | m)"
+@@ d10derive
+"m is the event “this cell is occupied”; z<sub>1:t</sub> are all the beams so far. If the world does not change, the newest beam depends only on the cell, not on the older beams."
+==
+"m은 “이 cell이 occupied다”라는 사건이고, z<sub>1:t</sub>는 지금까지의 모든 beam입니다. 세계가 변하지 않으면 최신 beam은 이전 beam이 아니라 cell에만 의존합니다."
+@@ d10derive
+"Turn the sensor model around"
+==
+"sensor model 뒤집기"
+@@ d10derive
+"p(m | z<sub>t</sub>) is the <em>inverse</em> sensor model: what one beam alone says about the cell. It is easy to write down: 0.7 if the beam ended in the cell, 0.4 if it passed through."
+==
+"p(m | z<sub>t</sub>)는 <em>inverse</em> sensor model로, beam 하나만으로 cell에 대해 알 수 있는 내용입니다. 적어 내기도 쉽습니다. beam이 cell에서 끝났으면 0.7, 지나갔으면 0.4입니다."
+@@ d10derive
+"Divide by the same for “free”"
+==
+"“free”에 대한 같은 식으로 나누기"
+@@ d10derive
+"Write step 2 again for m̄ (“free”), where p(m̄) = 1 − p(m), and divide. The two awkward terms p(z<sub>t</sub>) and p(z<sub>t</sub> | z<sub>1:t−1</sub>) appear in both and cancel."
+==
+"2단계 식을 m̄(“free”)에 대해 다시 쓰고(p(m̄) = 1 − p(m)), 두 식을 나눕니다. 번거로운 두 항 p(z<sub>t</sub>)와 p(z<sub>t</sub> | z<sub>1:t−1</sub>)는 양쪽에 모두 있어 약분됩니다."
+@@ d10derive
+"Take logs: multiply → add"
+==
+"log 취하기: 곱셈 → 덧셈"
+@@ d10derive
+"Each cell stores one number. A beam adds a constant to it: no products, no normalizing, and nothing that piles up against 0 or 1."
+==
+"cell마다 숫자 하나를 저장합니다. beam은 거기에 상수를 더합니다. 곱셈도 normalization도 없고, 0이나 1에 들러붙는 일도 없습니다."
+@@ d10derive
+"The two constants"
+==
+"두 상수"
+@@ d10derive
+"These are OctoMap's hit and miss probabilities. One hit outweighs two misses: 0.847 &gt; 2 × 0.405 = 0.810."
+==
+"OctoMap의 hit, miss 확률입니다. hit 한 번이 miss 두 번보다 무겁습니다: 0.847 &gt; 2 × 0.405 = 0.810."
+@@ d10derive
+"Back to a probability"
+==
+"다시 확률로"
+@@ d10derive
+"clamp ℓ to [−2, 3.5] → p stays within [0.12, 0.97]"
+==
+"ℓ을 [−2, 3.5]로 clamp → p는 [0.12, 0.97] 안에 머묾"
+@@ d10derive
+"The bars show the second update: 0.70 before, 0.7 from the beam, 0.845 after. In log odds that is 0.847 + 0.847 = 1.695."
+==
+"막대는 두 번째 update를 보여 줍니다. 이전 0.70, beam에서 0.7, 이후 0.845입니다. log odds로는 0.847 + 0.847 = 1.695입니다."
+@@ d10derive
+"Derivation: the log-odds update from Bayes' rule"
+==
+"유도: Bayes' rule에서 log-odds update까지"
+@@ d10derive
+"Six steps from Bayes' rule for one cell to “add 0.847 per hit, subtract 0.405 per miss”."
+==
+"cell 하나의 Bayes' rule에서 “hit마다 0.847 더하고, miss마다 0.405 빼기”까지 여섯 단계."

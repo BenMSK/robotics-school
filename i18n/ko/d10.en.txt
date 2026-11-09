@@ -1,0 +1,702 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 10</span>
+@@ 2
+Mapping &amp; SLAM
+@@ 3
+After today you can update an occupancy grid by adding log odds, align two scans with ICP and its closed-form SVD fit, and explain how one loop-closure edge plus Gauss–Newton straightens a drifting trajectory.
+@@ 4
+About 90 min · Needs Days 8 and 9
+@@ 5
+A map is an estimate, just like a pose. If the robot knows where it is, mapping is bookkeeping: every LiDAR beam adds a fixed number to the log odds of the cells it touches. If it does not, poses and map must be estimated together. That is SLAM: a front end turns raw scans into relative-pose constraints, and a back end solves one sparse least-squares problem over all poses at once. Recognizing a place you have seen before, the loop closure, is what separates SLAM from odometry.
+@@ 6
+1. Mapping when the poses are known
+@@ 7 attr
+A LiDAR beam drawn over a grid of cells. The cells the beam crosses are marked free, the cell where it ends on the hidden wall is marked occupied, and the cells beyond the wall get no update. A second beam with no return clears cells only up to the maximum range.
+@@ 8
+robot, pose known
+@@ 9
+beam that hits
+@@ 10
+no return: clear to max range
+@@ 11
+crossed: free
+@@ 12
+log odds −0.405
+@@ 13
+end cell: occupied
+@@ 14
+log odds +0.847
+@@ 15
+beyond: no update
+@@ 16
+stays as it was
+@@ 17
+hidden wall (the truth)
+@@ 18
+One beam, three kinds of cells. Crossed cells move towards free, the cell where the beam ended moves towards occupied, and cells behind the wall learn nothing. A beam with no echo clears cells up to its maximum range but marks nothing occupied. <a class="src" href="https://robots.stanford.edu/papers/thrun.occ-journal.pdf">Thrun 2003</a>
+@@ 19
+Suppose the robot always knows where it is, from motion capture or from the filters of <a href="#d8">Day 8</a>. Then only the map is missing. An <strong>occupancy grid</strong> chops the floor into square cells, 25 cm here, and stores for each the probability that something occupies it. Moravec and Elfes built such maps from wide-angle sonar in 1985, and Elfes described occupancy grids for perception and navigation in 1989. <a class="src" href="https://doi.org/10.1109/ROBOT.1985.1087316">Moravec &amp; Elfes 1985</a> <a class="src" href="https://doi.org/10.1109/2.30720">Elfes 1989</a>
+@@ 20
+A LiDAR beam (<a href="#d9">Day 9</a>) says: a surface where I ended, empty space where I passed. An <strong>inverse sensor model</strong> p(m | z) turns that into per-cell beliefs, reasoning backwards from the measurement to the map, one cell at a time. <a class="src" href="https://robots.stanford.edu/papers/thrun.occ-journal.pdf">Thrun 2003</a> We use OctoMap's values: 0.7 for the end cell (a hit), 0.4 for each crossed cell (a miss). <a class="src" href="https://www.arminhornung.de/Research/pub/hornung13auro.pdf">Hornung 2013</a> Unseen cells keep the prior, 0.5 here; Thrun notes 0.2 to 0.5 in practice. Treating cells as independent coins keeps the update tiny but is an approximation: Thrun shows it can produce inconsistent maps, such as doorways "closed" by overlapping sonar cones. <a class="src" href="https://robots.stanford.edu/papers/thrun.occ-journal.pdf">Thrun 2003</a>
+@@ 21
+2. Log odds: Bayes' rule becomes addition
+@@ 22 attr
+Left: one cell's log odds after hit, hit, miss, hit: 0.85, 1.69, 1.29, 2.14, with probabilities 0.70, 0.845, 0.784 and 0.894. Right: twenty hits and then misses. With clamping the log odds stop at 3.5 and the cell reads free again after 9 misses; without clamping they climb to 16.95 and it takes 42 misses.
+@@ 23
+one cell, four beams
+@@ 24
+log odds ℓ
+@@ 25
+H = the beam ended here (hit)
+@@ 26
+M = the beam passed through (miss)
+@@ 27
+20 hits, then the door opens
+@@ 28
+measurement number
+@@ 29
+ℓ = 16.95 after 20 hits
+@@ 30
+clamped to −2 … 3.5: free after 9 misses
+@@ 31
+no clamp: free again after 42 misses
+@@ 32
+Left: a cell starts at p = 0.5 (ℓ = 0) and takes hit, hit, miss, hit; each beam adds a constant. Right: after 20 hits an unclamped cell sits at ℓ = 16.95 and needs 42 misses to read free again. Clamped at 3.5 it needs 9. <a class="src" href="https://www.arminhornung.de/Research/pub/hornung13auro.pdf">Hornung 2013</a>
+@@ 33
+Think of each cell as a scoreboard: a hit scores points for "occupied", a miss for "free", and the sign of the total is the verdict. Bayes' rule applied directly multiplies probabilities instead, and after a few dozen beams a wall cell sits at 0.99999…, where floating point starts to round. Keeping each cell in <strong>log odds</strong> turns the products into sums:
+@@ 34
+ℓ = ln[p / (1 − p)]
+@@ 35
+ℓ<sub>t</sub> = ℓ<sub>t−1</sub> + ln[p(m | z<sub>t</sub>) / (1 − p(m | z<sub>t</sub>))] − ℓ<sub>0</sub>
+@@ 36
+p = 0.5 gives ℓ = 0; positive means probably occupied. The middle term is the inverse sensor model in log odds, and ℓ<sub>0</sub> is the prior's, zero for p = 0.5. <a class="src" href="https://robots.stanford.edu/papers/thrun.occ-journal.pdf">Thrun 2003</a> A hit adds ln(0.7/0.3) = +0.847, a miss adds ln(0.4/0.6) = −0.405, and p = 1 − 1/(1 + e<sup>ℓ</sup>) reads the probability back. Hit, hit, miss, hit gives ℓ = 0.847, 1.695, 1.289, 2.136, that is p = 0.70, 0.845, 0.784, 0.894.
+@@ 37
+Try it: step through the derivation. Each step highlights the part of the picture it uses.
+@@ 38
+Notice: in step 3 the two normalizers that make Bayes' rule awkward, p(z<sub>t</sub>) and p(z<sub>t</sub> | z<sub>1:t−1</sub>), cancel. That is why a grid can be updated with one addition per cell per beam: +0.847 for a hit, −0.405 for a miss.
+@@ 39
+Log odds hide a trap: nothing stops ℓ from growing. A cell seen as wall 20 times sits at 20 × 0.847 = 16.95; if a door then opens, it needs 42 misses before it reads free. OctoMap therefore <strong>clamps</strong> ℓ to [−2, 3.5], p between 0.12 and 0.97, which its authors call the default and say keeps the map updatable; with these values five agreeing measurements make a voxel stable. <a class="src" href="https://www.arminhornung.de/Research/pub/hornung13auro.pdf">Hornung 2013</a> From the cap, nine misses flip a cell: 3.5 − 9 × 0.405 = −0.15. The price: the map is never more than 97% sure.
+@@ 40
+Try it: press Play to watch 21 scans build the map, and hide the walls to see only the robot's belief. Then switch to the closed-door experiment, where the door opens after scan 20, and toggle the clamp.
+@@ 41
+Notice: after all 21 scans 1188 of the 1200 cells (99.0%) have been observed, 169 are believed occupied and 1019 believed free, and 0 cells disagree with the hidden map. The 12 cells never seen are the outer corners, the insides of the two boxes and two wall cells no beam can reach.
+@@ 42
+The map is right wherever it was observed only because the poses are perfect and the beams noise-free. The first scan alone covers 31.6% of it and ten scans 74.6%. In the door experiment the doorway reads free 9 scans after the door opens with the clamp and 42 without, the numbers of the figure above. Open the door after scan 5 instead and the unclamped map needs just 11: it grows more stubborn the longer it looks.
+@@ 43
+3. SLAM: a chicken-and-egg problem
+@@ 44 attr
+Left: a square drive mapped with drifting odometry. The estimated path ends 0.78 m and 16 degrees away from the start, so the wall below the start is drawn twice. Right: a map lets you localize, known poses let you map; SLAM has neither and estimates both at once.
+@@ 45
+mapping with drifting odometry
+@@ 46
+a wall, seen at the start
+@@ 47
+the same wall, seen at the end
+@@ 48
+true path
+@@ 49
+odometry path
+@@ 50
+ends 0.78 m, 16° off
+@@ 51
+the chicken-and-egg loop
+@@ 52
+where things are
+@@ 53
+poses
+@@ 54
+where I am
+@@ 55
+known map → localize (Day 8)
+@@ 56
+known poses → map (sections 1–2)
+@@ 57
+SLAM:
+@@ 58
+both at
+@@ 59
+once
+@@ 60
+a new place: neither is known at the start
+@@ 61
+Left: the square drive of the pose-graph widget below, mapped with odometry that overestimates each 1 m step by 2% and each turn by 1°. After 16 steps the estimate ends 0.78 m and 16° from where it started, so the same wall is drawn twice. Right: a known map makes localization easy, known poses make mapping easy; in a new place you have neither.
+@@ 62
+Sections 1 and 2 assumed perfect poses; Day 8's Monte Carlo localization (<a href="#p-mcl">paper entry</a>) assumed a perfect map. A robot in a new building has neither, and every scan placed with a drifted pose smears the map. <strong>SLAM (simultaneous localization and mapping)</strong> estimates poses and map together. The problem took shape at ICRA 1986 in San Francisco, and the acronym was coined at ISRR 1995. <a class="src" href="https://pages.cs.wisc.edu/~jphanna/teaching/25spring_cs639/resources/SLAM-tutorial-I.pdf">Durrant-Whyte &amp; Bailey 2006</a> With poses x<sub>k</sub>, controls U, landmarks m and observations Z, <strong>online SLAM</strong> estimates
+@@ 63
+while <strong>full SLAM</strong> estimates the whole trajectory, as the graph methods of sections 4 to 6 do. <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a> It is hard because errors are shared: a landmark seen from a wrong pose inherits its error, and the landmark correlations grow monotonically with every observation. <strong>EKF-SLAM</strong>, a Day 8 Kalman filter over the pose and all landmarks, pays with a cost quadratic in the number of landmarks. <a class="src" href="https://pages.cs.wisc.edu/~jphanna/teaching/25spring_cs639/resources/SLAM-tutorial-I.pdf">Durrant-Whyte &amp; Bailey 2006</a>
+@@ 64 attr
+Three particles, one per row. Each particle holds its own guess of the whole path and, given that path, one small independent Gaussian per landmark. A weight bar on the right shows how well each particle's map explains the observations.
+@@ 65
+a guessed path
+@@ 66
+landmark 1
+@@ 67
+landmark 2
+@@ 68
+weight
+@@ 69
+particle 1
+@@ 70
+particle 2
+@@ 71
+particle 3
+@@ 72
+given its path, a particle's landmarks are independent: K small EKFs instead of one huge one
+@@ 73
+FastSLAM in a picture: each particle guesses a whole path and, given that path, keeps one small Gaussian per landmark. Particles whose maps explain the observations better earn more weight. Paths, ellipses and weights here are illustrative. <a class="src" href="https://people.csail.mit.edu/ruijie/6834/FastSLAM_thrun_AAAI02.pdf">Montemerlo 2002</a>
+@@ 74
+<strong>FastSLAM</strong> removes the quadratic cost with one observation: if you knew the path, the landmarks would be independent of each other.
+@@ 75
+p(path, map | data) = p(path | data) · Π<sub>k</sub> p(m<sub>k</sub> | path, data)
+@@ 76
+A Day 8 particle filter samples paths, and each particle carries one small EKF per landmark. With a balanced tree the cost is O(M log K) for M particles and K landmarks; in simulation it handled 50,000 landmarks with as few as 100 particles. <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a> See the <a href="#p-fastslam">FastSLAM entry</a>.
+@@ 77
+Sketch the floor plan of a dark, unfamiliar house with a torch and a notebook, counting your steps. To draw the hallway you need to know where you stand; to know where you stand you need the drawing. So you walk and draw at once, and your step count slowly drifts. When the torch finds the front door again, the sketch has it two steps off. You fix the whole drawing a little everywhere, not just the last room. That fix is the loop closure.
+@@ 78
+4. Factor graphs, front end and back end
+@@ 79 attr
+A factor graph. Seven robot poses x0 to x6 in a row and two landmarks above them. Small black squares are factors, one per measurement: a prior that anchors x0, odometry between consecutive poses, observations from poses to landmarks, and a loop closure that links x6 back to x1.
+@@ 80
+prior
+@@ 81
+odometry
+@@ 82
+observation
+@@ 83
+loop closure: x₆ is where x₁ was
+@@ 84
+pose (unknown)
+@@ 85
+landmark (unknown)
+@@ 86
+factor = a measurement
+@@ 87
+Unknowns are circles (poses) and diamonds (landmarks). Each black square is one measurement and touches only the unknowns it involves. The loop-closure factor is the only one that ties the end of the path to its start. <a class="src" href="https://arxiv.org/abs/1606.05830">Cadena 2016</a>
+@@ 88
+Modern SLAM writes everything as one estimation problem. Collect the unknowns, every pose and every landmark, in X. The best estimate is the <strong>maximum a posteriori (MAP)</strong> one:
+@@ 89
+X* = argmax<sub>X</sub> p(X | Z) = argmax<sub>X</sub> p(Z | X) · p(X)
+@@ 90
+With Gaussian noise, maximizing that product is the same as minimizing a sum of weighted squared errors, one per measurement k:
+@@ 91
+X* = argmin<sub>X</sub> Σ<sub>k</sub> e<sub>k</sub>(X)<sup>T</sup> Ω<sub>k</sub> e<sub>k</sub>(X)
+@@ 92
+A <strong>factor graph</strong> draws this sum: variables are nodes, and each factor is one term, linked only to the variables its measurement involves. <a class="src" href="https://arxiv.org/abs/1606.05830">Cadena 2016</a> Ω<sub>k</sub>, the <strong>information matrix</strong>, is the inverse covariance, so precise sensors pull harder. A <strong>loop closure</strong> is a factor between the current pose and one from long ago, added because the robot recognized the place. Keep only poses and relative-pose factors and you have a <strong>pose graph</strong>: Lu and Milios kept every scan, related pairs by scan matching or odometry, and estimated all poses together by maximum likelihood. <a class="src" href="https://link.springer.com/article/10.1023/A:1008854305733">Lu &amp; Milios 1997</a> Grisetti et al. credit them with the graph-based formulation. <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a>
+@@ 93 attr
+The SLAM pipeline. Sensors feed a sensor-specific front end that tracks features, matches scans, associates data and detects loops. Its output is a graph of constraints. A sensor-agnostic back end solves the graph by least squares and returns the trajectory and the map; its estimate flows back to guide the front end.
+@@ 94
+sensors
+@@ 95
+camera
+@@ 96
+IMU
+@@ 97
+wheels
+@@ 98
+front end
+@@ 99
+sensor-specific
+@@ 100
+feature tracking
+@@ 101
+scan matching (ICP)
+@@ 102
+data association
+@@ 103
+loop detection (DBoW2)
+@@ 104
+graph
+@@ 105
+constraints
+@@ 106
+back end
+@@ 107
+sensor-agnostic
+@@ 108
+MAP estimate
+@@ 109
+min Σ eᵀΩe
+@@ 110
+Gauss–Newton
+@@ 111
+sparse solver
+@@ 112
+→ trajectory + map
+@@ 113
+estimate guides matching
+@@ 114
+Drop the loop detection and the same pipeline is just odometry.
+@@ 115
+Who does what. The front end knows the sensors and produces constraints; the back end only sees the graph. The dashed arrow is the feedback loop: the current estimate tells the front end where to look for matches. <a class="src" href="https://arxiv.org/abs/1606.05830">Cadena 2016</a> <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a>
+@@ 116
+The <strong>front end</strong> is sensor-specific: it extracts features or matches scans, decides which measurement belongs to which landmark (<strong>data association</strong>), and notices when the robot is back somewhere it has been. The <strong>back end</strong> is sensor-agnostic: it receives the factor graph and solves the least-squares problem. <a class="src" href="https://arxiv.org/abs/1606.05830">Cadena 2016</a> Cadena et al. put the loop closure's role bluntly: "if we sacrifice loop closures, SLAM reduces to odometry". Sections 5 and 6 build one piece of each: ICP for the front end, Gauss–Newton for the back end.
+@@ 117
+5. Scan matching: ICP and the closed-form fit
+@@ 118 attr
+Four panels. (a) Two point sets with known pairs. (b) Subtracting each centroid leaves two clouds around the origin that differ by a 30 degree turn. (c) Rotating by 30 degrees and shifting by t lands every point exactly. (d) A mirror image cannot be reached by any rotation: the plain SVD answer has determinant minus one, and the fixed answer is the best rotation, 4.76 degrees.
+@@ 119
+(a) known pairs
+@@ 120
+(b) centre both
+@@ 121
+(c) rotate, shift
+@@ 122
+(d) mirror trap
+@@ 123
+P (scan)
+@@ 124
+Q (map)
+@@ 125
+same shape, turned 30°
+@@ 126
+R*p + t* lands on q
+@@ 127
+residual 0.000
+@@ 128
+UVᵀ has det −1: a mirror
+@@ 129
+fixed: best rotation 4.76°
+@@ 130
+W = Σ q̃ p̃ᵀ = UΣVᵀ,   R* = U·diag(1, det UVᵀ)·Vᵀ,   t* = q̄ − R*p̄
+@@ 131
+2-D shortcut: θ* = atan2(Σ p̃ × q̃, Σ p̃ · q̃) = atan2(2.44, 4.22) = 30.0°
+@@ 132
+With known pairs the best rigid motion has a closed form: remove both centroids, find the rotation, then the shift. Panel (d): no rotation turns a shape into its mirror image, and a plain SVD answer can be exactly that mirror. <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>
+@@ 133
+A LiDAR front end measures the motion between two scans by sliding one over the other until they line up, like turning a transparency on a printed map until the lines agree. If we knew which scan point p<sub>i</sub> belongs to which map point q<sub>i</sub>, the best rigid motion would minimize
+@@ 134
+over rotations R and shifts t. Setting the derivative with respect to t to zero gives t* = q̄ − R p̄: the shift moves centroid onto centroid. <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a> What remains is a rotation between the centred points p̃ = p − p̄ and q̃ = q − q̄, which Arun, Huang and Blostein solved in 1987 with the singular value decomposition (SVD). <a class="src" href="https://doi.org/10.1109/TPAMI.1987.4767965">Arun 1987</a> In Tedrake's form, a determinant term rules out a reflection: <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>
+@@ 135
+R* = U · diag(1, det(UV<sup>T</sup>)) · V<sup>T</sup>,   t* = q̄ − R* p̄
+@@ 136
+In 2-D this collapses to one angle, θ* = atan2(Σ p̃ × q̃, Σ p̃ · q̃). Worked example: P = {(0, 0), (2, 0), (2, 1), (0.5, 1.5)}, and Q = P turned 30° and shifted by (1, 2). Then p̄ = (1.125, 0.625), q̄ = (1.662, 3.104), Σ p̃ × q̃ = 2.4375 and Σ p̃ · q̃ = 4.2219, so θ* = 30.000° and t* = (1, 2) exactly. The SVD route agrees: W has singular values 3.190 and 1.685 and det(UV<sup>T</sup>) = +1.
+@@ 137
+Going deeper (optional): why the SVD gives the best rotation
+@@ 138
+1. With t* in place the cost is Σ‖R p̃<sub>i</sub> − q̃<sub>i</sub>‖² = Σ‖p̃<sub>i</sub>‖² + Σ‖q̃<sub>i</sub>‖² − 2 Σ q̃<sub>i</sub><sup>T</sup> R p̃<sub>i</sub>, because a rotation keeps lengths. Only the last sum depends on R, and it equals tr(R<sup>T</sup> W). So we maximize tr(R<sup>T</sup> W).
+@@ 139
+2. Substitute W = UΣV<sup>T</sup> and use tr(AB) = tr(BA):
+@@ 140
+tr(R<sup>T</sup> UΣV<sup>T</sup>) = tr(Σ M),   M = V<sup>T</sup> R<sup>T</sup> U
+@@ 141
+3. M is a product of orthogonal matrices, so it is orthogonal and every entry has |M<sub>kk</sub>| ≤ 1. Hence tr(ΣM) = Σ σ<sub>k</sub> M<sub>kk</sub> ≤ Σ σ<sub>k</sub>, with equality at M = I, that is R = UV<sup>T</sup>.
+@@ 142
+4. The catch: det(UV<sup>T</sup>) can be −1, and then UV<sup>T</sup> is a reflection, not a rotation. Among matrices with determinant +1 the best choice gives up the smallest singular value, the direction that matters least: M = diag(1, −1), so R = U · diag(1, det(UV<sup>T</sup>)) · V<sup>T</sup>. <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>
+@@ 143
+Check it on panel (d): with Q = P mirrored (y → −y), the plain UV<sup>T</sup> is diag(1, −1), a mirror with determinant −1. The fixed answer is a proper rotation of 4.76°, the best any rotation can do; its residual stays large (RMS 1.30 m) because no rotation can mirror a shape.
+@@ 144
+Real scans arrive without pairs. <strong>ICP (iterative closest point)</strong>, usually credited to Besl and McKay (1992), guesses them and repeats: <a class="src" href="https://doi.org/10.1109/34.121791">Besl &amp; McKay 1992</a>
+@@ 145
+move the scan with the current estimate (R, t);
+@@ 146
+pair each scan point with its nearest map point;
+@@ 147
+solve the closed-form fit for those pairs and fold it into (R, t);
+@@ 148
+stop when the error no longer changes.
+@@ 149
+Each round cannot increase the matched error, so ICP always settles. Where it settles depends on where it starts: Tedrake calls it "a local solution to a non-convex optimization problem". <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>
+@@ 150
+Try it: press Step to alternate between matching (amber lines) and fitting, then press Play. Afterwards try the 62° preset, and slide θ₀ to find where ICP stops working.
+@@ 151
+Notice: from 25° the first nearest-neighbour RMS is 426.9 mm. ICP converges after 19 iterations with an RMS of 6.09 mm, the rotation off by 0.24° and the shift by 9.8 mm. At the true pose the RMS would be 10.0 mm: ICP lands slightly off the truth because it minimizes the distance to the nearest map point, not to each point's true partner.
+@@ 152
+Every start up to 61° still converges (61° needs 78 iterations). From 62° ICP stops in a local minimum 91.3° off with an RMS of 436 mm; from 90°, 93.7° off. Nothing is broken: the cost has more than one valley, and early nearest-neighbour pairs pull towards the wrong one. So ICP is seeded with a guess from odometry or an IMU, and place recognition (section 7) does not rely on it. The 61°/62° boundary belongs to this shape and sampling, not to ICP in general.
+@@ 153
+6. The back end: pose-graph least squares
+@@ 154 attr
+Two rows on a number line. Top: odometry says each step is 1.0 m, so x2 sits at 2.0 m, but a loop closure says x2 is 1.8 m from x0: a 0.2 m conflict. Bottom: least squares moves x1 to 0.933 m and x2 to 1.867 m, so all three measurements are off by the same 0.067 m.
+@@ 155
+odometry only
+@@ 156
+loop closure says x₂ − x₀ = 1.8
+@@ 157
+0.2 m conflict
+@@ 158
+fixed
+@@ 159
+least squares
+@@ 160
+loop residual +0.067
+@@ 161
+minimize
+@@ 162
+set ∂/∂x = 0:
+@@ 163
+The smallest pose graph: three poses on a line. Odometry says 1.0 m per step; a loop closure says the end is 1.8 m from the start. Least squares does not snap the last pose back. It shares the 0.2 m conflict equally, 0.067 m per measurement. <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a>
+@@ 164
+Picture the trajectory as beads on rubber bands: odometry bands link neighbours, and a loop closure is one more band from the last bead to the first. Let go, and every band stretches or squeezes a little until the forces balance. In 2-D each node is a pose x<sub>i</sub> = (x, y, θ), and an edge carries a measurement z<sub>ij</sub> of node j as seen from node i, with information matrix Ω<sub>ij</sub>. Its error compares that measurement with the current estimate: <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a>
+@@ 165
+e<sub>ij</sub> = t2v(Z<sub>ij</sub><sup>−1</sup> · (X<sub>i</sub><sup>−1</sup> X<sub>j</sub>))
+@@ 166
+F(x) = Σ<sub>ij</sub> e<sub>ij</sub><sup>T</sup> Ω<sub>ij</sub> e<sub>ij</sub>
+@@ 167
+X<sub>i</sub> and Z<sub>ij</sub> are the 3 × 3 homogeneous forms of the poses (<a href="#d2">Day 2</a>), and t2v reads (x, y, θ) back out. <strong>Gauss–Newton</strong> linearizes each error around the current guess, e<sub>ij</sub>(x + Δx) ≈ e<sub>ij</sub> + J<sub>ij</sub>Δx. F becomes a quadratic in Δx, and its minimum solves one linear system: <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a>
+@@ 168
+H = Σ J<sub>ij</sub><sup>T</sup> Ω<sub>ij</sub> J<sub>ij</sub>,   b = Σ J<sub>ij</sub><sup>T</sup> Ω<sub>ij</sub> e<sub>ij</sub>
+@@ 169
+Then x ← x + Δx, wrap the angles, and repeat (ConvexOpt School covers it under <a href="https://benmsk.github.io/convexopt-school/#d16">nonlinear optimization</a>). In 1-D, as in the figure, setting both derivatives to zero gives 2x<sub>1</sub> − x<sub>2</sub> = 0 and 2x<sub>2</sub> − x<sub>1</sub> = 2.8, so x<sub>1</sub> = 0.933 and x<sub>2</sub> = 1.867: every pose moves, not just the last.
+@@ 170
+Two structural facts make this fast. <strong>Gauge freedom</strong>: errors depend only on relative poses, so sliding the whole graph changes nothing and H is singular; fix the first pose by adding the identity to its block or deleting its rows and columns. <strong>Sparsity</strong>: an edge touches two nodes, so H has only 2 × edges + nodes nonzero 3 × 3 blocks. Grisetti et al. optimized the Intel Research Lab dataset, 1,802 nodes and 3,546 edges, in 100 ms on a 2.4 GHz Core2. <a class="src" href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">Grisetti 2010</a>
+@@ 171
+Try it: press Gauss–Newton step and watch the square close; the heat map shows which entries of H are not zero. Then switch the loop edge off and step again.
+@@ 172
+Notice: dead reckoning ends 0.776 m and 16.0° away from the start, with an RMSE of 0.388 m against the true square and χ² = 124.26. The first Gauss–Newton step brings the RMSE to 0.110 m and the second to 0.069 m; the third moves no coordinate by more than 2.1 × 10⁻⁴. H is 51 × 51, and 51 of its 289 blocks are nonzero.
+@@ 173
+With the loop edge off, Gauss–Newton has nothing to do: dead reckoning satisfies every odometry edge exactly (χ² = 0), the step is zero, and the RMSE stays at 0.388 m. That is Cadena's sentence in numbers. The opposite danger is as real: a wrong loop edge is as confident as a right one, and squared errors let it bend the whole map, so loop closures are verified before they reach the back end.
+@@ 174
+Walk around the playground with your eyes closed, counting steps, and draw your path on paper. When you bump into the start gate again, your drawing shows you a few steps away from it. But you know you are at the gate! So you stretch and squeeze the whole drawing a little until the end meets the start. Robots do the same thing, with maths instead of an eraser.
+@@ 175
+7. Loop closures and the systems you will meet
+@@ 176 attr
+Loop-closure detection. A new keyframe's ORB features drop down a vocabulary tree to become visual words; their counts form a bag-of-words vector; an inverted index lists the old keyframes that contain each word. The best-scoring candidates must pass a geometric check before a loop edge goes to the back end.
+@@ 177
+new keyframe
+@@ 178
+ORB features
+@@ 179
+(binary descriptors)
+@@ 180
+vocabulary tree
+@@ 181
+each descriptor → a word
+@@ 182
+bag of words
+@@ 183
+w₁ … w₉ counts
+@@ 184
+a sparse vector
+@@ 185
+inverted index
+@@ 186
+w₃ → KF 12, 87
+@@ 187
+w₅ → KF 87
+@@ 188
+w₈ → KF 40, 87
+@@ 189
+old keyframes that
+@@ 190
+contain each word
+@@ 191
+candidates
+@@ 192
+KF 87: score 0.71
+@@ 193
+KF 40: score 0.12
+@@ 194
+geometric check
+@@ 195
+fit a pose to the matches
+@@ 196
+enough inliers? accept
+@@ 197
+loop edge
+@@ 198
+→ back end (section 6)
+@@ 199
+Perceptual aliasing: two places that look alike can pass a weak check,
+@@ 200
+and one false loop edge then bends the whole least-squares map.
+@@ 201
+How a visual front end proposes a loop: features become words, the words form a sparse vector, and an inverted index finds old keyframes that share them. Only candidates that pass a geometric check become loop edges. Keyframe numbers and scores are illustrative. <a class="src" href="https://github.com/dorian3d/DBoW2">DBoW2</a>
+@@ 202
+To close a loop the robot must first notice that it has been here before, among hundreds of keyframes. Visual systems borrow from text search. Each image's binary descriptors are pushed down a <strong>vocabulary tree</strong> learned offline; the leaf a descriptor reaches is its <strong>visual word</strong>, and the image becomes a <strong>bag of words</strong>, a sparse histogram of word counts. An <strong>inverted index</strong> lists the keyframes containing each word, so candidates come back without comparing every pair of images. DBoW2 (Gálvez-López and Tardós, 2012) does this for ORB and BRIEF descriptors. <a class="src" href="https://doi.org/10.1109/TRO.2012.2197158">Gálvez-López 2012</a>
+@@ 203
+Looking alike is not proof. ORB-SLAM checks each candidate geometrically, closes the loop with a similarity transform, Sim(3), and optimizes a reduced pose graph, the Essential Graph. <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a> ORB-SLAM3 replaced DBoW2's temporal-consistency check with geometric checks against three covisible keyframes, for better recall. <a class="src" href="https://arxiv.org/abs/2007.11898">Campos 2021</a> The danger is perceptual aliasing, two corridors that look alike; robustness to such failures is a central theme of Cadena et al.'s survey. <a class="src" href="https://arxiv.org/abs/1606.05830">Cadena 2016</a>
+@@ 204 attr
+A timeline from 2012 to 2026 with three lanes. Camera lane: DBoW2 2012, ORB-SLAM 2015, ORB-SLAM2 2017, ORB-SLAM3 2021. LiDAR lane: LOAM 2014, Cartographer 2016, FAST-LIO2 2022. 3D Gaussian lane: SplaTAM and MonoGS 2024.
+@@ 205
+3DGS
+@@ 206
+as of Oct 2026
+@@ 207
+DBoW2
+@@ 208
+monocular
+@@ 209
+ORB-SLAM2
+@@ 210
+stereo, RGB-D
+@@ 211
+ORB-SLAM3
+@@ 212
++ IMU, ≈3.5 cm EuRoC
+@@ 213
+LOAM
+@@ 214
+odometry + mapping
+@@ 215
+Cartographer
+@@ 216
+loop closure, 5 cm
+@@ 217
+FAST-LIO2
+@@ 218
++ IMU, up to 100 Hz
+@@ 219
+SplaTAM
+@@ 220
+RGB-D
+@@ 221
+MonoGS
+@@ 222
+one camera, ~3 fps
+@@ 223
+A few landmark systems, by sensor, as of Oct 2026. The numbers are each paper's own headline result on its own benchmark; do not rank across lanes. <a class="src" href="https://arxiv.org/abs/2007.11898">Campos 2021</a> <a class="src" href="https://arxiv.org/abs/2107.06829">Xu 2022</a> <a class="src" href="https://arxiv.org/abs/2312.02126">Keetha 2024</a> <a class="src" href="https://arxiv.org/abs/2312.06741">Matsuki 2024</a>
+@@ 224
+ORB-SLAM (2015) is monocular, with three parallel threads (tracking, local mapping, loop closing), the same ORB features for every task and DBoW2 for loops. <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a> ORB-SLAM2 (2017) added stereo and RGB-D cameras, runs in real time on a CPU and was tested on 29 sequences. <a class="src" href="https://arxiv.org/abs/1610.06475">Mur-Artal 2017</a> ORB-SLAM3 (2021) adds an IMU and a multi-map atlas; with stereo and IMU its average trajectory error is about 3.5 cm on the EuRoC drone dataset and 9 mm in the TUM-VI rooms. <a class="src" href="https://arxiv.org/abs/2007.11898">Campos 2021</a> More in the <a href="#p-orbslam">ORB-SLAM entry</a>.
+@@ 225
+LiDAR systems lean on scan matching. LOAM (2014) splits the work into high-frequency, low-fidelity odometry and mapping an order of magnitude slower. <a class="src" href="https://www.roboticsproceedings.org/rss10/p07.html">Zhang &amp; Singh 2014</a> Cartographer (2016) mapped from a backpack with real-time loop closure at 5 cm resolution, using branch-and-bound scan-to-submap matching. <a class="src" href="https://research.google/pubs/real-time-loop-closure-in-2d-lidar-slam/">Hess 2016</a> FAST-LIO2 (2022) fuses an IMU and registers raw points to a map kept in an incremental k-d tree, at up to 100 Hz, on spinning and solid-state LiDARs. <a class="src" href="https://arxiv.org/abs/2107.06829">Xu 2022</a>
+@@ 226
+The newest branch changes the map itself. SplaTAM (CVPR 2024) builds a <strong>3D Gaussian splatting</strong> map from an RGB-D camera, a cloud of coloured, fuzzy ellipsoids that can be rendered from new viewpoints, and reports up to 2× better pose, map and new-view results than earlier methods. <a class="src" href="https://arxiv.org/abs/2312.02126">Keetha 2024</a> MonoGS (CVPR 2024) was the first such system with a single camera, live at about 3 frames per second. <a class="src" href="https://arxiv.org/abs/2312.06741">Matsuki 2024</a> As of Oct 2026 this branch moves fast; check recent benchmarks before relying on any number here.
+@@ 227 attr
+Five ways to store a map, one per row, each with a small drawing of the same wall corner: an occupancy grid of cells, a point cloud, voxels holding a truncated signed distance, a triangle mesh, and overlapping 3-D Gaussians. Each row says what is stored and what it is good for.
+@@ 228
+stores
+@@ 229
+good for
+@@ 230
+occupancy grid
+@@ 231
+cells holding p(occupied)
+@@ 232
+2-D, or 3-D in an octree
+@@ 233
+planning (Day 11);
+@@ 234
+OctoMap is the 3-D version
+@@ 235
+point cloud
+@@ 236
+raw 3-D points
+@@ 237
+from the scans
+@@ 238
+scan matching (ICP);
+@@ 239
+LOAM, FAST-LIO2
+@@ 240
+voxels / TSDF
+@@ 241
+per voxel: signed distance
+@@ 242
+to the nearest surface
+@@ 243
+dense surfaces,
+@@ 244
+collision checks
+@@ 245
+mesh
+@@ 246
+vertices and triangles
+@@ 247
+fitted to the surface
+@@ 248
+rendering, simulation,
+@@ 249
+inspection
+@@ 250
+3D Gaussians
+@@ 251
+many coloured, fuzzy
+@@ 252
+ellipsoids
+@@ 253
+photo-real new views;
+@@ 254
+SplaTAM, MonoGS
+@@ 255
+Five ways to store what the robot learned, from cheapest to richest. The choice follows the use: planners want occupancy, scan matchers want points, renderers want meshes or Gaussians. <a class="src" href="https://www.arminhornung.de/Research/pub/hornung13auro.pdf">Hornung 2013</a>
+@@ 256
+Which map should you build? An occupancy grid answers the planner's question, "is this cell free?", so it is what <a href="#d11">Day 11</a> plans paths in; OctoMap stores the 3-D version in an octree. <a class="src" href="https://www.arminhornung.de/Research/pub/hornung13auro.pdf">Hornung 2013</a> A point cloud is the raw material of LOAM and FAST-LIO2. A <strong>TSDF (truncated signed distance field)</strong> stores in every voxel the distance to the nearest surface, positive in front and negative behind, cut off a few voxels away; the surface is where it crosses zero, which suits dense reconstruction and collision checks. Meshes suit rendering and simulation, and Gaussians suit photo-real views.
+@@ 257
+<strong>"Occupancy probabilities multiply."</strong> They add, in log odds, and only because each cell is treated as independent, an assumption Thrun shows can produce inconsistent maps.
+@@ 258
+<strong>"More observations always make the map better."</strong> Unclamped, 20 hits need 42 misses to undo. A map must stay able to change, which is why OctoMap clamps.
+@@ 259
+<strong>"ICP finds the best alignment."</strong> It finds the nearest valley. Our L-shape fails from 62°, and Tedrake notes that on random shapes ICP "gets stuck in a local minima more often than not".
+@@ 260
+<strong>"The SVD always returns a rotation."</strong> UV<sup>T</sup> can be a mirror with determinant −1 unless you apply the diag(1, det UV<sup>T</sup>) fix.
+@@ 261
+<strong>"A loop closure just moves the last pose back."</strong> Least squares spreads the correction over every pose: 0.067 m per measurement in the 1-D example.
+@@ 262
+<strong>"SLAM is just fancy odometry."</strong> The difference is the loop closure; without it the back end has nothing to correct.
+@@ 263 attr
+Cheat sheet in four panels: occupancy mapping with log odds and clamping; ICP with the closed-form SVD fit; pose-graph least squares with Gauss-Newton; and the SLAM system with front end, back end, loop closure and map types.
+@@ 264
+1 · Mapping, poses known
+@@ 265
+2 · Scan matching: ICP
+@@ 266
+3 · Back end: pose graph
+@@ 267
+4 · A whole SLAM system
+@@ 268
+free: −0.405 each
+@@ 269
+hit: +0.847
+@@ 270
+ℓ = ln(p/(1 − p)); add per beam from 0
+@@ 271
+p = 1 − 1/(1 + exp ℓ)
+@@ 272
+clamp to [−2, 3.5]: flips in 9 misses
+@@ 273
+(no clamp after 20 hits: 42 misses)
+@@ 274
+match nearest, fit,
+@@ 275
+move, repeat
+@@ 276
+R = U·diag(1, det UVᵀ)·Vᵀ  (no mirror)
+@@ 277
+local: from 25° → 6.1 mm in 19 steps
+@@ 278
+from 62° → stuck 91° off
+@@ 279
+← loop edge
+@@ 280
+x₀ fixed
+@@ 281
+minimize Σ eᵢⱼᵀ Ωᵢⱼ eᵢⱼ over all poses
+@@ 282
+Gauss–Newton: H Δx = −b; anchor x₀
+@@ 283
+H sparse: 2·edges + nodes blocks
+@@ 284
+one loop edge: 0.388 → 0.069 m RMSE
+@@ 285
+loop closure: words propose,
+@@ 286
+geometry verifies
+@@ 287
+no loop closures = odometry
+@@ 288
+maps: grid · points · TSDF · mesh · 3DGS
+@@ 289
+The whole day on one page: mapping with known poses, the ICP front end, the pose-graph back end, and how they fit into one SLAM system.
+@@ 290
+Q1. A cell starts at p = 0.5. The beam ends in it twice, then passes through it once (OctoMap's 0.7 and 0.4). What are its log odds now?
+@@ 291
+0.196, the product 0.7 · 0.7 · 0.4
+@@ 292
++1.289, so p ≈ 0.78
+@@ 293
++2.099, so p ≈ 0.89
+@@ 294
++1.695: once a cell reads occupied, misses are ignored
+@@ 295
+0.847 + 0.847 − 0.405 = 1.289, and 1 − 1/(1 + e<sup>1.289</sup>) = 0.784. Multiplying raw probabilities is not Bayes' rule, and +2.099 is the sign slip of adding the miss.
+@@ 296
+Q2. Why does OctoMap clamp each voxel's log odds to [−2, 3.5]?
+@@ 297
+To save memory, because the numbers fit in fewer bits
+@@ 298
+To filter out sensor noise
+@@ 299
+To make the cells independent of each other
+@@ 300
+So that a cell seen many times can still change when the world changes
+@@ 301
+Bounded confidence means bounded effort to flip: from 3.5, nine misses make a cell free, while 20 unclamped hits (ℓ = 16.95) need 42. Clamping does nothing about noise, and the cells were already treated as independent.
+@@ 302
+Q3. In the ICP widget the scan converges from 25° but stops 91° off from 62°. Why?
+@@ 303
+Far from the truth many nearest-neighbour pairs are wrong, and the cost has more than one valley
+@@ 304
+The SVD fit stops working beyond 60°
+@@ 305
+140 scan points are too few to fix a rotation
+@@ 306
+The scan is noisy
+@@ 307
+ICP is local: each round lowers the matched error, but it follows the pairs it guessed. The closed-form fit is exact at any angle, and the widget's data are noise-free.
+@@ 308
+Q4. In 2-D your SVD fit gives a UV<sup>T</sup> with determinant −1. What gives the best proper rotation?
+@@ 309
+Use −UV<sup>T</sup> instead
+@@ 310
+Transpose it: VU<sup>T</sup>
+@@ 311
+U · diag(1, −1) · V<sup>T</sup>
+@@ 312
+Add points until the determinant turns positive
+@@ 313
+Flipping the sign of the last singular direction gives the closest rotation. In 2-D, negating a 2 × 2 matrix leaves its determinant unchanged ((−1)² = 1), so −UV<sup>T</sup> is still a mirror; transposing keeps det = −1 too.
+@@ 314
+Q5. Three poses on a line, x₀ = 0 fixed. Odometry says x₁ − x₀ = 1 and x₂ − x₁ = 1; a loop closure says x₂ − x₀ = 1.8. All weights are equal. Where does least squares put x₂?
+@@ 315
+1.8: the loop closure snaps the last pose back
+@@ 316
+2.0: odometry has two measurements against one
+@@ 317
+1.9: halfway between 2.0 and 1.8
+@@ 318
+Minimizing (x₁ − 1)² + (x₂ − x₁ − 1)² + (x₂ − 1.8)² gives x₁ = 0.933 and x₂ = 1.867. Each of the three measurements absorbs 0.067 m; the conflict is spread, not dumped on the last pose.
+@@ 319
+Q6. In the pose-graph widget with the loop edge off, a Gauss–Newton step leaves the drifting square exactly where it is. Why?
+@@ 320
+x₀ is anchored, so no pose is allowed to move
+@@ 321
+H is singular without the loop edge
+@@ 322
+Dead reckoning already satisfies every odometry edge (χ² = 0), so nothing disagrees
+@@ 323
+Gauss–Newton needs a better starting guess
+@@ 324
+The odometry edges compare relative poses, and dead reckoning was built from exactly those measurements, so every error is zero and Δx = 0. With x₀ anchored H is not singular, and the anchor removes only the gauge freedom; it does not freeze the other 16 poses.
+@@ 325
+With known poses, an occupancy grid adds log odds per cell: +0.847 for a hit, −0.405 for a miss (p = 0.7 and 0.4), and p = 1 − 1/(1 + e<sup>ℓ</sup>). Clamping to [−2, 3.5] keeps the map updatable: 9 misses to flip instead of 42.
+@@ 326
+SLAM estimates poses and map together. Modern SLAM is MAP estimation on a factor graph: a sensor-specific front end makes constraints, a sensor-agnostic back end solves them. No loop closures, no SLAM: just odometry.
+@@ 327
+ICP alternates nearest-neighbour matching with the closed-form fit R = U · diag(1, det UV<sup>T</sup>) · V<sup>T</sup>, t = q̄ − R p̄. It is local: on the L-shape it converges from 25° (6.1 mm) and fails from 62°.
+@@ 328
+Pose-graph SLAM minimizes Σ e<sub>ij</sub><sup>T</sup> Ω<sub>ij</sub> e<sub>ij</sub> by Gauss–Newton, H Δx = −b, with x₀ anchored. H is sparse, 2 × edges + nodes nonzero blocks. One loop edge cut the error from 0.388 m to 0.069 m and spread the correction over every pose.
+@@ 329
+Loop closures are proposed by appearance (bag of words, DBoW2) and accepted only after a geometric check, because one false edge bends the whole map.
+@@ 330
+As of Oct 2026: ORB-SLAM3 (cameras + IMU, ≈3.5 cm on EuRoC), LOAM, Cartographer and FAST-LIO2 (LiDAR), SplaTAM and MonoGS (3D Gaussians). Maps come as grids, points, TSDFs, meshes or Gaussians, chosen by their use.
+@@ 331
+<a href="https://doi.org/10.1109/ROBOT.1985.1087316">High resolution maps from wide angle sonar</a>, H. Moravec and A. Elfes, Proc. IEEE ICRA 1985, pp. 116–121; metadata only (accessed 2026-10-26).
+@@ 332
+<a href="https://doi.org/10.1109/2.30720">Using occupancy grids for mobile robot perception and navigation</a>, A. Elfes, IEEE Computer 22(6):46–57, 1989; metadata only (accessed 2026-10-26).
+@@ 333
+<a href="https://robots.stanford.edu/papers/thrun.occ-journal.pdf">Learning Occupancy Grid Maps With Forward Sensor Models</a>, S. Thrun, Autonomous Robots 15(2):111–127, 2003 (accessed 2026-10-26).
+@@ 334
+<a href="https://www.arminhornung.de/Research/pub/hornung13auro.pdf">OctoMap: an efficient probabilistic 3D mapping framework based on octrees</a>, A. Hornung, K. M. Wurm, M. Bennewitz, C. Stachniss, W. Burgard, Autonomous Robots 34(3):189–206, 2013 (accessed 2026-10-26).
+@@ 335
+<a href="https://pages.cs.wisc.edu/~jphanna/teaching/25spring_cs639/resources/SLAM-tutorial-I.pdf">Simultaneous Localisation and Mapping (SLAM): Part I</a>, H. Durrant-Whyte and T. Bailey, IEEE Robotics &amp; Automation Magazine 13(2):99–110, 2006; <a href="https://doi.org/10.1109/MRA.2006.1638022">DOI</a> (accessed 2026-10-26).
+@@ 336
+<a href="https://arxiv.org/abs/1606.05830">Past, Present, and Future of Simultaneous Localization and Mapping</a>, C. Cadena et al., IEEE Transactions on Robotics 32(6):1309–1332, 2016 (accessed 2026-10-26).
+@@ 337
+<a href="https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/grisetti10titsmag.pdf">A Tutorial on Graph-Based SLAM</a>, G. Grisetti, R. Kümmerle, C. Stachniss, W. Burgard, IEEE Intelligent Transportation Systems Magazine 2(4):31–43, 2010 (accessed 2026-10-26).
+@@ 338
+<a href="https://link.springer.com/article/10.1023/A:1008854305733">Globally Consistent Range Scan Alignment for Environment Mapping</a>, F. Lu and E. Milios, Autonomous Robots 4(4):333–349, 1997; abstract (accessed 2026-10-26).
+@@ 339
+<a href="https://manipulation.csail.mit.edu/pose.html">Robotic Manipulation, chapter "Geometric Pose Estimation"</a>, R. Tedrake, MIT, 2025 (accessed 2026-10-26).
+@@ 340
+<a href="https://doi.org/10.1109/TPAMI.1987.4767965">Least-Squares Fitting of Two 3-D Point Sets</a>, K. S. Arun, T. S. Huang, S. D. Blostein, IEEE TPAMI 9(5):698–700, 1987; metadata only (accessed 2026-10-26).
+@@ 341
+<a href="https://doi.org/10.1109/34.121791">A method for registration of 3-D shapes</a>, P. J. Besl and N. D. McKay, IEEE TPAMI 14(2):239–256, 1992; metadata only (accessed 2026-10-26).
+@@ 342
+<a href="https://people.csail.mit.edu/ruijie/6834/FastSLAM_thrun_AAAI02.pdf">FastSLAM: A Factored Solution to the Simultaneous Localization and Mapping Problem</a>, M. Montemerlo, S. Thrun, D. Koller, B. Wegbreit, Proc. AAAI 2002, pp. 593–598 (accessed 2026-10-26).
+@@ 343
+<a href="https://doi.org/10.1109/TRO.2012.2197158">Bags of Binary Words for Fast Place Recognition in Image Sequences</a>, D. Gálvez-López and J. D. Tardós, IEEE Transactions on Robotics 28(5):1188–1197, 2012; <a href="https://github.com/dorian3d/DBoW2">DBoW2 repository</a> (accessed 2026-10-26).
+@@ 344
+<a href="https://arxiv.org/abs/1502.00956">ORB-SLAM: A Versatile and Accurate Monocular SLAM System</a>, R. Mur-Artal, J. M. M. Montiel, J. D. Tardós, IEEE Transactions on Robotics 31(5):1147–1163, 2015 (accessed 2026-10-26).
+@@ 345
+<a href="https://arxiv.org/abs/1610.06475">ORB-SLAM2: an Open-Source SLAM System for Monocular, Stereo and RGB-D Cameras</a>, R. Mur-Artal and J. D. Tardós, IEEE Transactions on Robotics 33(5):1255–1262, 2017 (accessed 2026-10-26).
+@@ 346
+<a href="https://arxiv.org/abs/2007.11898">ORB-SLAM3: An Accurate Open-Source Library for Visual, Visual–Inertial, and Multimap SLAM</a>, C. Campos, R. Elvira, J. J. Gómez Rodríguez, J. M. M. Montiel, J. D. Tardós, IEEE Transactions on Robotics 37(6):1874–1890, 2021 (accessed 2026-10-26).
+@@ 347
+<a href="https://www.roboticsproceedings.org/rss10/p07.html">LOAM: Lidar Odometry and Mapping in Real-time</a>, J. Zhang and S. Singh, Robotics: Science and Systems 2014 (accessed 2026-10-26).
+@@ 348
+<a href="https://research.google/pubs/real-time-loop-closure-in-2d-lidar-slam/">Real-Time Loop Closure in 2D LIDAR SLAM</a>, W. Hess, D. Kohler, H. Rapp, D. Andor, IEEE ICRA 2016, pp. 1271–1278 (accessed 2026-10-26).
+@@ 349
+<a href="https://arxiv.org/abs/2107.06829">FAST-LIO2: Fast Direct LiDAR-inertial Odometry</a>, W. Xu, Y. Cai, D. He, J. Lin, F. Zhang, IEEE Transactions on Robotics 38(4):2053–2073, 2022 (accessed 2026-10-26).
+@@ 350
+<a href="https://arxiv.org/abs/2312.02126">SplaTAM: Splat, Track &amp; Map 3D Gaussians for Dense RGB-D SLAM</a>, N. Keetha et al., CVPR 2024, pp. 21357–21366 (accessed 2026-10-26).
+@@ 351
+<a href="https://arxiv.org/abs/2312.06741">Gaussian Splatting SLAM</a>, H. Matsuki, R. Murai, P. H. J. Kelly, A. J. Davison, CVPR 2024 (accessed 2026-10-26).

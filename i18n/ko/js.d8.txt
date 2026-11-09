@@ -1,0 +1,584 @@
+@@ bayes1d
+"Belief bars over the 20 corridor cells, the wall with its four doors, and the true robot below it"
+==
+"복도 cell 20개 위의 belief 막대, 문 네 개가 있는 벽, 그 아래의 실제 로봇"
+@@ bayes1d
+"Sense “wall”"
+==
+"“벽” 감지"
+@@ bayes1d
+"Sense “door”"
+==
+"“문” 감지"
+@@ bayes1d
+"Move →"
+==
+"이동 →"
+@@ bayes1d
+"Undo"
+==
+"되돌리기"
+@@ bayes1d
+"Restart"
+==
+"처음부터"
+@@ bayes1d
+"Default run"
+==
+"기본 실행"
+@@ bayes1d
+"Sensor correct"
+==
+"센서 정답률"
+@@ bayes1d
+"Exact move"
+==
+"정확히 이동"
+@@ bayes1d
+" (stay "
+==
+" (제자리 "
+@@ bayes1d
+", two "
+==
+", 두 칸 "
+@@ bayes1d
+"move →"
+==
+"이동 →"
+@@ bayes1d
+"sense “door”"
+==
+"“문” 감지"
+@@ bayes1d
+"sense “wall”"
+==
+"“벽” 감지"
+@@ bayes1d
+"start"
+==
+"시작"
+@@ bayes1d
+n+" of "+n
+==
+n+" / "+n
+@@ bayes1d
+"Best guess"
+==
+"가장 유력한 위치"
+@@ bayes1d
+"tie"
+==
+"동률"
+@@ bayes1d
+top.length+" cells at p = "+mx.toFixed(4)
+==
+"cell "+top.length+"개, p = "+mx.toFixed(4)
+@@ bayes1d
+"; next: cell"+(sc.length>1?"s ":" ")+sc.join(" and ")+" ("+second.toFixed(4)+")"
+==
+"; 다음: cell "+sc.join(", ")+" ("+second.toFixed(4)+")"
+@@ bayes1d
+"True cell"
+==
+"실제 cell"
+@@ bayes1d
+"belief there "
+==
+"그 cell의 belief "
+@@ bayes1d
+"P(at a door)"
+==
+"P(문 앞)"
+@@ bayes1d
+"sum of the 4 door bars"
+==
+"문 막대 4개의 합"
+@@ bayes1d
+"Start: no information yet, so every cell gets 1/20 = 0.05."
+==
+"시작: 아직 정보가 없으므로 모든 cell이 똑같이 1/20 = 0.05입니다."
+@@ bayes1d
+"Move → (predict): shift right one cell and blur. bel⁻(x) = "
+==
+"이동 → (predict): 오른쪽으로 한 cell 옮기고 흐리게 합니다. bel⁻(x) = "
+@@ bayes1d
+"·bel(x−2). Nothing is measured, so the peak drops."
+==
+"·bel(x−2). 측정한 것이 없으므로 봉우리가 낮아집니다."
+@@ bayes1d
+"Sense “"+(a[1]?"door":"wall")+"” (update): multiply each cell by "+acc.toFixed(2)+" if the map agrees, "+(1-acc).toFixed(2)+" if not, then divide by P(z) = "+S.pz.toFixed(4)+", the chance of this reading."
+==
+"“"+(a[1]?"문":"벽")+"” 감지 (update): 각 cell에 곱하는 값은 지도와 맞으면 "+acc.toFixed(2)+", 맞지 않으면 "+(1-acc).toFixed(2)+"입니다. 그다음 P(z) = "+S.pz.toFixed(4)+"(이 측정값이 나올 확률)로 나눕니다."
+@@ bayes1d
+"Histogram filter: where in the corridor am I?"
+==
+"Histogram filter: 나는 복도 어디에 있을까?"
+@@ bayes1d
+"A ring corridor of 20 cells (cell 19 wraps to 0) with doors at 3, 6, 7 and 14. Bars are the robot's belief; the green robot is the truth, which the filter never sees. The highlighted Sense button is the correct reading at the true cell; press the other one to fake a sensor error. Each Move takes the robot exactly one cell, but the filter allows for slips."
+==
+"cell 20개로 된 고리 모양 복도입니다(cell 19 다음은 0). 문은 3, 6, 7, 14에 있습니다. 막대는 로봇의 belief이고, 초록색 로봇은 filter가 끝내 보지 못하는 참값입니다. 강조된 감지 버튼이 실제 cell에서 나오는 올바른 측정값입니다. 다른 쪽을 누르면 센서 오류를 흉내 냅니다. 이동은 로봇을 정확히 한 cell 옮기지만, filter는 미끄러짐을 감안합니다."
+@@ bayes1d
+"belief now"
+==
+"현재 belief"
+@@ bayes1d
+"one step earlier"
+==
+"한 step 전"
+@@ bayes1d
+"most likely cell"
+==
+"가장 유력한 cell"
+@@ bayes1d
+"true robot"
+==
+"실제 로봇"
+@@ kalman
+"Filter's σa (sets Q)"
+==
+"filter의 σa (Q 설정)"
+@@ kalman
+"Filter's σz (sets R)"
+==
+"filter의 σz (R 설정)"
+@@ kalman
+" (true value)"
+==
+" (참값)"
+@@ kalman
+" m/s² (true value)"
+==
+" m/s² (참값)"
+@@ kalman
+" m (true value)"
+==
+" m (참값)"
+@@ kalman
+"Time t"
+==
+"시간 t"
+@@ kalman
+"New noise"
+==
+"새 noise"
+@@ kalman
+"New noise (seed "
+==
+"새 noise (seed "
+@@ kalman
+"The last 5 seconds: truth, measurements, the estimate and its ±2σ band"
+==
+"마지막 5초: 참값, 측정값, 추정값과 ±2σ 띠"
+@@ kalman
+"Errors from the truth over the whole run, with the filter's ±2σ band"
+==
+"전체 실행 동안 참값과의 오차와 filter의 ±2σ 띠"
+@@ kalman
+"Kalman gain over time"
+==
+"시간에 따른 Kalman gain"
+@@ kalman
+"Filter RMSE against its assumed σa, for this noise"
+==
+"이 noise에서 filter가 가정한 σa에 따른 RMSE"
+@@ kalman
+"time (s)"
+==
+"시간 (s)"
+@@ kalman
+"position (m)"
+==
+"위치 (m)"
+@@ kalman
+"error from the truth (m)"
+==
+"참값과의 오차 (m)"
+@@ kalman
+"filter's σa (m/s²)"
+==
+"filter의 σa (m/s²)"
+@@ kalman
+"true"
+==
+"참값"
+@@ kalman
+"position; velocity (1/s)"
+==
+"위치; 속도 (1/s)"
+@@ kalman
+"band ±"
+==
+"띠 ±"
+@@ kalman
+"RMSE raw"
+==
+"RMSE 측정값"
+@@ kalman
+"the measurements alone"
+==
+"측정값만 사용"
+@@ kalman
+"× smaller than raw"
+==
+"배 작음 (측정값 대비)"
+@@ kalman
+"Truth inside band"
+==
+"띠 안의 참값"
+@@ kalman
+"±2σ: "+(sc.inside/n*100).toFixed(1)+"% of steps"
+==
+"±2σ: 전체 step의 "+(sc.inside/n*100).toFixed(1)+"%"
+@@ kalman
+" m) · measure z = "
+==
+" m) · 측정 z = "
+@@ kalman
+" m) · truth "
+==
+" m) · 참값 "
+@@ kalman
+"Kalman filter: tracking a cart from noisy position fixes"
+==
+"Kalman filter: noise 낀 위치 측정값으로 카트 추적하기"
+@@ kalman
+"Constant-velocity model, dt = 0.1 s, 200 steps (20 s). The seed fixes the world: true random acceleration σa = 0.5 m/s², true sensor noise σz = 1 m. The two sliders change only what the filter assumes. Press Play to watch it run."
+==
+"Constant-velocity 모델, dt = 0.1 s, 200 step (20 s). seed가 세계를 고정합니다: 실제 무작위 가속도 σa = 0.5 m/s², 실제 센서 noise σz = 1 m. 슬라이더 두 개는 filter가 가정하는 값만 바꿉니다. 재생을 눌러 돌아가는 모습을 보세요."
+@@ kalman
+"Last 5 s up to the cursor"
+==
+"커서까지 마지막 5 s"
+@@ kalman
+"truth"
+==
+"참값"
+@@ kalman
+"measurements z"
+==
+"측정값 z"
+@@ kalman
+"estimate x̂"
+==
+"추정값 x̂"
+@@ kalman
+"±2σ band"
+==
+"±2σ 띠"
+@@ kalman
+"prediction x⁻ → z (innovation)"
+==
+"예측 x⁻ → z (innovation)"
+@@ kalman
+"Errors over the whole run (truth = 0)"
+==
+"전체 실행의 오차 (참값 = 0)"
+@@ kalman
+"Gain over time (dashed: steady state)"
+==
+"시간에 따른 gain (점선: steady state)"
+@@ kalman
+"Kp, position"
+==
+"Kp, 위치"
+@@ kalman
+"Kv, velocity (1/s)"
+==
+"Kv, 속도 (1/s)"
+@@ kalman
+"RMSE vs the filter's σa (orange: current)"
+==
+"filter의 σa에 따른 RMSE (주황: 현재)"
+@@ particles
+"Top view of the 10 m by 6 m room with boxes A and B, the particle cloud, the true robot and its 8 range beams"
+==
+"10 m × 6 m 방을 위에서 본 그림: 상자 A와 B, particle 구름, 실제 로봇과 range beam 8개"
+@@ particles
+"Press Run 50 seeds to measure how often MCL succeeds with the current settings."
+==
+"50 seed 실행을 누르면 현재 설정에서 MCL이 얼마나 자주 성공하는지 측정합니다."
+@@ particles
+"start"
+==
+"시작"
+@@ particles
+"robot kidnapped "+S.kid+"×"
+==
+"로봇 kidnap "+S.kid+"회"
+@@ particles
+", injecting 2%"
+==
+", 2% injection 중"
+@@ particles
+"ESS before resampling"
+==
+"resampling 전 ESS"
+@@ particles
+S.ess.toFixed(1)+" of "+S.N
+==
+S.ess.toFixed(1)+" / "+S.N
+@@ particles
+"from step "+S.essK+"'s scan"
+==
+"step "+S.essK+"의 scan 기준"
+@@ particles
+"Estimate error"
+==
+"추정 오차"
+@@ particles
+"within 0.5 m"
+==
+"0.5 m 이내"
+@@ particles
+"weighted mean vs truth"
+==
+"weighted mean과 참값의 차이"
+@@ particles
+"Particles near the robot"
+==
+"로봇 근처 particle"
+@@ particles
+"within 0.5 m of it"
+==
+"로봇에서 0.5 m 이내"
+@@ particles
+"Start: "+S.N+" particles spread uniformly over the free floor with random headings. The robot is at (1, 1) facing east. Press Next phase."
+==
+"시작: particle "+S.N+"개가 빈 바닥에 균일하게 퍼져 있고 heading은 무작위입니다. 로봇은 (1, 1)에서 동쪽을 향합니다. 다음 단계를 누르세요."
+@@ particles
+"Predict: the robot "+(u.d?"drove "+u.d.toFixed(2)+" m (steering "+d8_f(u.turn/D2R,1)+"°)":"turned "+d8_f(u.turn/D2R,1)+"° in place")+". Every particle makes the same move plus its own random slip (σd = "+sd.toFixed(3)+" m, σθ = "+(sh/D2R).toFixed(1)+"°), so the cloud shifts and spreads."
+==
+"Predict: 로봇이 "+(u.d?u.d.toFixed(2)+" m 주행했습니다(조향 "+d8_f(u.turn/D2R,1)+"°)":"제자리에서 "+d8_f(u.turn/D2R,1)+"° 돌았습니다")+". 모든 particle이 같은 움직임에 각자의 무작위 미끄러짐(σd = "+sd.toFixed(3)+" m, σθ = "+(sh/D2R).toFixed(1)+"°)을 더해 움직이므로, 구름이 옮겨 가며 퍼집니다."
+@@ particles
+"Weight: the robot measured 8 ranges (blue). Each particle predicts its own 8 ranges from the map; weight ∝ Π[0.9·N(z − ẑ; 0, 0.5²) + 0.1/8]. Orange = heavy, grey = nearly zero. ESS = "
+==
+"Weight: 로봇이 range 8개를 쟀습니다(파란색). particle은 저마다 지도에서 자기 range 8개를 예측합니다. weight ∝ Π[0.9·N(z − ẑ; 0, 0.5²) + 0.1/8]. 주황색은 무거움, 회색은 거의 0입니다. ESS = "
+@@ particles
+"Resample: "+S.N+" draws with probability ∝ weight (systematic: one random offset, then steps of 1/N). Only "+S.uniq+" distinct particles survived"+(inject?"; then "+Math.round(0.02*S.N)+" random particles were injected.":".")
+==
+"Resample: weight에 비례하는 확률로 "+S.N+"번 뽑습니다(systematic: 무작위 offset 하나, 그다음 1/N 간격). 서로 다른 particle은 "+S.uniq+"개만 살아남았습니다"+(inject?". 이어서 무작위 particle "+Math.round(0.02*S.N)+"개를 injection했습니다.":".")
+@@ particles
+"Particles N"
+==
+"Particle 수 N"
+@@ particles
+"Random injection 2%: "
+==
+"무작위 injection 2%: "
+@@ particles
+(inject?"on":"off")
+==
+(inject?"켜짐":"꺼짐")
+@@ particles
+"Random injection 2%: off"
+==
+"무작위 injection 2%: 꺼짐"
+@@ particles
+"Kidnapped! The robot was carried to ("
+==
+"Kidnap! filter에 알리지 않고 로봇을 ("
+@@ particles
+") without telling the filter. Keep stepping and watch whether the particles find it."
+==
+")로 옮겼습니다. 계속 진행하면서 particle이 로봇을 찾아내는지 지켜보세요."
+@@ particles
+"Kidnap the robot"
+==
+"로봇 kidnap"
+@@ particles
+"Running seed "+s+" of 50 (N = "+NN+")…"
+==
+"seed "+s+" / 50 실행 중 (N = "+NN+")…"
+@@ particles
+"50 seeds · N = "+NN+" · injection "+(inj?"2%":"off")+": within 0.5 m after 5 steps in "+c5+" of 50 runs ("+2*c5+"%). Kidnapped after step 30, back within 0.5 m at step 60 in "+c60+" of 50 runs ("+2*c60+"%)."
+==
+"seed 50개 · N = "+NN+" · injection "+(inj?"2%":"꺼짐")+": 5 step 뒤 0.5 m 이내 "+c5+" / 50회 ("+2*c5+"%). step 30 뒤 kidnap, step 60에 0.5 m 이내로 복귀 "+c60+" / 50회 ("+2*c60+"%)."
+@@ particles
+"Running…"
+==
+"실행 중…"
+@@ particles
+"Run 50 seeds"
+==
+"50 seed 실행"
+@@ particles
+"Next phase ▸"
+==
+"다음 단계 ▸"
+@@ particles
+"Full step"
+==
+"전체 step"
+@@ particles
+"Monte Carlo localization: a cloud of guesses in a 10 m × 6 m room"
+==
+"Monte Carlo localization: 10 m × 6 m 방 안의 추측 구름"
+@@ particles
+"The green robot drives a loop and scans 8 ranges every 45° (max 8 m, noise σ = 0.1 m). Each dot is a particle: one guess of the robot's pose. Step through predict, weight and resample; the hollow arrow is the weighted mean."
+==
+"초록색 로봇이 loop를 돌며 45°마다 range 8개를 scan합니다(최대 8 m, noise σ = 0.1 m). 점 하나하나가 particle, 곧 로봇 pose에 대한 추측 하나입니다. predict, weight, resample을 한 단계씩 따라가 보세요. 속이 빈 화살표는 weighted mean입니다."
+@@ particles
+"true robot"
+==
+"실제 로봇"
+@@ particles
+"heavy particle"
+==
+"무거운 particle"
+@@ particles
+"estimate (hollow)"
+==
+"추정값 (속 빈 화살표)"
+@@ d8derive
+"Two bells"
+==
+"종 두 개"
+@@ d8derive
+"Multiply"
+==
+"곱하기"
+@@ d8derive
+"Add parabolas"
+==
+"포물선 더하기"
+@@ d8derive
+"Complete the square"
+==
+"완전제곱식 만들기"
+@@ d8derive
+"Name the gain"
+==
+"gain에 이름 붙이기"
+@@ d8derive
+"Then predict"
+==
+"이어서 predict"
+@@ d8derive
+"sensor: p(z | x) = N(z; x, σ<sub>z</sub>²),  z = 12 m, σ<sub>z</sub>² = 1 m²"
+==
+"센서: p(z | x) = N(z; x, σ<sub>z</sub>²),  z = 12 m, σ<sub>z</sub>² = 1 m²"
+@@ d8derive
+"exponent = −½ [ (1/σ<sub>p</sub>² + 1/σ<sub>z</sub>²) x² − 2 (μ<sub>p</sub>/σ<sub>p</sub>² + z/σ<sub>z</sub>²) x ] + const"
+==
+"지수 = −½ [ (1/σ<sub>p</sub>² + 1/σ<sub>z</sub>²) x² − 2 (μ<sub>p</sub>/σ<sub>p</sub>² + z/σ<sub>z</sub>²) x ] + const"
+@@ d8derive
+"exponent = −½ · a (x − b/a)² + const"
+==
+"지수 = −½ · a (x − b/a)² + const"
+@@ d8derive
+"predict a move u = +1 m whose variance is σ<sub>u</sub>² = 0.5 m²:"
+==
+"분산이 σ<sub>u</sub>² = 0.5 m²인 이동 u = +1 m를 predict합니다:"
+@@ d8derive
+"σ<sub>z</sub> → ∞ ⇒ K → 0 (ignore the sensor);  σ<sub>z</sub> → 0 ⇒ K → 1 (copy the sensor)"
+==
+"σ<sub>z</sub> → ∞ ⇒ K → 0 (센서 무시);  σ<sub>z</sub> → 0 ⇒ K → 1 (센서를 그대로 따름)"
+@@ d8derive
+"The prior, centred at 10 m and wide, and the measurement likelihood, centred at 12 m and narrower"
+==
+"10 m가 중심인 넓은 prior와, 12 m가 중심인 더 좁은 measurement likelihood"
+@@ d8derive
+"The product of the two curves: a small bump between them, not yet normalised"
+==
+"두 곡선의 곱: 둘 사이에 솟은 작은 봉우리, 아직 정규화 전"
+@@ d8derive
+"In log space each Gaussian is a downward parabola; their sum is a steeper parabola with its top at 11.6 m"
+==
+"log 공간에서 각 Gaussian은 아래로 열린 포물선이고, 그 합은 11.6 m에 꼭대기가 있는 더 가파른 포물선"
+@@ d8derive
+"The posterior Gaussian at 11.6 m, narrower and taller than both inputs"
+==
+"11.6 m에 있는 posterior Gaussian, 두 입력보다 좁고 높음"
+@@ d8derive
+"A number line from the prior mean 10 to the measurement 12; the new mean sits 80 percent of the way, at 11.6"
+==
+"prior 평균 10에서 측정값 12까지의 수직선. 새 평균은 80퍼센트 지점인 11.6에 있음"
+@@ d8derive
+"The posterior at 11.6 m moves one metre right and widens to variance 1.3"
+==
+"11.6 m의 posterior가 오른쪽으로 1 m 옮겨 가고 분산 1.3으로 넓어짐"
+@@ d8derive
+"density (1/m)"
+==
+"밀도 (1/m)"
+@@ d8derive
+"sensor N(12, 1²)"
+==
+"센서 N(12, 1²)"
+@@ d8derive
+"p(z | x)·p(x): area P(z) = "
+==
+"p(z | x)·p(x): 넓이 P(z) = "
+@@ d8derive
+"log density (+ const)"
+==
+"log 밀도 (+ const)"
+@@ d8derive
+"prior: curvature 1/4"
+==
+"prior: 곡률 1/4"
+@@ d8derive
+"sensor: curvature 1"
+==
+"센서: 곡률 1"
+@@ d8derive
+"sum: curvature 1.25"
+==
+"합: 곡률 1.25"
+@@ d8derive
+"top at 11.6 m"
+==
+"꼭대기 11.6 m"
+@@ d8derive
+"K near 0: trust the prior"
+==
+"K ≈ 0: prior를 믿음"
+@@ d8derive
+"K near 1: trust the sensor"
+==
+"K ≈ 1: 센서를 믿음"
+@@ d8derive
+"after update N(11.6, 0.8)"
+==
+"update 후 N(11.6, 0.8)"
+@@ d8derive
+"after move N(12.6, 1.3)"
+==
+"이동 후 N(12.6, 1.3)"
+@@ d8derive
+"The prior is what the robot believed before the reading; the likelihood says how well each position explains z = 12 m."
+==
+"prior는 측정값을 얻기 전에 로봇이 믿던 것이고, likelihood는 각 위치가 z = 12 m를 얼마나 잘 설명하는지 말해 줍니다."
+@@ d8derive
+"Bayes' rule, point by point. Multiplying two exponentials adds their exponents. The area under the product is P(z) = "
+==
+"점마다 적용한 Bayes' rule입니다. 지수 함수 두 개를 곱하면 지수가 더해집니다. 곱의 아래 넓이는 P(z) = "
+@@ d8derive
+", so η = 1/"
+==
+"이므로 η = 1/"
+@@ d8derive
+"Curvature in log space is the precision 1/σ². Precisions add: 1/4 + 1/1 = 1.25."
+==
+"log 공간의 곡률이 곧 precision 1/σ²입니다. Precision은 더해집니다: 1/4 + 1/1 = 1.25."
+@@ d8derive
+"A Gaussian again, so the next step can repeat the same algebra. Its variance 0.8 is smaller than both 4 and 1."
+==
+"다시 Gaussian이므로 다음 step에서 같은 계산을 되풀이할 수 있습니다. 분산 0.8은 4와 1보다 모두 작습니다."
+@@ d8derive
+"The Kalman gain K is the share of the surprise z − μ<sub>p</sub> that you believe. It is 0.8 here because the prior was four times less certain than the sensor."
+==
+"Kalman gain K는 예상과 어긋난 정도 z − μ<sub>p</sub> 가운데 받아들이는 비율입니다. 여기서 0.8인 이유는 prior가 센서보다 네 배 덜 확실했기 때문입니다."
+@@ d8derive
+"Update multiplies (precisions add, the bell narrows); predict convolves (variances add, the bell widens). Repeat forever: that is the 1-D Kalman filter."
+==
+"Update는 곱하고(precision이 더해져 종이 좁아집니다), predict는 convolution을 합니다(분산이 더해져 종이 넓어집니다). 이것을 끝없이 되풀이하는 것이 1-D Kalman filter입니다."
+@@ d8derive
+"Derivation: the 1-D Kalman update from two Gaussians"
+==
+"유도: 두 Gaussian에서 얻는 1-D Kalman update"
+@@ d8derive
+"Prior N(10, 2²) and a reading z = 12 m with σz = 1 m: six steps from Bayes' rule to the gain K."
+==
+"prior N(10, 2²)와 σz = 1 m인 측정값 z = 12 m: Bayes' rule에서 gain K까지 여섯 단계."

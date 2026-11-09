@@ -1,0 +1,674 @@
+@@ 1
+<span class="eyebrow">2주차 · Day 11</span>
+@@ 2
+=
+@@ 3
+오늘을 마치면 장애물을 configuration space의 장애물로 바꾸고, A*나 random tree로 path를 찾고, 그 path를 다듬어 시간을 입히고, 각 planner가 무엇을 보장하는지 말할 수 있습니다.
+@@ 4
+약 90분 · Day 3, 4, 10 필요
+@@ 5
+Planner는 로봇을 방 안에서 움직이지 않습니다. Configuration space 안의 점 하나를 움직입니다. 이 공간에서 점 하나는 로봇의 pose 전체이고, 장애물은 모두 금지 구역이 됩니다. Grid 위의 A*는 그 해상도에서 최적으로 이 공간을 탐색하고, RRT 같은 random tree는 joint가 많아도 감당할 수 있으며, CHOMP 같은 optimizer는 path를 다듬습니다. 마지막 단계에서 시계를 더하면 path가 trajectory가 됩니다.
+@@ 6
+미로에서 빠져나오려면 모눈종이에 미로를 그리고, 이미 걸어온 걸음 수를 세면서 출구에 가장 가까워 보이는 칸을 계속 색칠해 나갈 수 있어요. 이게 A*예요. 아니면 실 조각을 아무 방향으로나 던져서 벽에 닿지 않은 조각만 남기는 일을, 한 조각이 출구에 닿을 때까지 되풀이할 수도 있어요. 이게 RRT예요. 그다음엔 실이 지그재그가 되지 않게 팽팽히 당기고, 어디서 달리고 어느 모퉁이에서 속도를 줄일지 정하면 돼요.
+@@ 7
+1. Planning 문제: path와 trajectory
+@@ 8 attr
+왼쪽: 두 블록 사이로 시작에서 목표까지 가는 충돌 없는 path. s = 0, 0.25, 0.5, 0.75, 1 지점을 표시했습니다. 오른쪽: 같은 path를 시간 최적 trajectory로 나타낸 것으로, 0.25초마다 점을 찍었습니다. 로봇이 느린 시작, 끝, 세 모퉁이에서 점이 촘촘합니다. 전체 시간 11.6 s.
+@@ 9
+Path q(s): 어디로 갈지
+@@ 10
+Trajectory q(t): 어디로, 언제
+@@ 11
+같은 곡선, 속도 무관 · 길이 10.3 m
+@@ 12
+0.25 s마다 점: 촘촘 = 느림
+@@ 13
+왼쪽: path는 순수한 기하입니다. 시작(초록)에서 목표(주황)까지 가는 곡선이고, 곡선을 따라 얼마나 왔는지로 위치를 표시합니다. 오른쪽: 같은 곡선에 시계를 더했습니다. 0.25 s마다 찍은 점은 로봇이 느려야 하는 시작, 세 모퉁이, 끝에서 촘촘해집니다. 가장 빠른 시간 배분으로 10.3 m를 가는 데 11.6 s가 걸립니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 14
+움직임을 계획하는 일은 자동차 여행 계획과 비슷합니다. 먼저 어느 길로 갈지 정하고, 그다음 각 길에서 얼마나 빨리 달릴지 정합니다. <strong>Motion planning</strong>은 시작에서 목표까지, 장애물을 피하고 로봇의 한계를 지키는 움직임을 찾는 일입니다. 그 기하학적 절반이 <strong>path</strong>(경로)입니다. 충돌 없는 configuration들로 이루어진 곡선 q(s)이며, s는 시작에서 0, 목표에서 1입니다. <strong>Trajectory</strong>(궤적)는 여기에 time scaling s(t)를 더합니다. 매 순간 로봇이 path 위 어디에 있는지를 정하는 것입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 15
+=
+@@ 16
+그림에서는 모퉁이를 반지름 0.35 m로 둥글렸고, 속도는 1.5 m/s, 전체 가속도는 1 m/s²로 제한했습니다. 그러면 각 모퉁이에서는 0.59 m/s까지만 낼 수 있고, 10.3 m를 가장 빠르게 가는 시간 배분은 11.6 s가 걸립니다. 구하는 방법은 8절에서 다룹니다.
+@@ 17
+Planner에는 로봇의 kinematics와 형상(<a href="#d3">Day 3</a>), 장애물 지도(<a href="#d10">Day 10</a>), 시작, 그리고 목표가 필요합니다. 목표는 흔히 inverse kinematics(<a href="#d4">Day 4</a>)로 구합니다. Planner의 결과는 제어기(<a href="#d6">Day 6</a>)로 넘어갑니다. 오늘은 대부분 path를 찾는 이야기입니다.
+@@ 18
+2. Configuration space: 로봇이 점이 된다
+@@ 19 attr
+세 개의 패널. 삼각형 장애물 옆의 원판 로봇. 같은 장면의 configuration space로, 장애물은 로봇 반지름만큼 커지고 로봇은 점으로 줄어듭니다. 그리고 2-link 팔의 joint 각도로 이루어진 정사각형으로, 마주 보는 변을 붙이면 torus가 됩니다.
+@@ 20
+Workspace: 원판 로봇
+@@ 21
+반지름 r인 원판
+@@ 22
+C-space: 로봇 = 점
+@@ 23
+r만큼 커진 장애물
+@@ 24
+2R 팔: 두 각도 모두 순환
+@@ 25
+변 붙이기
+@@ 26
+=
+@@ 27
+=
+@@ 28
+왼쪽: 반지름 r인 원판 로봇과 삼각형 장애물. 가운데: configuration space에서는 원판이 중심점으로 줄어들고 장애물이 r만큼 커집니다. 그래서 planning은 더 뚱뚱해진 삼각형 주위로 점 하나를 몰고 가는 일이 됩니다. 오른쪽: 2-link 팔의 두 joint 각도는 모두 한 바퀴 돌면 제자리로 오므로, 각도의 정사각형은 마주 보는 변끼리 붙습니다. 곧 torus입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.2</a>
+@@ 29
+<strong>Configuration</strong> q는 로봇의 모든 점이 어디 있는지를 정합니다. 원판 로봇이면 (x, y), 팔이면 joint 각도들입니다. 이들을 모두 모은 것이 <a href="#d1">Day 1</a>의 configuration space입니다. <strong>C-obstacle</strong> C<sub>obs</sub>는 로봇이 무언가와 겹치는 configuration 전체이고, <strong>free space</strong>(자유 공간) C<sub>free</sub>는 그 나머지입니다. Path는 C<sub>free</sub>를 지나는 곡선입니다. 로봇이 점이 된 것입니다. <a class="src" href="https://doi.org/10.1109/TC.1983.1676196">Lozano-Pérez 1983</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 30
+C = C<sub>free</sub> ∪ C<sub>obs</sub>,  path: 모든 s ∈ [0, 1]에 대해 q(s) ∈ C<sub>free</sub>
+@@ 31
+팔의 C-obstacle은 단순한 모양이 아닙니다. 실용적으로 보는 방법은 configuration을 하나씩 검사하는 것입니다. Forward kinematics(<a href="#d3">Day 3</a>)로 link들을 배치하고, 충돌 검사가 예 또는 아니오로 답합니다. Joint limit도 장애물로 칩니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 32
+직접 해 보기: 오른쪽 패널을 탭해 팔의 pose를 정하거나, 왼쪽에서 팔 끝을 드래그하며 십자 표시가 움직이는 것을 보세요. 원판을 드래그하면 지도가 다시 계산됩니다. ▶ 재생을 누르면 팔이 최단 path를 따라 움직입니다. 그다음 목표를 (−150°, −30°)로 바꿔 보세요.
+@@ 33
+눈여겨볼 점: joint 각도 cell 129,600개 중 27.08%가 충돌합니다(O1 5.26%, O2 11.72%, O3 10.09%). Free space는 cell 49,457개짜리와 45,043개짜리, 이렇게 component(연결 성분) 2개로 나뉩니다. 시작 (−30°, 60°)에서 목표 (90°, 0°)까지는 1°짜리 step 282번으로 닿습니다. 목표 (−150°, −30°)는 free이지만 다른 component에 있어서 어떤 path도 닿지 못합니다.
+@@ 34 attr
+왼쪽: 2-link 팔의 link 1을 원판 O2를 관통하는 121도와 원판 O3를 관통하는 −75도에 세워 둔 그림. 각각에서 link 2를 열두 각도로 그렸고 모든 pose가 충돌합니다. 오른쪽: θ1 값의 원이 두 띠에 잘려 두 호로 나뉩니다. Component A는 −63도에서 107도까지로 시작과 목표를 포함하며 free cell이 49,457개이고, component B는 135도에서 274도까지로 45,043개입니다.
+@@ 35
+Link 1만으로도 이미 충돌
+@@ 36
+빨강: θ₁ = 121°, −75°의 link 1
+@@ 37
+회색: 모든 θ₂의 link 2, 전부 충돌
+@@ 38
+θ₁ 한 바퀴: 두 번 잘려 두 조각
+@@ 39
+A, S와 G 포함: θ₁ −63° … 107°
+@@ 40
+free cell 49,457개
+@@ 41
+free cell 45,043개
+@@ 42
+O3 띠
+@@ 43
+O2 띠
+@@ 44
+(θ₂는 무관)
+@@ 45
+목표 (−150°, −30°)는 B에 있음
+@@ 46
+두 조각이 되는 이유. Link 1은 θ<sub>2</sub>가 무엇이든, θ<sub>1</sub>이 108°에서 134° 사이이면 혼자서 O2에 부딪히고 −85°에서 −64° 사이이면 O3에 부딪힙니다. 그래서 각각 지도에서 세로로 끝까지 이어지는 띠를 만듭니다. θ<sub>1</sub> 값의 원을 두 번 자르면 정확히 두 개의 호가 남습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 47
+시작과 목표가 서로 다른 component에 있으면, planner가 아무리 영리해도 충돌 없는 path는 존재하지 않습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> O1은 base에서 1.34 m 떨어져 있어 L<sub>1</sub> + r = 1.3 m보다 멉니다. 그래서 link 2만 닿을 수 있고, 그 C-obstacle은 띠가 아니라 덩어리입니다.
+@@ 48
+소파를 문으로 통과시키려면 소파를 점 하나로 줄이고 모든 벽을 소파 크기만큼 두껍게 만든 다음, 그 점만 몰고 가면 돼요. 둥근 로봇이라면 이 방법이 정확히 들어맞아요. 방향을 트는 소파는 방향마다 두꺼워진 지도가 하나씩 필요하고, 팔은 joint 각도의 조합마다 하나씩 필요해요.
+@@ 49
+이렇게 무식하게 다 채우는 지도는 joint 두 개에 360 × 360 cell이 듭니다. Joint가 여섯 개인 팔이라면 같은 1° grid에서 360<sup>6</sup> ≈ 2 × 10<sup>15</sup>개가 필요합니다. 오늘 남은 부분에서는 그 지도를 만들지 않고 path를 찾습니다.
+@@ 50
+3. Grid 탐색: Dijkstra, A*, greedy
+@@ 51 attr
+왼쪽: 벽이 있는 작은 grid. Frontier node n의 점수는 S에서 오는 초록 path의 cost g(n) = 4에, 벽을 뚫고 가는 Manhattan 추정 h(n) = 6을 더한 값입니다. 실제 남은 cost는 8입니다. 오른쪽: 4-connected 이웃 구조와 8-connected 이웃 구조, 그리고 자동차가 달릴 수 있는 짧은 호를 edge로 하는 lattice.
+@@ 52
+A*가 frontier node n에 매기는 점수
+@@ 53
+g(n) = 4: S부터 지금까지의 cost
+@@ 54
+h(n) = 6: Manhattan, 벽 무시
+@@ 55
+h*(n) = 8: 실제 나머지, 즉 h ≤ h*
+@@ 56
+4-connected: step cost 1,
+@@ 57
+=
+@@ 58
+8-connected: 1 또는 √2,
+@@ 59
+=
+@@ 60
+lattice: edge는 state
+@@ 61
+(x, y, heading) 사이를
+@@ 62
+차가 달릴 수 있는 호
+@@ 63
+왼쪽: A*는 frontier node n의 순위를 g(n) + h(n)으로 매깁니다. g(n)은 S에서 찾은 가장 좋은 path의 cost이고, h(n)은 앞으로 남은 cost의 추정입니다. Manhattan 추정은 벽을 무시하므로, 실제 나머지가 8인 곳에서 6이라고 말합니다. 즉 과소평가합니다. 오른쪽: 두 가지 이웃 구조와 각각에 맞는 heuristic, 그리고 자동차가 달릴 수 있는 짧은 호를 edge로 하는 lattice. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.4</a>
+@@ 64
+C-space 위에 grid를 깝니다. Free cell 하나하나가 node이고, 이웃한 cell은 길이를 cost로 갖는 edge로 이어집니다. 그러면 path를 찾는 일은 그래프에서 가장 싼 path를 찾는 일이 됩니다.
+@@ 65
+<strong>Dijkstra's algorithm</strong>은 발견한 node들의 open list를 유지하면서, 시작에서부터의 cost g(n)이 가장 작은 node를 확장합니다. <a class="src" href="https://doi.org/10.1007/BF01386390">Dijkstra 1959</a> <strong>A*</strong>는 여기에 남은 cost의 추정인 <strong>heuristic</strong> h(n)을 더하고, 합 f = g + h가 가장 작은 node를 확장합니다. A*는 SRI에서 1966–1972년의 모바일 로봇 Shakey를 위해 개발했습니다(Paper Bible: <a href="#p-astar">A*</a>). <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a> <a class="src" href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">CHM</a> <strong>Greedy best-first search</strong>는 h만으로 순위를 매깁니다.
+@@ 66
+Dijkstra: 최소 g(n)   ·   A*: 최소 f(n) = g(n) + h(n)   ·   greedy: 최소 h(n)
+@@ 67
+단위 step으로 이루어진 4-connected grid에서 자연스러운 heuristic은 <strong>Manhattan distance</strong> |Δx| + |Δy|입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> 위젯에서는 S = (2, 7), G = (17, 7)이므로 h(S) = 15이지만, 벽 때문에 27 step짜리 path로 돌아가야 합니다.
+@@ 68
+직접 해 보기: 탐색 방법을 고르고 ▶ 재생을 누르세요. 주황색 테두리는 frontier, 빨간 상자는 방금 pop한 node입니다. cell을 탭하면 벽을 놓거나 지울 수 있습니다.
+@@ 69
+눈여겨볼 점: 어느 탐색이든 목표가 pop되면 멈춥니다. Dijkstra는 free cell 254개 중 250개를 확장하고, Manhattan distance를 쓴 A*는 165개, Euclidean distance를 쓴 A*는 211개, greedy best-first는 98개를 확장합니다. Greedy의 path는 29 step이고, 나머지 셋은 최적인 27 step을 찾습니다.
+@@ 70
+Dijkstra는 목표보다 가까운 모든 cell로 번져 나갑니다. Manhattan A*는 f ≤ 27인 cell만 확장합니다. Euclidean distance는 목표가 있는 행에서 벗어날수록 더 많이 과소평가하므로, 조건을 만족하는 cell이 더 많아집니다. Greedy는 직선거리로는 G에 가까운 컵 모양 벽 안으로 뛰어들었다가 아래쪽으로 빠져나와야 합니다.
+@@ 71
+Grid는 로봇이 어느 이웃으로든 한 칸 옮겨 갈 수 있다고 가정하지만, 자동차는 옆으로 미끄러질 수 없습니다. 해결책은 제어 입력을 이산화하는 것입니다. 각 node에서 몇 가지 조향 명령을 각각 짧은 시간 Δt 동안 실행합니다. 이렇게 닿을 수 있는 state들은 (x, y, heading)에서 규칙적인 패턴, 곧 달릴 수 있는 호로 이루어진 <strong>lattice</strong>를 이루고, A*는 그 위에서 그대로 돌아갑니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.4.2</a> 자동차 모델은 <a href="#d12">Day 12</a>에서 만듭니다.
+@@ 72
+위젯의 grid를 같은 tie-breaking 규칙으로 탐색합니다.
+@@ 73
+4. A*가 최단 path를 돌려주는 이유
+@@ 74
+직접 해 보기: 카드 여섯 장을 차례로 넘겨 보세요. 각 카드는 그 단계에서 쓰는 그래프 부분을 강조합니다.
+@@ 75
+눈여겨볼 점: 첫 카드에서 g(n′) = 4, h(n′) = 3이므로 f(n′) = 7입니다. Admissibility를 쓰는 것은 카드 3뿐이며, 거기서 f(n′) ≤ C* = 8을 얻습니다. 반면 목표로 가는 더 나쁜 path는 f(t) = 10입니다.
+@@ 76
+Heuristic이 실제 남은 cost h*를 절대 과대평가하지 않으면, 즉 h(n) ≤ h*(n)이면 <strong>admissible</strong>하다고 합니다. Hart, Nilsson, Raphael은 admissible heuristic을 쓴 A*가 항상 최적 path를 찾는다는 것을 증명했습니다. 모든 edge에서 h(m) ≤ c(m, n) + h(n)이면 <strong>consistent</strong>하다고 합니다. 이때 A*는 closed node를 다시 열지 않으며, 같은 정보를 쓰면서 최적을 보장하는 어떤 알고리즘도 A*보다 적은 node를 확장하지 못합니다. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 77 attr
+위젯 grid에서 확장한 cell 수의 막대 그래프. 절대 과대평가하지 않는 heuristic: h = 0 (Dijkstra) 250, Euclidean 211, Manhattan 165, 완벽한 h*는 단 28이며, 모두 최적인 27 step을 돌려줍니다. 부풀린 heuristic: 1.5배 Manhattan 131, 3배 Manhattan 107, greedy best-first 98이며, 모두 29 step을 돌려줍니다.
+@@ 78
+과대평가 없음: 항상 최적 27 step
+@@ 79
+=
+@@ 80
+250 · 27 step
+@@ 81
+=
+@@ 82
+211 · 27 step
+@@ 83
+=
+@@ 84
+165 · 27 step
+@@ 85
+h = h* (완벽)
+@@ 86
+28 · 27 step
+@@ 87
+과대평가 (w·h, w &gt; 1): cell은 적게, path는 길게
+@@ 88
+=
+@@ 89
+131 · 29 step
+@@ 90
+=
+@@ 91
+107 · 29 step
+@@ 92
+greedy (h만)
+@@ 93
+98 · 29 step
+@@ 94
+위젯 grid에서 목표가 pop될 때까지 확장한 cell 수
+@@ 95
+위젯의 grid에서 계산한 heuristic 다이얼입니다. Admissible한 h가 실제 cost h*에 가까울수록 A*가 확장하는 cell이 줄어듭니다. 250, 211, 165, 그리고 h* 자체를 쓰면 단 28개입니다. h를 부풀리면 일은 줄지만 최적성을 포기합니다. 29 step이 됩니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 96
+h = 0은 admissible이고 Dijkstra가 됩니다. 안전하지만 앞을 보지 못합니다. 완벽한 h*는 최적 path를 따라 곧장 내려갑니다. h에 1보다 큰 수를 곱하면 path를 더 빨리 찾지만 보장을 잃고, greedy search는 그 극단입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 97
+Grid 위의 A*는 <strong>resolution-complete</strong>합니다. Grid의 해상도에서 path가 존재하면 반드시 찾는다는 뜻입니다. 하지만 메모리와 시간이 차원 수에 따라 지수적으로 늘어나므로, grid는 저차원 문제에 맞습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Joint가 여섯, 일곱 개인 팔은 대신 sampling을 씁니다.
+@@ 98
+5. Sampling: roadmap과 random tree
+@@ 99 attr
+두 패널로 그린 probabilistic roadmap. 왼쪽: 장애물 세 개 사이에 충돌 없는 random sample 46개가 있고, 각각이 가장 가까운 이웃들과 충돌 없는 직선 edge로 이어집니다. 오른쪽: 시작과 목표를 근처의 roadmap node에 연결하고, graph search로 굵은 path를 찾습니다.
+@@ 100
+1 · Learn: roadmap을 한 번 구축
+@@ 101
+free sample 46개, 각각 최근접 6개와 연결
+@@ 102
+2 · Query: 연결한 뒤 탐색
+@@ 103
+점선: 새 연결 · 굵은 선: 최단 path
+@@ 104
+이 그림을 위해 계산한 probabilistic roadmap입니다. 왼쪽: 충돌 없는 random sample 46개를, 직선 선분이 free인 경우마다 각각 가장 가까운 이웃 6개와 이었습니다(edge 147개). 오른쪽: query는 시작과 목표에서 나가는 점선 연결만 더하고, 완성된 roadmap을 탐색합니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki et al. 1996</a>
+@@ 105
+Sampling-based planner는 C<sub>obs</sub>를 만들지 않습니다. 블랙박스에 두 가지만 묻습니다. 이 configuration이 free인가? 이 두 configuration 사이의 직선 선분이 free인가? 그래서 joint 수에 구애받지 않습니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 106
+Kavraki, Švestka, Latombe, Overmars의 <strong>probabilistic roadmap (PRM)</strong>은 일을 둘로 나눕니다(Paper Bible: <a href="#p-prm">PRM</a>). Learning phase에서는 configuration을 sampling해 free인 것만 남기고, 각각을 단순하고 빠른 local planner로 근처 node들과 잇습니다. 보통은 가장 가까운 K = 20개와 직선으로 잇습니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> 그 결과가 C<sub>free</sub>의 <strong>roadmap</strong>입니다. Query phase에서는 시작과 목표를 roadmap에 연결하고 탐색합니다. Roadmap 하나로 여러 query를 처리하므로 PRM은 <strong>multi-query</strong> planner입니다. Joint가 많은 평면 팔에 대해 논문은 "수십 초"의 learning 뒤에 query가 "1초도 안 되는 시간"에 끝난다고 보고합니다. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki et al. 1996</a>
+@@ 107 attr
+왼쪽: 빈 정사각형의 중심에서 키운 vertex 50개짜리 RRT를 Voronoi cell 위에 그렸고, cell이 클수록 진하게 칠했습니다. Sample 하나가 frontier에 있는 가장 큰 cell에 떨어지고 tree가 그쪽으로 한 step 뻗습니다. 오른쪽: RRT-Connect는 시작에서 tree 하나, 목표에서 tree 하나를 키워, 벽의 틈을 지나 둘이 만날 때까지 뻗습니다.
+@@ 108
+RRT: Voronoi bias
+@@ 109
+=
+@@ 110
+진할수록 큼. 가장 큰 cell 10개가 53% 차지
+@@ 111
+RRT-Connect: 두 tree가 만남
+@@ 112
+시작 tree
+@@ 113
+목표 tree
+@@ 114
+빨간 고리: 두 tree가 만난 곳
+@@ 115
+왼쪽: 한 변이 10 m인 빈 정사각형의 중심에서 키운 vertex 50개짜리 RRT를, 그 vertex들의 Voronoi cell 위에 그렸습니다(진할수록 큼). 균일하게 뽑은 sample은 cell 넓이와 같은 확률로 vertex를 고릅니다. 가장 큰 cell 10개는 모두 frontier에 있고 정사각형의 53%를 차지합니다. 오른쪽: RRT-Connect는 시작과 목표에서 각각 tree를 키웁니다. 여기서는 148 iteration 만에 틈에서 만났습니다. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle, About RRTs</a>
+@@ 116
+<strong>Rapidly-exploring random tree (RRT)</strong>는 <strong>single-query</strong> planner입니다(Paper Bible: <a href="#p-rrt">RRT</a>). Iteration마다 random sample q<sub>rand</sub>를 뽑고, 가장 가까운 tree vertex q<sub>near</sub>를 찾아, sample 쪽으로 거리 η만큼 한 step 나아가고, 그 선분이 free이면 새 vertex를 남깁니다. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle 1998</a> 가끔은 목표 자체를 sampling합니다. LaValle은 확률 1/100을 권하고, 우리 위젯은 0.05를 씁니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 117
+=
+@@ 118
+이렇게 단순한 loop가 왜 그렇게 빨리 탐색할까요? Frontier vertex들이 크고 빈 Voronoi cell을 차지하고 있어서 가장 자주 뻗어 나가기 때문입니다. LaValle은 RRT를 "가장 큰 Voronoi 영역 쪽으로 탐색을 치우치게 하는 Monte-Carlo 방식"이라고 부릅니다. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle 1998</a> 그림에서는 vertex 다섯 중 하나가 sample의 절반 이상을 가져갑니다.
+@@ 119
+<strong>RRT-Connect</strong>는 균형 잡힌 양방향 RRT입니다. 한 tree가 sample 쪽으로 뻗은 뒤, 다른 tree는 연결을 시도하며 그 새 vertex를 향해 갈 수 있는 데까지 곧장 나아갑니다. <a class="src" href="https://doi.org/10.1109/ROBOT.2000.844730">Kuffner &amp; LaValle 2000</a> <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> MoveIt은 planner를 따로 정하지 않으면 이것을 씁니다(8절).
+@@ 120
+위젯의 세계에서 돌리는 최소한의 RRT로, 선분–직사각형 검사는 정확합니다. NumPy의 난수는 위젯의 난수와 다르므로 실행 결과도 다릅니다.
+@@ 121
+6. RRT*: 아무 path에서 짧은 path로
+@@ 122 attr
+RRT*의 삽입 한 번을 설명하는 두 패널. 왼쪽: 새 vertex에는 반경 안에 이웃이 셋 있습니다. 가장 가까운 a에 이으면 cost가 6.0 + 0.5 = 6.5이지만 b는 5.1 + 0.7 = 5.8이므로 b가 parent가 됩니다. 오른쪽: 이웃 d는 원래 parent를 거쳐 cost 7.2로 시작에 닿았습니다. 새 vertex를 거치면 5.8 + 0.6 = 6.4이므로 edge를 바꾸고, 그 subtree도 0.8만큼 싸집니다.
+@@ 123
+=
+@@ 124
+원래 parent, 6.0
+@@ 125
+그 subtree도 −0.8
+@@ 126
+=
+@@ 127
+1 · 가장 싼 parent 고르기
+@@ 128
+a(최근접) 경유: 6.0 + 0.5 = 6.5
+@@ 129
+b 경유: 5.1 + 0.7 = 5.8, b 선택
+@@ 130
+2 · 이웃을 new 경유로 rewire
+@@ 131
+d: 원래 parent 경유 7.2
+@@ 132
+new 경유: 5.8 + 0.6 = 6.4 &lt; 7.2
+@@ 133
+보라색 원: r(n) 안의 이웃 · 숫자: 시작부터의 path cost (m)
+@@ 134
+RRT*가 삽입할 때마다 반경 r(n) 안에서 추가로 하는 두 가지 동작입니다. 왼쪽: 가장 가까운 vertex가 가장 좋은 parent는 아닙니다. 오른쪽: 새 vertex(new)를 거치는 path가 더 싼 이웃은 parent를 바꾸고, 그 아래에 달린 모든 것도 함께 싸집니다. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 135
+RRT는 한 번 더한 edge를 절대 바꾸지 않습니다. Karaman과 Frazzoli는 RRT의 cost가 확률 1로 최적값보다 큰 값에 수렴한다는 것을 증명했습니다. <strong>RRT*</strong>는 그림의 두 동작을 더합니다. 그중 둘째가 <strong>rewire</strong>입니다. 그래서 RRT*는 <strong>asymptotically optimal</strong>(점근적 최적)합니다. Sample이 쌓일수록 cost가 최적값에 수렴합니다(Paper Bible: <a href="#p-rrtstar">RRT*</a>). <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 136
+=
+@@ 137
+=
+@@ 138
+n은 vertex 수, d는 차원, μ(X<sub>free</sub>)는 free 영역의 넓이, ζ<sub>d</sub>는 단위 공의 부피입니다. 이 반경은 이웃을 약 log n개로 유지합니다. 계속 개선하기에 충분하면서, 계산량이 RRT의 상수 배 이내에 머물 만큼 쌉니다. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a> 위젯에서는 free 넓이 93 m²에서 γ &gt; √3 · √(93/π) = 9.42가 나옵니다. γ = 10이면 식은 n = 500에서 1.12 m를 주므로, n ≈ 3,300까지는 상한 η = 0.5 m가 반경을 결정합니다.
+@@ 139
+직접 해 보기: ▶ 재생을 누르면 두 tree가 같은 sample로 자랍니다(십자 표시가 가장 최근 sample입니다). Iteration을 541로 맞춘 다음 seed, goal bias, η를 바꿔 보세요. "30개 seed 실행"은 중앙값을 알려 줍니다.
+@@ 140
+눈여겨볼 점: seed 14에서는 두 tree가 모든 vertex를 공유하므로, 둘 다 iteration 541에서 처음 목표에 닿습니다. RRT의 path는 26.9 m로 최적값 18.15 m의 1.48×이고 거기서 변하지 않습니다. RRT*는 25.8 m(1.42×)에서 시작해 iteration 3,000에는 19.45 m(1.072×)에 이릅니다. 이 페이지를 위한 조사에서 NumPy seed 500개에 대해 첫 해의 중앙값은 iteration 550, 최적값의 1.49×였고, seed 100개에 대해 iteration 3,000에서 RRT*의 중앙값은 1.065×였습니다.
+@@ 141
+보장
+@@ 142
+보장 내용
+@@ 143
+예
+@@ 144
+"path 없음"을 말할 수 있는가?
+@@ 145
+<strong>Complete</strong>(완전)
+@@ 146
+해가 있으면 유한 시간 안에 찾고, 없으면 실패를 보고함
+@@ 147
+단순한 기하를 위한 exact method. 예: 다각형 사이의 점에 대한 visibility graph
+@@ 148
+=
+@@ 149
+위와 같되, grid의 해상도 안에서
+@@ 150
+Grid 위의 A*, <code>cspace</code> 위젯의 BFS
+@@ 151
+"이 해상도에서는 없음"까지만
+@@ 152
+<strong>Probabilistically complete</strong>(확률적 완전)
+@@ 153
+해가 있으면, planning 시간이 늘수록 찾을 확률이 1로 수렴
+@@ 154
+=
+@@ 155
+불가능. 계속 시도할 수 있을 뿐
+@@ 156
+이 정의는 Lynch와 Park의 것입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> 1분 동안 아무것도 찾지 못한 sampler는 운이 나빴을 수도 있고, <code>cspace</code> 위젯의 닿을 수 없는 목표처럼 문제에 답이 없을 수도 있습니다. 답이 없으면 촘촘한 deterministic sampler조차 "영원히 돌 수 있습니다". <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 157 attr
+왼쪽: 장애물을 가로지르는 같은 직선 edge를 점마다 검사합니다. 한쪽 끝부터 차례로 검사하면 열 번째 검사에서 처음 부딪히고, van der Corput 순서(양 끝, 가운데, 4등분점, 8등분점)로는 일곱 번째 검사에서 부딪힙니다. 오른쪽: 얇은 벽은 두 검사 지점 사이에 놓일 수 있어서, edge가 충돌하는데도 모든 검사를 통과합니다.
+@@ 158
+순서대로: 0, 1/16, 2/16, …
+@@ 159
+검사 10에서 충돌
+@@ 160
+van der Corput: 양 끝, 가운데, 4등분, 8등분, …
+@@ 161
+검사 7에서 충돌
+@@ 162
+얇은 벽은
+@@ 163
+두 검사 사이로 샌다
+@@ 164
+모든 검사가 free여도
+@@ 165
+edge는 충돌
+@@ 166
+왼쪽: 장애물을 가로지르는 직선 edge 하나를 점마다 검사합니다. 한쪽 끝부터 차례로 검사하면 10번째 검사에서 처음 부딪히고, van der Corput 순서(양 끝, 가운데, 4등분점, 8등분점)로는 7번째 검사에서 부딪힙니다. 오른쪽: 검사 간격보다 얇은 벽은 눈에 띄지 않고 빠져나갑니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 167
+RRT는 iteration마다 edge를 적어도 하나 검사하고, RRT*는 고려하는 이웃마다 하나씩 검사합니다. LaValle은 "대부분의 motion planning 응용에서 계산 시간의 대부분은 collision checking에 쓰인다"고 씁니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> 항상 그렇지는 않습니다. 어떤 환경에서는 nearest-neighbour search가 그만큼 오래 걸리기도 합니다. <a class="src" href="https://arxiv.org/abs/1607.04800">Kleinbort et al. 2016</a> MoveIt은 state space 범위의 <code>longest_valid_segment_fraction</code>(예: 0.01) 간격으로 edge를 검사하며, continuous collision checking은 하지 않습니다. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt 2026</a> 가운데를 일찍 검사하면 충돌을 더 빨리 찾습니다. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> 로봇에 padding을 두면 얇은 벽이 검사 사이로 빠져나가지 못합니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 168
+7. Trajectory optimisation: path를 구부려 모양 잡기
+@@ 169 attr
+같은 원판 장애물 둘레의 세 패널. CHOMP: 첫 covariant step이 직선 path 전체를 매끄러운 혹 하나로 밀어 올리고, 이후 step들이 원판을 돌아가도록 구부립니다. TrajOpt: 현재 path 주변에서 장애물까지의 거리를 직선으로 대체하고, 각 waypoint는 작은 trust-region 상자 안에서만 움직일 수 있습니다. STOMP: noisy path 열 개를 뽑고, cost로 가중 평균한 결과가 원판을 피합니다.
+@@ 170
+=
+@@ 171
+covariant gradient step
+@@ 172
+=
+@@ 173
+convex 조각 + trust region
+@@ 174
+=
+@@ 175
+noisy rollout의 평균
+@@ 176
+step 1: 매끄러운 혹 하나
+@@ 177
+연한 선: step 2, 진한 선: 30
+@@ 178
+보라: 선형 거리
+@@ 179
+주황 상자: trust region
+@@ 180
+가는 선: 시도, 빨강 = 충돌
+@@ 181
+굵은 선: cost 가중 평균
+@@ 182
+셋 다: 초기 추측에서 시작해 국소적으로 개선, 양 끝은 고정
+@@ 183
+같은 원판 둘레에서 path를 개선하는 세 가지 방법입니다. CHOMP: 첫 covariant step이 직선 전체를 매끄러운 혹 하나로 들어 올립니다. TrajOpt: 현재 path 근처에서 장애물까지의 거리를 직선으로 바꾸고, 각 waypoint는 작은 상자 안에서만 움직일 수 있습니다. STOMP: 현재 path(점선)의 noisy 복사본 열 개를 평가하고, cost로 가중 평균한 결과가 원판을 비켜 갑니다. <a class="src" href="https://doi.org/10.1109/ROBOT.2009.5152817">Ratliff et al. 2009</a> <a class="src" href="https://www.roboticsproceedings.org/rss09/p31.html">Schulman et al. 2013</a>
+@@ 184
+Sampling으로 얻은 path는 지그재그이고, grid path는 계단 모양입니다. <strong>Trajectory optimiser</strong>는 늘어난 고무줄이 자리를 잡아 가듯 초기 추측을 개선합니다. 충돌하는 추측이어도 괜찮습니다. 다만 초기 추측이 꼭 있어야 하고, 도중에 갇힐 수 있습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <strong>TrajOpt</strong>는 convex 문제를 연달아 풉니다. 충돌 거리를 선형화해 hinge penalty로 만들고, 각 step을 trust region 안으로 제한하며, outer loop에서 penalty 가중치를 키우고, 충돌은 연속 시간으로 검사합니다. 7-DOF 팔, 18-DOF 전신 문제, 34-DOF Atlas 문제에서 비교 대상이던 OMPL planner들과 CHOMP보다 빨랐습니다. <a class="src" href="https://www.roboticsproceedings.org/rss09/p31.html">Schulman et al. 2013</a> ConvexOpt School에서 이 <a href="https://benmsk.github.io/convexopt-school/#d18">sequential convex programming</a>과 <a href="https://benmsk.github.io/convexopt-school/#d19">convex 조각으로 하는 collision avoidance</a>를 차근차근 만들어 갑니다. <strong>STOMP</strong>는 gradient가 필요 없습니다. Noisy rollout을 합쳐 cost가 더 낮은 trajectory를 만듭니다. <a class="src" href="https://moveit.picknik.ai/main/doc/how_to_guides/stomp_planner/stomp_planner.html">MoveIt STOMP guide</a>
+@@ 185
+c(d) = −d + ε/2 (d &lt; 0일 때);  (d − ε)² / (2ε) (0 ≤ d ≤ ε일 때);  그 밖에는 0
+@@ 186
+ξ는 고정된 양 끝 사이의 waypoint x<sub>1</sub> … x<sub>30</sub>을 쌓은 벡터입니다. 첫째 합은 구부러짐에 penalty를 주고, 둘째 합은 장애물 안에 있거나(d &lt; 0, d는 표면까지의 signed distance) 표면에서 ε 이내에 있는 waypoint에 penalty를 줍니다. 위젯에서는 (5, −0.4)에 있는 반지름 1.5 m 원판이 (0, 0)에서 (10, 0)으로 가는 직선을 가로막고, ε = 0.5 m입니다. 시작할 때 U = 8.2402이며 전부 장애물 cost입니다.
+@@ 187
+<strong>CHOMP</strong>는 이 gradient를 smoothness metric 안에서 따라갑니다. K를 second-difference 행렬이라 하면, A<sup>−1</sup> = (K<sup>T</sup>K)<sup>−1</sup>은 몇몇 waypoint를 미는 힘을 path 전체에 걸친 매끄러운 혹으로 퍼뜨립니다. 충돌하는 path에서 시작해도 됩니다. <a class="src" href="https://doi.org/10.1109/ROBOT.2009.5152817">Ratliff et al. 2009</a>
+@@ 188
+=
+@@ 189
+직접 해 보기: 위젯은 covariant update의 iteration 20에서 열립니다. ▶ 재생을 눌러 처음부터 지켜본 뒤, plain gradient로 바꿔 다시 재생해 보세요.
+@@ 190
+눈여겨볼 점: covariant update는 iteration 3에서 원판을 벗어나고 iteration 20에는 U = 0.0042가 됩니다. 0.0041로 수렴하며, clearance는 0.499 m(약 ε), 최고 높이는 1.592 m입니다. Plain gradient descent는 원판을 벗어나는 데 26 iteration이 걸리고, 20번 뒤에는 U = 1.830이며, 2,000번 뒤에도 0.0194에 머물러 covariant 결과의 4.7×입니다.
+@@ 191
+왜 이렇게 차이가 날까요? Waypoint 30개에서 A = K<sup>T</sup>K의 eigenvalue는 1.05 × 10<sup>−4</sup>부터 15.9까지 1.5 × 10<sup>5</sup>배나 벌어져 있습니다. Plain gradient descent는 가장 stiff한 방향에 맞춰 α를 충분히 작게 유지해야 하고(α · 2 · 15.9 &lt; 2이므로 α &lt; 0.063, 위젯은 0.05를 씁니다), 그러면 path 전체에 걸친 완만한 방향은 기어가듯 움직입니다. Covariant step은 각 방향을 그 방향의 stiffness로 나누므로 모든 방향이 비슷한 속도로 움직입니다.
+@@ 192
+8. Path에서 움직임으로: timing, 그리고 실제로 쓸 planner
+@@ 193 attr
+첫 그림의 path에 대한 phase plane. 가로축은 path를 따른 거리 s, 세로축은 속도입니다. 빨간 velocity limit curve는 세 모퉁이에서 움푹 내려갑니다. 시간 최적 profile은 한계까지 가속하고 각 모퉁이 직전에 맞춰 제동하여 11.6 s에 끝납니다. 조심스러운 등속 profile은 17.9 s가 걸립니다.
+@@ 194
+s: path를 따른 거리 (m)
+@@ 195
+ṡ: path를 따른 속도 (m/s)
+@@ 196
+velocity limit curve 위로는 가능한 가속도 없음
+@@ 197
+최대 가속
+@@ 198
+최대 제동
+@@ 199
+조심: 어디서나 0.59 m/s, 17.9 s
+@@ 200
+시간 최적 (굵은 선): 11.6 s
+@@ 201
+첫 그림 path의 phase plane입니다. 가로는 path를 따른 거리, 세로는 속도입니다. 빨간 velocity limit curve 위에서는 가능한 가속도가 남지 않으며, 이 곡선은 세 모퉁이에서 움푹 내려갑니다. 시간 최적 profile(굵은 선)은 한계까지 가속하고 움푹 들어간 곳마다 딱 맞춰 제동합니다. 점선은 이 profile을 이루는 최대 가속과 최대 제동 적분 곡선입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §9.4</a>
+@@ 202
+Path에는 아직 시계가 필요합니다. <strong>Time scaling</strong>은 속도, 가속도, torque가 한계 안에 머물도록 s(t)를 고릅니다. (s, ṡ) phase plane의 각 점에서 한계가 허용하는 가속도는 L(s, ṡ)와 U(s, ṡ) 사이뿐이고, <strong>velocity limit curve</strong> 위에서는 남는 가속도가 없습니다. 전체 시간은 아래 적분이므로, 가장 빠른 timing은 ṡ를 최대한 높게 유지합니다. 최대 가속 다음 최대 제동으로, 딱 맞는 순간에 전환합니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 203
+T = ∫ ds / ṡ(s),  전체 path에 대해
+@@ 204
+여기서는 모퉁이에서 0.59 m/s까지 허용됩니다. 시간 최적 profile은 11.6 s가 걸리고, 모퉁이 속도로 내내 달리면 17.9 s가 걸립니다. <strong>TOPP-RA</strong>는 reachability analysis로 시간 최적 timing을 찾습니다. Path의 각 점에서 작은 linear program을 풀며, 테스트에서 성공률 100%를 보고했습니다. <a class="src" href="https://arxiv.org/abs/1707.07239">Pham &amp; Pham 2018</a>
+@@ 205 attr
+Planner 분류도. 문제는 configuration space가 되고, 네 계열이 이를 다룹니다. Exact method(complete, 저차원 전용), Dijkstra나 A*를 쓰는 grid search(resolution-complete, graph 위에서 최적), PRM과 RRT 같은 sampling-based planner(probabilistically complete), CHOMP, TrajOpt, STOMP 같은 trajectory optimiser(local). 모두 결과 path를 shortcutting, time scaling, 제어기로 넘깁니다.
+@@ 206
+로봇 + 장애물 + 시작 + 목표
+@@ 207
+→ configuration space: C_free와 C_obs
+@@ 208
+=
+@@ 209
+=
+@@ 210
+=
+@@ 211
+(단순한 형상)
+@@ 212
+=
+@@ 213
+저차원 전용
+@@ 214
+=
+@@ 215
+grid 또는 lattice
+@@ 216
++ Dijkstra 또는 A*
+@@ 217
+=
+@@ 218
+graph 위에서 최적
+@@ 219
+=
+@@ 220
+=
+@@ 221
+=
+@@ 222
+=
+@@ 223
+=
+@@ 224
+최적화
+@@ 225
+=
+@@ 226
+local: 매끄럽고 빠르나
+@@ 227
+갇힐 수 있음
+@@ 228
+작동 방식 ↑   보장 ↑
+@@ 229
+=
+@@ 230
+=
+@@ 231
+=
+@@ 232
+제어기 (Day 6)
+@@ 233
+어느 계열이든 결과는 같은 pipeline을 거침
+@@ 234
+MoveIt 2: 기본은 OMPL의 sampling planner, 대안은 CHOMP, STOMP
+@@ 235
+Planner의 네 계열을 작동 방식과 보장 내용에 따라 나눴습니다. 어느 쪽이 path를 찾든, 그다음에는 같은 shortcutting, time scaling, 제어를 거칩니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.1</a>
+@@ 236
+실제 팔은 대개 <strong>MoveIt 2</strong>로 돌아갑니다. 기본 planning 라이브러리는 sampling-based planner 모음인 Open Motion Planning Library, 곧 <strong>OMPL</strong>입니다. Planner를 따로 설정하지 않으면 RRTConnect로 넘어갑니다(2026년 10월 기준). <a class="src" href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">MoveIt source 2026</a> OMPL의 planner는 확률적입니다. 같은 요청에 서로 다른 path를 돌려줄 수 있고, 어느 것도 전역 최적을 보장하지 않으며, 최적화 planner는 느리게 수렴합니다. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt 2026</a> MoveIt은 STOMP도 제공합니다. <a class="src" href="https://moveit.picknik.ai/main/doc/how_to_guides/stomp_planner/stomp_planner.html">MoveIt STOMP guide</a>
+@@ 237
+<em>"A*는 항상 Dijkstra보다 훨씬 빠르다."</em> Euclidean A*가 확장하는 cell은 211개로 Dijkstra의 250개와 큰 차이가 없습니다. 크게 줄이려면 tight한 h가 필요합니다.
+@@ 238
+<em>"Greedy best-first는 목표를 향해 가니까 최적이다."</em> 최적은 27 step인데 29 step을 돌려주었습니다.
+@@ 239
+<em>"시간만 주면 RRT는 최단 path를 찾는다."</em> RRT의 cost는 최적값보다 큰 값에 수렴합니다. 최적값에 다가가려면 RRT*의 rewiring이 필요합니다.
+@@ 240
+<em>"Probabilistically complete이면 path가 없을 때 알려 준다."</em> 알려 주지 못합니다. 성공 확률이 1로 수렴할 뿐입니다.
+@@ 241
+<em>"C-obstacle은 실제 장애물처럼 생겼다."</em> 팔의 경우 C-obstacle은 torus 위의 띠와 덩어리입니다.
+@@ 242
+<em>"계획한 path는 바로 실행할 수 있다."</em> 한계 안에 드는 time scaling이 아직 필요합니다.
+@@ 243 attr
+치트 시트. 네 단계: configuration space 구축, planning(f = g + h와 admissible heuristic을 쓰는 A*, RRT, 반경이 줄어드는 RRT*), 개선(CHOMP의 covariant step은 약 20 iteration에 수렴하지만 plain gradient descent는 2,000번 뒤에도 4.7배 나쁨), TOPP-RA로 velocity limit curve 아래에서 path에 시간 입히기. 아래는 위젯 수치와 네 가지 보장입니다.
+@@ 244
+=
+@@ 245
+q = 모든 joint 값
+@@ 246
+=
+@@ 247
+2R 팔: torus
+@@ 248
+우리 팔: 27% 막힘,
+@@ 249
+free component 2개
+@@ 250
+2 · 계획
+@@ 251
+A*: f = g + h 최소
+@@ 252
+h ≤ h* ⇒ 최적
+@@ 253
+RRT: η씩 성장
+@@ 254
+RRT*: 반경 안 rewire
+@@ 255
+=
+@@ 256
+3 · 개선
+@@ 257
+=
+@@ 258
++ 장애물 cost
+@@ 259
+=
+@@ 260
+=
+@@ 261
+20 vs 2,000+ step
+@@ 262
+4 · 시간 입히기
+@@ 263
+velocity limit curve
+@@ 264
+아래에서 s(t) 찾기
+@@ 265
+bang-bang: 최대
+@@ 266
+가속, 최대 제동
+@@ 267
+TOPP-RA: step마다 LP
+@@ 268
+오늘의 수치 (위젯 기준)
+@@ 269
+확장 수
+@@ 270
+=
+@@ 271
+path 길이
+@@ 272
+27 · 27 · 27 · 29 step: greedy는 최적 아님
+@@ 273
+RRT 첫 path
+@@ 274
+최적의 ≈ 1.5× (중앙값 550 iteration, seed 500개)
+@@ 275
+3,000에서 RRT*
+@@ 276
+최적의 ≈ 1.065× (seed 100개의 중앙값)
+@@ 277
+=
+@@ 278
+≈ 20 step에 수렴, plain은 2,000에서도 4.7× 나쁨
+@@ 279
+Planner가 보장할 수 있는 것
+@@ 280
+유한 시간에 path를 찾거나 없음을 보고 (exact)
+@@ 281
+같은 보장, grid 해상도 안에서 (grid A*)
+@@ 282
+=
+@@ 283
+시간이 지나면 P(found) → 1, 없다고는 못 함 (RRT)
+@@ 284
+=
+@@ 285
+sample이 늘면 cost → 최적 (RRT*, PRM*)
+@@ 286
+하루 전체를 한눈에: configuration space를 구축하고, 계획하고, 개선하고, 시간을 입힙니다. 수치는 이 페이지의 위젯에서 나왔고, RRT와 RRT*의 수치는 이 페이지를 위한 조사에서 얻은 중앙값입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 287
+Q1. 위젯의 4-connected grid에서 Manhattan distance를 쓴 A*는 cell 165개를, Euclidean distance를 쓴 A*는 211개를 확장합니다. 왜 차이가 날까요?
+@@ 288
+Euclidean distance는 과대평가하므로 admissible하지 않습니다
+@@ 289
+둘 다 admissible하지만 Manhattan이 실제 cost에 더 가까워서, 유망해 보이는 cell이 더 적습니다
+@@ 290
+Manhattan distance는 동점일 때 시작 쪽을 택합니다
+@@ 291
+제곱근 때문에 Euclidean 탐색이 느려집니다
+@@ 292
+4-connected grid에서는 둘 다 과대평가하지 않으므로 둘 다 최적인 27 step을 찾습니다. Manhattan은 빈 grid에서 정확한 값이고, Euclidean은 목표와 같은 행이 아닌 모든 cell에서 더 작으므로, f ≤ 27인 cell이 더 많아져 그만큼 더 확장됩니다. Node당 시간은 확장 횟수와 아무 관계가 없습니다.
+@@ 293
+Q2. Heuristic이 admissible하다는 것은 무슨 뜻일까요?
+@@ 294
+남은 cost를 절대 과소평가하지 않습니다
+@@ 295
+실제 남은 cost와 같습니다
+@@ 296
+모든 edge에서 h(m) ≤ c(m, n) + h(n)을 만족합니다
+@@ 297
+남은 cost를 절대 과대평가하지 않습니다
+@@ 298
+Admissible은 h(n) ≤ h*(n)이라는 뜻이고, Hart, Nilsson, Raphael의 최적성 정리가 요구하는 조건입니다. 삼각 부등식은 consistency로, closed node를 다시 여는 일까지 막아 주는 더 강한 조건입니다.
+@@ 299
+Q3. <code>cspace</code> 위젯에서 목표 (−150°, −30°)는 충돌이 없는데도 어떤 path도 닿지 못합니다. 왜일까요?
+@@ 300
+Link 1이 만드는 전체 높이의 띠 두 개가 torus를 free component 둘로 나누고, 목표는 다른 쪽에 있습니다
+@@ 301
+1° grid가 너무 거칠어서 좁은 통로를 찾지 못합니다
+@@ 302
+목표가 팔이 닿는 범위 밖에 있습니다
+@@ 303
+Path가 θ = 180°를 넘어야 하는데 허용되지 않습니다
+@@ 304
+θ<sub>2</sub>가 얼마든 link 1만으로 θ<sub>1</sub> ∈ [−85°, −64°]에서 O3에, θ<sub>1</sub> ∈ [108°, 134°]에서 O2에 부딪히며, torus 위에서 이런 띠 두 개는 free 조각을 정확히 둘 남깁니다. ±180°를 넘는 것은 허용됩니다. 가장자리가 붙어 있어서 바깥쪽 두 영역이 하나로 이어지는 것입니다.
+@@ 305
+Q4. RRT는 왜 탐색되지 않은 공간으로 그토록 빨리 퍼져 나갈까요?
+@@ 306
+장애물 근처를 먼저 sampling합니다
+@@ 307
+Sample 사이에서 A*를 실행합니다
+@@ 308
+Frontier vertex가 가장 큰 Voronoi cell을 차지하므로, 균일한 sample이 이들을 가장 자주 고릅니다
+@@ 309
+Goal bias가 tree를 바깥으로 끌어당깁니다
+@@ 310
+Sample은 자신을 포함하는 Voronoi cell의 vertex를 뻗게 하므로, vertex가 뽑힐 확률은 그 cell의 넓이와 같습니다. 그림에서 cell 50개 중 가장 큰 10개가 정사각형의 53%를 차지합니다. Goal bias는 한 점을 향해 끌어당길 뿐이어서 이렇게 퍼지는 현상을 설명하지 못합니다.
+@@ 311
+Q5. <code>rrt</code> 위젯(γ = 10, d = 2, η = 0.5 m)에서 tree의 vertex가 500개일 때 RRT*가 쓰는 이웃 반경은 얼마일까요?
+@@ 312
+γ·√(ln 500 / 500) = 10 × √0.0124 = 1.12 m이지만 반경은 min{1.12, η} = 0.5 m입니다. Vertex가 약 3,300개가 될 때까지는 상한이 반경을 결정합니다. 1.12 m는 상한을 잊은 답이고, 0.11 m는 γ를 잊은 답입니다.
+@@ 313
+Q6. Planning group에 planner가 설정되어 있지 않으면 MoveIt 2는 어떤 OMPL planner로 넘어갈까요(2026년 10월 기준)?
+@@ 314
+=
+@@ 315
+=
+@@ 316
+MoveIt의 OMPL interface는 기본값을 <code>geometric::RRTConnect</code>로 정합니다. 보통 빠르게 연결되는 양방향 RRT입니다. RRT*는 asymptotically optimal하지만 느리게 수렴하고, CHOMP는 OMPL planner가 아닙니다.
+@@ 317
+Planning은 로봇이 점이 되는 configuration space에서 합니다. 원판은 로봇 반경만큼 커지고, 팔의 C-obstacle은 torus 위의 띠와 덩어리입니다. Free component가 분리되어 있으면 path가 존재하지 않습니다.
+@@ 318
+Dijkstra는 g, A*는 f = g + h, greedy는 h를 기준으로 확장합니다. Admissible한 h(h ≤ h*)는 A*의 최적성을 지키고, consistent한 h는 다시 열기를 없애며, 더 tight한 h는 확장을 줄입니다. 우리 grid에서는 250, 211, 165입니다.
+@@ 319
+Sampling planner에 필요한 것은 collision checker뿐입니다. PRM은 재사용 가능한 roadmap을 만들고, RRT는 Voronoi bias로 tree를 키우며, RRT-Connect는 tree를 두 개 키웁니다. 이들은 probabilistically complete하며 "path 없음"을 결코 보고할 수 없습니다.
+@@ 320
+RRT의 cost는 최적값보다 큰 값에 수렴합니다. RRT*는 r = min{γ(log n / n)<sup>1/d</sup>, η} 안에서 가장 좋은 parent를 고르고 rewire하므로 asymptotically optimal합니다.
+@@ 321
+Optimiser는 국소적으로 다듬습니다. CHOMP의 covariant step은 약 20 iteration이면 수렴하지만 plain gradient descent는 기어갑니다. 이어서 velocity limit curve 아래의 time scaling(TOPP-RA)이 path를 trajectory로 바꿉니다.
+@@ 322
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch and F. C. Park, Cambridge University Press, 2017 (2017년 5월 preprint), 9장과 10장 (2026-10-26 접속).
+@@ 323
+<a href="https://lavalle.pl/planning/ch5.pdf">Planning Algorithms, chapter 5: Sampling-Based Motion Planning</a>, S. M. LaValle, Cambridge University Press, 2006 (2026-10-26 접속).
+@@ 324
+<a href="https://doi.org/10.1109/TC.1983.1676196">Spatial Planning: A Configuration Space Approach</a>, T. Lozano-Pérez, IEEE Transactions on Computers C-32(2):108–120, 1983 (서지 기록만).
+@@ 325
+<a href="https://doi.org/10.1007/BF01386390">A note on two problems in connexion with graphs</a>, E. W. Dijkstra, Numerische Mathematik 1:269–271, 1959 (서지 기록만).
+@@ 326
+<a href="https://doi.org/10.1109/TSSC.1968.300136">A Formal Basis for the Heuristic Determination of Minimum Cost Paths</a>, P. E. Hart, N. J. Nilsson and B. Raphael, IEEE Transactions on Systems Science and Cybernetics 4(2):100–107, 1968; <a href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">강의용 사본</a> (2026-10-26 접속).
+@@ 327
+<a href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">Shakey</a>, Computer History Museum (2026-10-26 접속).
+@@ 328
+<a href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Probabilistic Roadmaps for Path Planning in High-Dimensional Configuration Spaces</a>, L. E. Kavraki, P. Švestka, J.-C. Latombe and M. H. Overmars, IEEE Transactions on Robotics and Automation 12(4):566–580, 1996; 초록 페이지 (2026-10-26 접속).
+@@ 329
+<a href="https://lavalle.pl/rrt/about.html">About RRTs</a>, S. M. LaValle (2026-10-26 접속). 원 보고서는 Rapidly-exploring random trees: A new tool for path planning, TR 98-11, Iowa State University, 1998입니다.
+@@ 330
+=
+@@ 331
+<a href="https://arxiv.org/abs/1105.1186">Sampling-based Algorithms for Optimal Motion Planning</a>, S. Karaman and E. Frazzoli, International Journal of Robotics Research 30(7):846–894, 2011 (2026-10-26 접속).
+@@ 332
+<a href="https://arxiv.org/abs/1607.04800">Collision detection or nearest-neighbor search? On the computational bottleneck in sampling-based motion planning</a>, M. Kleinbort, O. Salzman and D. Halperin, arXiv 1607.04800, 2016 (2026-10-26 접속).
+@@ 333
+=
+@@ 334
+<a href="https://www.roboticsproceedings.org/rss09/p31.html">Finding Locally Optimal, Collision-Free Trajectories with Sequential Convex Optimization</a>, J. Schulman et al., Robotics: Science and Systems 2013 (2026-10-26 접속).
+@@ 335
+<a href="https://moveit.picknik.ai/main/doc/how_to_guides/stomp_planner/stomp_planner.html">STOMP Motion Planner</a>, MoveIt 문서 (2026-10-26 접속). 방법 자체는 M. Kalakrishnan et al., <a href="https://doi.org/10.1109/ICRA.2011.5980280">STOMP</a>, ICRA 2011, pp. 4569–4574에서 나왔습니다.
+@@ 336
+<a href="https://arxiv.org/abs/1707.07239">A New Approach to Time-Optimal Path Parameterization Based on Reachability Analysis</a>, H. Pham and Q.-C. Pham, IEEE Transactions on Robotics 34(3):645–659, 2018 (2026-10-26 접속).
+@@ 337
+<a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">OMPL Planner</a> 튜토리얼과 <a href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">ompl_interface.cpp 소스</a>, MoveIt (PickNik), main branch (2026-10-26 접속).

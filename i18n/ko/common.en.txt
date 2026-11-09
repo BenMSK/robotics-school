@@ -1,0 +1,62 @@
+@@ 1
+Today's big idea
+@@ 2
+Explain it to a 10-year-old
+@@ 3
+Analogy
+@@ 4
+yes
+@@ 5
+path
+@@ 6
+Try it in Python
+@@ 7
+Output:
+@@ 8
+map
+@@ 9
+9. Cheat sheet
+@@ 10
+Common misunderstandings
+@@ 11
+Check yourself
+@@ 12
+Recap: things to remember
+@@ 13
+Sources
+@@ 14
+start
+@@ 15
+8. Cheat sheet
+@@ 16
+time (s)
+@@ 17
+About 9.8 N
+@@ 18
+Kalman filter
+@@ 19
+LiDAR
+@@ 20
+ORB-SLAM
+@@ 21
+goal
+@@ 22
+RRT*
+@@ 23
+DAgger
+@@ 24
+In one sentence
+@@ 25
+The problem
+@@ 26
+The key idea
+@@ 27
+How it works
+@@ 28
+Results
+@@ 29
+Why it mattered
+@@ 30
+Limitations
+@@ 31
+How to read the paper

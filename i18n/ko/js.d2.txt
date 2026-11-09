@@ -1,0 +1,468 @@
+@@ frames3d
+"World → base → tool: a chain of 4×4 transforms"
+==
+"World → base → tool: 4×4 transform의 chain"
+@@ frames3d
+"A mobile base (violet box) carries a tool on a post. Move the base in the world and the tool in the base. The three matrices update live, and dashed lines join each frame's origin to the amber point p."
+==
+"mobile base(보라색 상자)가 기둥 위의 tool을 나릅니다. world 안에서 base를, base 안에서 tool을 움직여 보세요. 세 행렬이 실시간으로 갱신되고, 점선은 각 frame의 원점과 호박색 점 p를 잇습니다."
+@@ frames3d
+"3-D view of the world frame, a mobile base frame and a tool frame, with dashed lines from each origin to a point p"
+==
+"world frame, mobile base frame, tool frame의 3-D 뷰. 각 원점에서 점 p까지 점선이 그어져 있습니다"
+@@ frames3d
+"Tool turns are about"
+==
+"Tool 회전의 기준 축"
+@@ frames3d
+"its own moving axes: R = Rz·Ry·Rx"
+==
+"자신의 움직이는 축: R = Rz·Ry·Rx"
+@@ frames3d
+"the base's fixed axes: R = Rx·Ry·Rz"
+==
+"base의 고정 축: R = Rx·Ry·Rz"
+@@ frames3d
+"Point p"
+==
+"점 p"
+@@ frames3d
+"a cup on the floor (fixed in the world)"
+==
+"바닥의 컵 (world에 고정)"
+@@ frames3d
+"the tool tip, 0.1 m along tool z"
+==
+"tool 끝, tool z를 따라 0.1 m"
+@@ frames3d
+"Base in the world"
+==
+"world 안의 base"
+@@ frames3d
+"Tool in the base (offset in metres, then yaw, pitch, roll)"
+==
+"base 안의 tool (offset은 미터 단위, 그다음 yaw, pitch, roll)"
+@@ frames3d
+"p in world, <sup>W</sup>p"
+==
+"world에서 본 p, <sup>W</sup>p"
+@@ frames3d
+"fixed: the cup never moves"
+==
+"고정: 컵은 움직이지 않음"
+@@ frames3d
+"p in base, <sup>B</sup>p"
+==
+"base에서 본 p, <sup>B</sup>p"
+@@ frames3d
+"p in tool, <sup>T</sup>p"
+==
+"tool에서 본 p, <sup>T</sup>p"
+@@ frames3d
+"tool origin in world"
+==
+"world에서 본 tool 원점"
+@@ frames3d
+"tool z-axis points "
+==
+"tool z축 방향 "
+@@ frames3d
+"fixed vs moving reading"
+==
+"고정 축 vs 움직이는 축 해석"
+@@ frames3d
+"° apart"
+==
+"° 차이"
+@@ frames3d
+"the two readings agree here"
+==
+"여기서는 두 해석이 일치"
+@@ frames3d
+"dashed axes: the other reading"
+==
+"점선 축: 다른 해석"
+@@ gimbal3d
+"Three gimbals: yaw, pitch, roll"
+==
+"세 gimbal: yaw, pitch, roll"
+@@ gimbal3d
+"Blue ring: yaw α about the vertical. Green ring: pitch β. Red ring: roll γ. The amber body hangs in the inner ring. Dashed lines are the three turning axes; watch the red one as pitch nears 90°."
+==
+"파란 고리: 수직축 둘레의 yaw α. 초록 고리: pitch β. 빨간 고리: roll γ. 호박색 몸체는 안쪽 고리에 매달려 있습니다. 점선은 세 회전축입니다. pitch가 90°에 가까워질 때 빨간 축을 지켜보세요."
+@@ gimbal3d
+"Three nested gimbal rings with a box-shaped body inside and the three rotation axes drawn as dashed lines"
+==
+"안쪽에 상자 모양 몸체가 있는 세 겹의 gimbal 고리와, 점선으로 그린 세 회전축"
+@@ gimbal3d
+"yaw α (outer)"
+==
+"yaw α (바깥)"
+@@ gimbal3d
+"pitch β (middle)"
+==
+"pitch β (가운데)"
+@@ gimbal3d
+"roll γ (inner)"
+==
+"roll γ (안쪽)"
+@@ gimbal3d
+"Lock it: β = 90°"
+==
+"잠그기: β = 90°"
+@@ gimbal3d
+"Same R? Try another (α, γ)"
+==
+"같은 R? 다른 (α, γ) 시도"
+@@ gimbal3d
+"°): the largest change in any entry of R is "
+==
+"°): R 성분의 최대 변화 "
+@@ gimbal3d
+". Same orientation."
+==
+". 같은 orientation입니다."
+@@ gimbal3d
+". The body really moved."
+==
+". 몸체가 실제로 움직였습니다."
+@@ gimbal3d
+"Lock meter: the size of the pitch angle from 0 to 90 degrees, with the Apollo lunar module warning at 70 degrees and freeze at 85 degrees"
+==
+"Lock meter: pitch 각도의 크기를 0도에서 90도까지 표시. Apollo lunar module의 70도 경고와 85도 동결 지점 포함"
+@@ gimbal3d
+"|pitch β|, with Apollo's lunar-module limits"
+==
+"|pitch β|, Apollo lunar module 한계"
+@@ gimbal3d
+"70° warn"
+==
+"70° 경고"
+@@ gimbal3d
+"85° freeze"
+==
+"85° 동결"
+@@ gimbal3d
+"past Apollo's 85° freeze"
+==
+"Apollo의 85° 동결 지점 넘음"
+@@ gimbal3d
+"inside Apollo's 70° warning zone"
+==
+"Apollo의 70° 경고 구간 안"
+@@ gimbal3d
+"clear of trouble"
+==
+"문제없는 구간"
+@@ gimbal3d
+"zero: one turning direction is gone"
+==
+"0: 회전 방향 하나가 사라짐"
+@@ gimbal3d
+"Yaw axis vs roll axis"
+==
+"yaw 축 vs roll 축"
+@@ gimbal3d
+"° apart"
+==
+"° 차이"
+@@ gimbal3d
+"one line: yaw and roll turn the body alike"
+==
+"한 직선: yaw와 roll이 몸체를 똑같이 돌림"
+@@ gimbal3d
+"lock is at 180°, one line"
+==
+"lock은 180°, 한 직선일 때"
+@@ gimbal3d
+"identical: only α "
+==
+"동일: α "
+@@ gimbal3d
+"° matters"
+==
+"°만 중요"
+@@ gimbal3d
+"two different motions"
+==
+"서로 다른 두 움직임"
+@@ rot2d
+"Grid with the origin frame, the point p and two paths: rotate then translate in amber, translate then rotate in violet"
+==
+"원점 frame, 점 p, 두 경로가 있는 격자: 호박색은 회전 후 평행이동, 보라색은 평행이동 후 회전"
+@@ rot2d
+"Rotate, then translate"
+==
+"회전 후 평행이동"
+@@ rot2d
+"Turn θ, then φ"
+==
+"θ 회전 후 φ 회전"
+@@ rot2d
+"Translate, then rotate"
+==
+"평행이동 후 회전"
+@@ rot2d
+"Turn φ, then θ"
+==
+"φ 회전 후 θ 회전"
+@@ rot2d
+"Gap p′ − p″"
+==
+"차이 p′ − p″"
+@@ rot2d
+"length "
+==
+"길이 "
+@@ rot2d
+": turns about one point commute"
+==
+": 한 점 둘레의 회전은 교환법칙 성립"
+@@ rot2d
+"Order matters: rotate-then-translate vs translate-then-rotate"
+==
+"순서의 중요성: 회전 후 평행이동 vs 평행이동 후 회전"
+@@ rot2d
+"R turns about the origin by θ and T shifts by t. The default is the worked example: (1, 0, 0) turned 90° about z, then moved by (2, 0, 0). Drag p, or use the sliders."
+==
+"R은 원점 둘레로 θ만큼 돌리고 T는 t만큼 옮깁니다. 기본값은 예제와 같습니다. (1, 0, 0)을 z축 둘레로 90° 돌린 다음 (2, 0, 0)만큼 옮깁니다. p를 드래그하거나 슬라이더를 쓰세요."
+@@ rot2d
+"rotate, then translate"
+==
+"회전 후 평행이동"
+@@ rot2d
+"translate, then rotate"
+==
+"평행이동 후 회전"
+@@ rot2d
+"dashed = a turn about the origin"
+==
+"점선 = 원점 둘레 회전"
+@@ rot2d
+"turn θ"
+==
+"회전 θ"
+@@ rot2d
+"shift t, x part"
+==
+"이동 t, x 성분"
+@@ rot2d
+"shift t, y part"
+==
+"이동 t, y 성분"
+@@ rot2d
+"second turn φ"
+==
+"두 번째 회전 φ"
+@@ rot2d
+"point p, x"
+==
+"점 p, x"
+@@ rot2d
+"point p, y"
+==
+"점 p, y"
+@@ rot2d
+"Second move B"
+==
+"두 번째 동작 B"
+@@ rot2d
+"a shift T = Trans(t)"
+==
+"이동 T = Trans(t)"
+@@ rot2d
+"another turn Rot(φ) about the origin"
+==
+"원점 둘레 회전 Rot(φ) 하나 더"
+@@ slerp
+"Two ways between two orientations: Euler-linear vs slerp"
+==
+"두 orientation 사이의 두 경로: Euler-linear vs slerp"
+@@ slerp
+"Both paths start and end at the same orientations. On the unit sphere, the amber curve is where Euler-angle blending sends the body's x-axis, and the indigo curve is where slerp sends it. Solid axes: slerp at time t. Dashed axes: Euler-linear at time t."
+==
+"두 경로의 시작과 끝 orientation은 같습니다. 단위 구 위에서 호박색 곡선은 Euler angles 혼합이 몸체의 x축을 보내는 곳이고, 남색 곡선은 slerp가 보내는 곳입니다. 실선 축: 시간 t의 slerp. 점선 축: 시간 t의 Euler-linear."
+@@ slerp
+"Unit sphere with the two paths of the body's x-axis tip, the slerp rotation axis, and the two body frames at time t"
+==
+"몸체 x축 끝의 두 경로, slerp 회전축, 시간 t의 두 body frame이 그려진 단위 구"
+@@ slerp
+"slerp axis"
+==
+"slerp 축"
+@@ slerp
+S.label(xs0,"start",
+==
+S.label(xs0,"시작",
+@@ slerp
+S.label(xs1,"end",
+==
+S.label(xs1,"끝",
+@@ slerp
+"Preset"
+==
+"프리셋"
+@@ slerp
+"time t"
+==
+"시간 t"
+@@ slerp
+"Sign check on: use −q₁ if q₀·q₁ < 0"
+==
+"부호 확인 켜짐: q₀·q₁ < 0이면 −q₁ 사용"
+@@ slerp
+"Sign check off"
+==
+"부호 확인 꺼짐"
+@@ slerp
+"end "
+==
+"끝 "
+@@ slerp
+"negative: slerp uses −q₁, the short way"
+==
+"음수: slerp가 −q₁을 써서 짧은 길로"
+@@ slerp
+"negative and unchecked: slerp goes the long way"
+==
+"음수인데 확인 안 함: slerp가 긴 길로"
+@@ slerp
+"positive: no flip needed"
+==
+"양수: flip 필요 없음"
+@@ slerp
+"<table><tr><th></th><th>total turning</th><th>from the start at t = "
+==
+"<table><tr><th></th><th>총 회전량</th><th>시작점에서, t = "
+@@ slerp
+"</th><th>speed, °/unit t</th></tr>"
+==
+"</th><th>속도, °/unit t</th></tr>"
+@@ slerp
+" (constant)</td></tr>"
+==
+" (일정)</td></tr>"
+@@ slerp
+"Gap between the two at t"
+==
+"시간 t에서 두 경로의 차이"
+@@ slerp
+"the turn from one orientation to the other"
+==
+"한 orientation에서 다른 쪽까지의 회전"
+@@ slerp
+"True angle, start to end"
+==
+"시작에서 끝까지의 참 각도"
+@@ slerp
+"the shortest possible turn"
+==
+"가능한 가장 짧은 회전"
+@@ slerp
+" &nbsp;·&nbsp; Euler angles at t: ("
+==
+" &nbsp;·&nbsp; t에서의 Euler angles: ("
+@@ d2derive
+"Frame A at the origin, frame B turned 90 degrees at (2, 0), and the point at (2, 1) in A; "
+==
+"원점의 frame A, (2, 0)에서 90도 돌아간 frame B, A에서 (2, 1)에 있는 점; "
+@@ d2derive
+"the point"
+==
+"점"
+@@ d2derive
+"What T does"
+==
+"T가 하는 일"
+@@ d2derive
+"x = (2, 1): point in A"
+==
+"x = (2, 1): A에서 본 점"
+@@ d2derive
+"R·x′ = (0, 1): B → point"
+==
+"R·x′ = (0, 1): B → 점"
+@@ d2derive
+"x′ are the point's coordinates in B, x the same point's coordinates in A. Turn x′ into A's axes (R·x′), then add B's origin p. Here (1, 0) in B becomes (0, 1) + (2, 0) = (2, 1) in A."
+==
+"x′는 점의 B 좌표이고, x는 같은 점의 A 좌표입니다. x′를 A의 축으로 돌린 뒤(R·x′) B의 원점 p를 더합니다. 여기서는 B의 (1, 0)이 A의 (0, 1) + (2, 0) = (2, 1)이 됩니다."
+@@ d2derive
+"Undo the shift"
+==
+"이동 되돌리기"
+@@ d2derive
+"still in A's axes"
+==
+"아직 A의 축 기준"
+@@ d2derive
+"Subtract p from both sides. The arrow from B's origin to the point is still written in A's axes: (2, 1) − (2, 0) = (0, 1)."
+==
+"양변에서 p를 뺍니다. B의 원점에서 점까지의 화살표는 아직 A의 축으로 적혀 있습니다: (2, 1) − (2, 0) = (0, 1)."
+@@ d2derive
+"Undo the turn"
+==
+"회전 되돌리기"
+@@ d2derive
+"same arrow, B's axes:"
+==
+"같은 화살표, B의 축:"
+@@ d2derive
+"1 m along B's x-axis"
+==
+"B의 x축을 따라 1 m"
+@@ d2derive
+"Multiply by R<sup>T</sup> on the left. Because the columns of R are orthonormal, R<sup>T</sup>R = I, so the turn cancels for free. R<sup>T</sup>(0, 1, 0) = (1, 0, 0): the point is 1 m along B's x-axis."
+==
+"왼쪽에 R<sup>T</sup>를 곱합니다. R의 열은 단위 길이이고 서로 수직이므로 R<sup>T</sup>R = I이고, 회전은 공짜로 상쇄됩니다. R<sup>T</sup>(0, 1, 0) = (1, 0, 0): 점은 B의 x축을 따라 1 m 떨어져 있습니다."
+@@ d2derive
+"Read off the inverse"
+==
+"역 읽어 내기"
+@@ d2derive
+"−p = (−2, 0) in A's axes"
+==
+"A의 축으로 −p = (−2, 0)"
+@@ d2derive
+"−Rᵀp = (0, 2) in B's axes"
+==
+"B의 축으로 −Rᵀp = (0, 2)"
+@@ d2derive
+"A's origin, seen from B"
+==
+"B에서 본 A의 원점"
+@@ d2derive
+"Multiply out. The new rotation is R<sup>T</sup>, and the new shift is −R<sup>T</sup>p, not −p: it is A's origin seen from B, so it must be written in B's axes. Here −R<sup>T</sup>p = (0, 2, 0)."
+==
+"전개합니다. 새 회전은 R<sup>T</sup>이고, 새 이동은 −p가 아니라 −R<sup>T</sup>p입니다. B에서 본 A의 원점이므로 B의 축으로 적어야 합니다. 여기서는 −R<sup>T</sup>p = (0, 2, 0)입니다."
+@@ d2derive
+"Pack it as a 4×4"
+==
+"4×4로 묶기"
+@@ d2derive
+"T⁻¹: the 3×3 block becomes Rᵀ, the last column −Rᵀp"
+==
+"T⁻¹: 3×3 블록은 Rᵀ, 마지막 열은 −Rᵀp"
+@@ d2derive
+"Multiplying back gives the identity, so this is the inverse. No matrix was inverted: one transpose, one matrix-vector product."
+==
+"다시 곱하면 단위행렬이 나오므로 이것이 역입니다. 행렬 역산은 없었습니다. 전치 한 번과 행렬-벡터 곱 한 번뿐입니다."
+@@ d2derive
+"Check with numbers"
+==
+"숫자로 확인"
+@@ d2derive
+"T⁻¹ for R = Rz(90°), p = (2, 0, 0)"
+==
+"R = Rz(90°), p = (2, 0, 0)일 때의 T⁻¹"
+@@ d2derive
+"The tempting shortcut [R<sup>T</sup>, −p] would send (2, 1, 0) to (−1, −2, 0), and the transpose T<sup>T</sup> is not even a transform: its bottom row would be (2, 0, 0, 1)."
+==
+"솔깃한 지름길 [R<sup>T</sup>, −p]는 (2, 1, 0)을 (−1, −2, 0)으로 보냅니다. 전치 T<sup>T</sup>는 아예 transform도 아닙니다. 맨 아래 행이 (2, 0, 0, 1)이 되기 때문입니다."
+@@ d2derive
+"Derivation: the inverse of a transform"
+==
+"유도: transform의 역"
+@@ d2derive
+"Undo a pose in five moves: shift back, turn back, read off, pack, check. The figure is the worked example: frame B turned 90° about z and placed at (2, 0) in A."
+==
+"pose를 다섯 동작으로 되돌립니다: 이동 되돌리기, 회전 되돌리기, 읽어 내기, 묶기, 확인. 그림은 예제입니다. frame B를 z축 둘레로 90° 돌려 A의 (2, 0)에 놓았습니다."

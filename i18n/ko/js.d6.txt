@@ -1,0 +1,424 @@
+@@ pid
+"PID on a mass lifted against gravity"
+==
+"중력을 거슬러 질량을 들어 올리는 PID"
+@@ pid
+"m = 1 kg must rise 1 m while gravity pulls with 9.81 N. Every change re-runs a 10 s simulation (dt = 1 ms) and re-measures the step response."
+==
+"m = 1 kg을 1 m 들어 올려야 하고, 중력은 9.81 N으로 당깁니다. 값을 바꿀 때마다 10 s 시뮬레이션(dt = 1 ms)을 다시 돌리고 step response를 다시 측정합니다."
+@@ pid
+LIM[i]===Infinity?"none"
+==
+LIM[i]===Infinity?"없음"
+@@ pid
+"Actuator limit"
+==
+"Actuator 한계"
+@@ pid
+"Anti-windup: off"
+==
+"Anti-windup: 끔"
+@@ pid
+(S.aw?"on (clamping)":"off")
+==
+(S.aw?"켬 (clamping)":"끔")
+@@ pid
+"D term acts on"
+==
+"D 항 작용 대상"
+@@ pid
+"measurement: −Kd·ẋ"
+==
+"측정값: −Kd·ẋ"
+@@ pid
+"error: Kd·ė (kick)"
+==
+"오차: Kd·ė (kick)"
+@@ pid
+"PID, 30 N limit"
+==
+"PID, 30 N 한계"
+@@ pid
+"Height of the mass during the first 2.5 s, with the 1 m target and the ±2% band around the final value"
+==
+"처음 2.5 s 동안의 질량 높이. 1 m 목표와 최종값 주변 ±2% 띠를 함께 표시"
+@@ pid
+"Force on the mass and its integral part during the first 2.5 s, with the weight line and the actuator limit"
+==
+"처음 2.5 s 동안 질량에 가해지는 힘과 그 적분 항. 무게 선과 actuator 한계를 함께 표시"
+@@ pid
+"Small s-plane: the poles of the PD part as crosses and, when Ki > 0, the three PID poles as rings"
+==
+"작은 s-plane: PD 부분의 pole은 십자, Ki > 0이면 PID pole 세 개는 고리로 표시"
+@@ pid
+"time (s)"
+==
+"시간 (s)"
+@@ pid
+"height x (m)"
+==
+"높이 x (m)"
+@@ pid
+"target 1 m"
+==
+"목표 1 m"
+@@ pid
+"settled "
+==
+"정착 "
+@@ pid
+"stops "+(100*R.ess).toFixed(1)+" cm short"
+==
+(100*R.ess).toFixed(1)+" cm 못 미침"
+@@ pid
+"force (N)"
+==
+"힘 (N)"
+@@ pid
+"weight m g = 9.81 N"
+==
+"무게 m g = 9.81 N"
+@@ pid
+"actuator limit ±"
+==
+"actuator 한계 ±"
+@@ pid
+"kick: "+Math.round(R.U[0]).toLocaleString("en-US")+" N for one 1 ms sample (off scale)"
+==
+"kick: 1 ms sample 하나에 "+Math.round(R.U[0]).toLocaleString("en-US")+" N (범위 밖)"
+@@ pid
+"u, the force"
+==
+"u, 힘"
+@@ pid
+"K_i·∫e dt, its integral part"
+==
+"K_i·∫e dt, 적분 항"
+@@ pid
+"stable"
+==
+"안정"
+@@ pid
+"unstable"
+==
+"불안정"
+@@ pid
+"× PD part:  s² + K_d s + K_p = 0"
+==
+"× PD 부분:  s² + K_d s + K_p = 0"
+@@ pid
+"poles "
+==
+"pole "
+@@ pid
+"○ with K_i:  s³ + K_d s² + K_p s + K_i = 0"
+==
+"○ K_i 포함:  s³ + K_d s² + K_p s + K_i = 0"
+@@ pid
+"(K_i = 0: no third pole)"
+==
+"(K_i = 0: 세 번째 pole 없음)"
+@@ pid
+"stable while K_i < K_d·K_p/m = "
+==
+"안정 조건 K_i < K_d·K_p/m = "
+@@ pid
+"The mass ran away: this loop is unstable."
+==
+"질량이 발산했습니다. 이 loop는 불안정합니다."
+@@ pid
+"Not settled after 10 s: the loop is unstable or barely damped, so these metrics are undefined."
+==
+"10 s가 지나도 정착하지 않았습니다. loop가 불안정하거나 damping이 거의 없어 이 지표들은 정의되지 않습니다."
+@@ pid
+"peak at "
+==
+"peak 시각 "
+@@ pid
+"the integral removed it"
+==
+"적분이 제거함"
+@@ pid
+"PD part"
+==
+"PD 부분"
+@@ pid
+"Peak force"
+==
+"Peak 힘"
+@@ pid
+"limit ±"
+==
+"한계 ±"
+@@ pid
+"no limit"
+==
+"한계 없음"
+@@ ctorque
+"Three controllers, one arm: PD, PD + gravity, computed torque"
+==
+"제어기 셋, 팔 하나: PD, PD + gravity, computed torque"
+@@ ctorque
+"Course arm (Day 5: 2 kg at the elbow, 1 kg at the tip, links 1.0 m and 0.7 m). Both joints follow 0.5 Hz sine waves for 4 s, simulated with RK4 at dt = 1 ms. The model-error slider changes only the controller's belief about the tip mass, not the arm."
+==
+"코스 팔 (Day 5: 팔꿈치 2 kg, 끝 1 kg, link 1.0 m와 0.7 m). 두 joint가 0.5 Hz 사인파를 4 s 동안 따라가며, RK4와 dt = 1 ms로 시뮬레이션합니다. 모델 오차 슬라이더는 제어기가 믿는 끝 질량만 바꾸고 실제 팔은 바꾸지 않습니다."
+@@ ctorque
+"Model error in the tip mass m₂"
+==
+"끝 질량 m₂의 모델 오차"
+@@ ctorque
+"Feedback gains"
+==
+"Feedback gain"
+@@ ctorque
+"Time"
+==
+"시간"
+@@ ctorque
+"The two-link arm tracking its target: the desired arm as a grey ghost and the three controllers' arms in colour, with the recent paths of their tips"
+==
+"목표를 따라가는 2-link 팔: 목표 팔은 회색 유령으로, 세 제어기의 팔은 색으로 표시하고, 끝의 최근 path를 함께 그림"
+@@ ctorque
+"tip error now"
+==
+"현재 끝 오차"
+@@ ctorque
+"desired arm (ghost)"
+==
+"목표 팔 (유령)"
+@@ ctorque
+"Tip-position error of the three controllers over 4 s, on a log scale"
+==
+"4 s 동안 세 제어기의 끝 위치 오차, log 스케일"
+@@ ctorque
+"time (s)"
+==
+"시간 (s)"
+@@ ctorque
+"tip error (mm, log scale)"
+==
+"끝 오차 (mm, log 스케일)"
+@@ ctorque
+"RMS tip error · joints "
+==
+"RMS 끝 오차 · joint "
+@@ impedance
+"Pushing into a wall: impedance vs a stiff position servo"
+==
+"벽 밀기: impedance 대 stiff한 위치 servo"
+@@ impedance
+"A 2 kg hand follows a target x<sub>d</sub> that moves at the approach speed and stops 5 cm inside a wall at 0.10 m. The controller is F = K(x<sub>d</sub> − x) + D(ẋ<sub>d</sub> − ẋ); the wall pushes back only while it is compressed. Semi-implicit Euler, dt = 0.1 ms."
+==
+"2 kg 손이 목표 x<sub>d</sub>를 따라갑니다. 목표는 접근 속도로 움직여 0.10 m에 있는 벽 안쪽 5 cm에서 멈춥니다. 제어기는 F = K(x<sub>d</sub> − x) + D(ẋ<sub>d</sub> − ẋ)이고, 벽은 압축되는 동안에만 되밉니다. Semi-implicit Euler, dt = 0.1 ms."
+@@ impedance
+"Wall stiffness"
+==
+"벽 stiffness"
+@@ impedance
+"10,000 N/m (a firm surface)"
+==
+"10,000 N/m (단단한 표면)"
+@@ impedance
+"100,000 N/m (very stiff)"
+==
+"100,000 N/m (매우 stiff)"
+@@ impedance
+"Approach speed"
+==
+"접근 속도"
+@@ impedance
+"Time"
+==
+"시간"
+@@ impedance
+"Stiff position: K = 20,000"
+==
+"Stiff 위치: K = 20,000"
+@@ impedance
+"Side view: the hand block, its target x_d, the virtual spring and damper between them, and the wall"
+==
+"측면도: 손 블록, 목표 x_d, 그 사이의 가상 스프링과 damper, 그리고 벽"
+@@ impedance
+"hand"
+==
+"손"
+@@ impedance
+" N·s/m · ¼ speed"
+==
+" N·s/m · ¼ 속도"
+@@ impedance
+"wall, k = "
+==
+"벽, k = "
+@@ impedance
+"Force of the hand on the wall over time, with the series-spring prediction as a dashed line"
+==
+"시간에 따라 손이 벽에 가하는 힘. 직렬 스프링 예측값은 점선으로 표시"
+@@ impedance
+"time (s)"
+==
+"시간 (s)"
+@@ impedance
+"force on the wall (N)"
+==
+"벽에 가하는 힘 (N)"
+@@ impedance
+"springs in series: K·k/(K + k) × 5 cm = "
+==
+"직렬 스프링: K·k/(K + k) × 5 cm = "
+@@ impedance
+" N (impact)"
+==
+" N (충격)"
+@@ impedance
+"First contact"
+==
+"첫 contact"
+@@ impedance
+R.contact<0?"none"
+==
+R.contact<0?"없음"
+@@ impedance
+"Peak force"
+==
+"Peak 힘"
+@@ impedance
+"at "+R.tpk.toFixed(3)+" s, the impact"
+==
+"충격 시각 "+R.tpk.toFixed(3)+" s"
+@@ impedance
+"Steady force"
+==
+"steady-state 힘"
+@@ impedance
+"at "+R.T.toFixed(1)+" s; series springs predict "+R.pred.toFixed(1)+" N"
+==
+R.T.toFixed(1)+" s 시점, 직렬 스프링 예측 "+R.pred.toFixed(1)+" N"
+@@ impedance
+"Max wall compression"
+==
+"벽 최대 압축"
+@@ impedance
+(R.hits-1)+" bounce"+(R.hits>2?"s":"")+" before it settles"
+==
+"정착 전 bounce "+(R.hits-1)+"회"
+@@ impedance
+"no bounce"
+==
+"bounce 없음"
+@@ impedance
+"Computed-torque block diagram: desired motion, PD feedback plus feedforward acceleration give v; the model turns v into torque τ = M(q)v + C q̇ + g; the robot returns q and q̇"
+==
+"Computed torque 블록 다이어그램: 목표 운동에서 PD feedback과 feedforward 가속도를 더해 v를 만들고, 모델이 v를 torque τ = M(q)v + C q̇ + g로 바꾸며, 로봇이 q와 q̇를 돌려줌"
+@@ impedance
+"together they act like q̈ = v"
+==
+"합치면 q̈ = v처럼 동작"
+@@ impedance
+"measured q, q̇"
+==
+"측정 q, q̇"
+@@ impedance
+"desired"
+==
+"목표"
+@@ impedance
+"robot arm"
+==
+"로봇 팔"
+@@ impedance
+"model error η"
+==
+"모델 오차 η"
+@@ impedance
+"Left: the error of one joint decays from 1 to 0, critically damped for Kd = 20 and with overshoot for Kd = 10. Right: the s-plane with a double pole at −10 and the poles −5 ± 8.66j"
+==
+"왼쪽: joint 하나의 오차가 1에서 0으로 줄어듦. Kd = 20이면 critical damping, Kd = 10이면 overshoot 발생. 오른쪽: s-plane의 −10 이중 pole과 pole −5 ± 8.66j"
+@@ impedance
+"error e/e₀"
+==
+"오차 e/e₀"
+@@ impedance
+"4% left at 0.5 s"
+==
+"0.5 s에 4% 남음"
+@@ impedance
+"double pole −10"
+==
+"이중 pole −10"
+@@ impedance
+"circle |s| = ω_n = 10"
+==
+"원 |s| = ω_n = 10"
+@@ d6derive
+"Derivation: computed torque makes the error linear"
+==
+"유도: computed torque는 오차를 선형으로 만든다"
+@@ d6derive
+"Seven steps from the arm's nonlinear dynamics to a linear error equation, the same for every joint and every pose."
+==
+"팔의 비선형 dynamics에서 선형 오차 방정식까지 일곱 단계입니다. 이 방정식은 모든 joint, 모든 pose에서 같습니다."
+@@ d6derive
+"The robot"
+==
+"로봇"
+@@ d6derive
+"Two coupled, nonlinear equations from <a href=\"#d5\">Day 5</a>. M depends on the pose, C(q, q̇)q̇ grows with speed squared, and g(q) changes with the pose. A fixed PD gain cannot be right everywhere."
+==
+"<a href=\"#d5\">Day 5</a>에서 나온, 서로 얽힌 비선형 방정식 두 개입니다. M은 pose에 따라 달라지고, C(q, q̇)q̇는 속도의 제곱에 비례해 커지며, g(q)도 pose에 따라 변합니다. 고정된 PD gain 하나가 모든 곳에서 맞을 수는 없습니다."
+@@ d6derive
+"Ask the model for torque"
+==
+"모델에게 torque 묻기"
+@@ d6derive
+"Run the dynamics backwards: given an acceleration v that we want, the model says which torque produces it. v is a new input, chosen in step 4."
+==
+"Dynamics를 거꾸로 돌립니다. 원하는 가속도 v를 주면 모델이 그 가속도를 만드는 torque를 알려 줍니다. v는 새로운 입력이며 4단계에서 정합니다."
+@@ d6derive
+"The model cancels the robot"
+==
+"모델이 로봇을 상쇄"
+@@ d6derive
+"M(q) is positive definite, so it can always be inverted. With a perfect model the arm now behaves like two separate double integrators: whatever v asks for, it gets."
+==
+"M(q)는 positive definite이므로 언제나 역행렬이 있습니다. 모델이 완벽하면 팔은 이제 서로 분리된 double integrator 두 개처럼 움직입니다. v가 요구하는 가속도가 그대로 나옵니다."
+@@ d6derive
+"Choose v: feedforward + PD"
+==
+"v 정하기: feedforward + PD"
+@@ d6derive
+"The planned acceleration q̈<sub>d</sub> does most of the work (feedforward). The PD terms correct whatever error remains (feedback)."
+==
+"계획한 가속도 q̈<sub>d</sub>가 일의 대부분을 합니다 (feedforward). PD 항은 남은 오차를 고칩니다 (feedback)."
+@@ d6derive
+"The error dynamics"
+==
+"오차 dynamics"
+@@ d6derive
+"Linear, with constant coefficients, the same at every pose and speed. Each joint's error behaves like a unit mass on a spring K<sub>p</sub> and a damper K<sub>d</sub>."
+==
+"선형이고 계수가 상수이며, 모든 pose와 속도에서 똑같습니다. 각 joint의 오차는 스프링 K<sub>p</sub>와 damper K<sub>d</sub>에 달린 단위 질량처럼 움직입니다."
+@@ d6derive
+"Pick the gains"
+==
+"Gain 고르기"
+@@ d6derive
+"e(t) = e<sub>0</sub>(1 + 10t)e<sup>−10t</sup>  (starting at rest)"
+==
+"e(t) = e<sub>0</sub>(1 + 10t)e<sup>−10t</sup>  (정지 상태에서 출발)"
+@@ d6derive
+"The gains now have units of s⁻² and s⁻¹, because v is an acceleration. Critical damping puts a double pole at s = −10: no overshoot, and 4% of the error is left after 0.5 s."
+==
+"v가 가속도이므로 gain의 단위는 이제 s⁻²와 s⁻¹입니다. Critical damping은 s = −10에 이중 pole을 둡니다. overshoot가 없고, 0.5 s 뒤에는 오차의 4%가 남습니다."
+@@ d6derive
+"If the model is wrong"
+==
+"모델이 틀리면"
+@@ d6derive
+"τ = M̃(q)v + h̃(q, q̇),  with M̃ ≠ M, h̃ ≠ h  (h = Cq̇ + g)"
+==
+"τ = M̃(q)v + h̃(q, q̇),  단 M̃ ≠ M, h̃ ≠ h  (h = Cq̇ + g)"
+@@ d6derive
+"The cancellation is no longer exact, and the leftover η acts like a disturbance that feedback must fight. In the widget below, a 20% heavier model tip mass raises the tip error from 0.09 mm to 15.5 mm."
+==
+"상쇄가 더 이상 정확하지 않고, 남은 η는 feedback이 맞서야 하는 disturbance처럼 작용합니다. 아래 위젯에서 모델의 끝 질량을 20% 무겁게 하면 끝 오차가 0.09 mm에서 15.5 mm로 커집니다."

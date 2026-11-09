@@ -1,0 +1,642 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 5</span>
+@@ 2
+Dynamics &amp; actuators
+@@ 3
+After today you can write the equation that says how much torque each joint needs to hold or swing an arm, and choose a motor and gear ratio knowing what the joint gains and loses.
+@@ 4
+About 85 min · Needs Days 3 and 4
+@@ 5
+Kinematics told us where the arm is; dynamics tells us what it costs to move it. Every joint torque pays three bills: accelerating the links (M q̈), the speed-dependent Coriolis and centrifugal effects (C q̇), and holding the arm up against gravity (g). A motor pays those bills through a gear, and the gear sets the exchange rate: N times the torque, 1/N of the speed, and N² times the rotor's inertia, felt at the joint.
+@@ 6
+1. Torque makes things turn: τ = Iα
+@@ 7 attr
+Left: free-body diagram of a pendulum hanging from a motor at its pivot, rod angle theta from straight down, gravity mg on the bob and the lever arm l sin theta. Right: the torque needed to hold the pendulum still, mgl sin theta, against angle, with the 3 N·m motor limit; it peaks at 9.81 N·m at 90 degrees.
+@@ 8
+τ (motor)
+@@ 9
+m = 1 kg
+@@ 10
+mg = 9.81 N
+@@ 11
+lever arm l sin θ
+@@ 12
+torque to hold still: mgl sin θ (N·m)
+@@ 13
+limit 3 N·m
+@@ 14
+can't hold
+@@ 15
+rod angle θ from hanging
+@@ 16
+9.81 N·m at 90°
+@@ 17
+4.91 at 30°
+@@ 18
+Left: gravity pulls the bob straight down, so its torque about the pivot is mg times the lever arm l sin θ. Right: the torque needed just to hold the bob still. A 3 N·m motor holds the 1 kg, 1 m pendulum only within 17.8° of hanging or of upright; level needs 9.81 N·m. <a class="src" href="https://underactuated.csail.mit.edu/pend.html">Tedrake 2024</a>
+@@ 19
+Push a door near its hinges and it barely moves; push at the handle and it swings. What turns a joint is <strong>torque</strong>: a force times its <strong>lever arm</strong>, the perpendicular distance from the axis to the force's line of action. Newton's law for rotation says torque produces angular acceleration α, resisted by the <strong>moment of inertia</strong> I, which measures how hard a body is to spin:
+@@ 20
+τ = I α,    with I = m l<sup>2</sup> for a point mass m at distance l
+@@ 21
+Our 1 kg bob on a 1 m rod has I = 1 kg·m²: lying flat on a table, it would gain α = 3 rad/s² from a 3 N·m motor. Hanging, it also feels gravity's torque, mg times the lever arm l sin θ. Write ω = dθ/dt for its angular speed and α = dω/dt; with joint friction bω, Newton gives the <strong>pendulum equation</strong> <a class="src" href="https://underactuated.csail.mit.edu/pend.html">Tedrake 2024</a>:
+@@ 22
+m l<sup>2</sup> α = τ − m g l sin θ − b ω
+@@ 23
+Holding still means cancelling gravity: τ = mgl sin θ, which is 4.91 N·m at 30° and 9.81 N·m with the rod level.
+@@ 24
+2. Equations from energy: Euler–Lagrange
+@@ 25 attr
+The Euler-Lagrange recipe in four steps, filled in for one pendulum and for a two-link arm: coordinates, energies K and V, the Lagrangian L = K minus V, and the equation of motion.
+@@ 26
+recipe
+@@ 27
+one pendulum
+@@ 28
+two-link arm (section 4)
+@@ 29
+1. pick coordinates q
+@@ 30
+θ from hanging; ω = dθ/dt
+@@ 31
+2. write K and V
+@@ 32
+V = −m g l cos θ
+@@ 33
+3. form L = K − V
+@@ 34
++ m g l cos θ
+@@ 35
+4. Euler–Lagrange:
+@@ 36
+d/dt ∂L/∂q̇ − ∂L/∂q = τ
+@@ 37
+m l² α + m g l sin θ = τ
+@@ 38
+The same four steps for one joint and for two. Only two scalar energies go in; the equations of motion come out. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §8.1</a>
+@@ 39
+Newton's way needs every force, including the forces the links exert on each other, and with several links those multiply fast. The energy way needs only two numbers, the kinetic energy K and the potential energy V. Their difference is the <strong>Lagrangian</strong>, L = K − V, and for each joint coordinate q<sub>i</sub>, with speed q̇<sub>i</sub> (θ and ω for the pendulum), the <strong>Euler–Lagrange equation</strong> gives the torque at that joint <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 8.3</a>:
+@@ 40
+d/dt (∂L/∂q̇<sub>i</sub>) − ∂L/∂q<sub>i</sub> = τ<sub>i</sub>
+@@ 41
+The right side is the <strong>generalized force</strong> τ<sub>i</sub>: the torque (or force, at a sliding joint) from everything not already counted in V, such as motors and friction. Forces that do no work, like a rod's pull on its bob, never appear. That is why the same four steps work for one joint or for six.
+@@ 42
+Try it: step through the recipe for the pendulum. Each picture highlights the part its formula uses.
+@@ 43
+Notice: the derivation lands on exactly the pendulum equation of section 1, and the rod's tension never enters. It acts at right angles to the bob's motion, so it does no work and drops out of the energies.
+@@ 44
+3. Swinging up with a weak motor
+@@ 45 attr
+The pendulum's energy plotted against its angle: a zigzag path that climbs out of the potential-energy bowl V = -mgl cos theta, touching it at turning points 35.3, -74.0 and 135.8 degrees, until it reaches the upright energy 9.81 J.
+@@ 46
+energy (J)
+@@ 47
+goal: upright at rest, E = mgl = 9.81 J
+@@ 48
+angle θ (0 = hanging)
+@@ 49
+catch at 5.08 s
+@@ 50
+The bob's energy (purple) zigzags up out of the potential well V = −mgl cos θ (grey). It touches the well at each turning point, where the bob stops for an instant, and every push in the direction of motion lifts it. From about 4.0 s (θ ≈ 72°) the energy sits at the upright level, the flat stretch: the controller only holds it there while the bob coasts up to the catch. Computed with the widget's simulation below (τ<sub>max</sub> = 3 N·m, RK4, 1 ms steps).
+@@ 51
+A 3 N·m motor can't hold the bob past 17.8°, yet it can swing it upright, the way a child goes high on a swing: with pushes timed to the motion. Count the energy, kinetic plus potential:
+@@ 52
+E = ½ m l<sup>2</sup> ω<sup>2</sup> − m g l cos θ
+@@ 53
+It runs from −9.81 J hanging at rest to +9.81 J balanced upright. Differentiate along the motion and substitute the pendulum equation:
+@@ 54
+dE/dt = ω (τ − b ω) = τ ω − b ω<sup>2</sup>
+@@ 55
+Power is torque times speed, so pushing with the motion adds energy at any angle, even where the motor could never hold the bob. That is <strong>energy shaping</strong>: drive the error E<sub>d</sub> − E to zero, where E<sub>d</sub> = mgl is the energy of resting upright. Tedrake's controller pushes in proportion to ω times that error and still converges with a torque cap <a class="src" href="https://underactuated.csail.mit.edu/pend.html">Tedrake 2024</a>. The widget pushes at full torque with the motion, then a small feedback controller catches the bob near the top:
+@@ 56
+τ = τ<sub>max</sub> · sign(ω (E<sub>d</sub> − E))
+@@ 57
+Try it: press Play, then compare "push flat out", τ<sub>max</sub> = 2 N·m, more damping or a heavier bob.
+@@ 58
+Notice: with the defaults (τ<sub>max</sub> = 3 N·m, m = 1 kg, b = 0.1 N·m·s/rad), holding the rod level would need 9.81 N·m, and pushing flat out stalls at 35.3°. Pumping swings to 35.3°, −74.0° and 135.8°, reaches the catch zone at 5.08 s, and the catch needs at most 1.50 N·m.
+@@ 59
+These times and angles come from a fixed-step simulation (fourth-order Runge–Kutta at 1 ms), not from the animation, and the Python below reproduces them. Each half-swing gains roughly τ<sub>max</sub> times the angle swept, minus friction. Once E reaches E<sub>d</sub>, the sign in the rule flips at almost every step: the solid band in the torque trace is that chatter, which holds E at E<sub>d</sub> while the bob coasts up. The catch then needs only half the motor's torque, because near upright gravity's lever arm is short again. Friction fights the pumping: at b = 1 N·m·s/rad the energy levels off below mgl and the bob never arrives. Finding the fastest swing-up under a torque cap is an optimal-control problem, the kind <a href="https://benmsk.github.io/convexopt-school/#d18">ConvexOpt School Day 18</a> solves.
+@@ 60
+Pushing a child on a swing: one shove can't send them over the bar, but a push each time the swing moves away from you builds a bigger arc every cycle. Push while it comes towards you and you take energy out instead. The swing-up controller is that rule written with a sign function, plus a careful catch at the top.
+@@ 61
+The same simulation in NumPy: first a constant push at the limit, then pumping and the catch.
+@@ 62
+4. Many joints: the manipulator equation
+@@ 63 attr
+Top: the manipulator equation M(q) q-double-dot + C(q, q-dot) q-dot + g(q) = tau + J-transpose F-ext, each term boxed with what it pays for. Bottom: bar charts of the three terms and their sum for both joints of the course arm at one moving state; gravity dominates the shoulder.
+@@ 64
+inertia:
+@@ 65
+accelerating
+@@ 66
+the links
+@@ 67
+Coriolis and
+@@ 68
+centrifugal,
+@@ 69
+∝ speed²
+@@ 70
+gravity:
+@@ 71
+holding
+@@ 72
+the pose
+@@ 73
+the motors'
+@@ 74
+torques
+@@ 75
+Jᵀ F<tspan baseline-shift="sub" font-size="11">ext</tspan>
+@@ 76
+the world
+@@ 77
+pushing on the
+@@ 78
+tool (Day 4)
+@@ 79
+where the torque goes at q = (30°, 45°), q̇ = (1, 2) rad/s, q̈ = (1, −1) rad/s²
+@@ 80
+shoulder, joint 1 (N·m)
+@@ 81
+elbow, joint 2 (N·m, 10× scale)
+@@ 82
+Top: what each term of the manipulator equation pays for. Bottom: the bills at one moving state of the course arm (numbers from the Python below). Gravity is the biggest bill at the shoulder, and the Coriolis torque, −3.96 N·m, is not small even at 1–2 rad/s. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 8.9</a>
+@@ 83
+Run the Euler–Lagrange recipe on an arm with n joints and the answer always has the same shape, the <strong>manipulator equation</strong> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §8.1</a>:
+@@ 84
+M(q) q̈ + C(q, q̇) q̇ + g(q) = τ + J(q)<sup>T</sup> F<sub>ext</sub>
+@@ 85
+Read it as a budget for the motor torques τ. The <strong>mass matrix</strong> M(q) is the n × n inertia the joints feel, including everything each one carries. C(q, q̇)q̇ holds the <strong>Coriolis and centrifugal torques</strong>: quadratic in the joint speeds, they appear because moving one joint changes what the others swing. g(q) is the <strong>gravity torque</strong>. The last term turns a force F<sub>ext</sub> that the world applies at the tool into joint torques, through the Jacobian transpose of <a href="#d4">Day 4</a>. Modern Robotics writes the force the robot applies to the world instead, so its version has the opposite sign <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 8.77</a>.
+@@ 86 attr
+The course arm drawn three times with the shoulder fixed and the elbow at 0, 90 and 180 degrees. The hand's distance from the shoulder is 1.70, 1.22 and 0.30 m, and the inertia joint 1 feels is M11 = 4.89, 3.49 and 2.09 kg·m².
+@@ 87
+joint 1 feels M₁₁ = m₁L₁² + m₂r², with r the hand's distance from the shoulder (kg·m²)
+@@ 88
+elbow mass m₁ = 2 kg
+@@ 89
+hand mass m₂ = 1 kg
+@@ 90
+Folding the elbow pulls the hand mass towards the shoulder, from r = 1.70 m to 0.30 m, so joint 1 feels 4.89, then 3.49, then 2.09 kg·m²: for point masses M₁₁ is just I = Σ m r² from section 1. The off-diagonal M₁₂ couples the joints: accelerating one pushes on the other. That pose dependence is why the matrix is written M(q). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq. 8.9</a>
+@@ 91
+For the course arm of <a href="#d3">Day 3</a> and Day 4 (L<sub>1</sub> = 1.0 m, L<sub>2</sub> = 0.7 m) with point masses m<sub>1</sub> = 2 kg at the elbow and m<sub>2</sub> = 1 kg at the tip, Modern Robotics eq. 8.9 gives, with c<sub>2</sub> = cos θ<sub>2</sub>, s<sub>2</sub> = sin θ<sub>2</sub> and c<sub>12</sub> = cos(θ<sub>1</sub> + θ<sub>2</sub>):
+@@ 92
+g = ( (m₁ + m₂)gL₁ cos θ₁ + m₂gL₂c₁₂,  m₂gL₂c₁₂ )
+@@ 93
+Every entry is linear in the accelerations, quadratic in the speeds and trigonometric in the angles <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 275</a>. In numbers, at q = (θ<sub>1</sub>, θ<sub>2</sub>) = (30°, 45°), q̇ = (1, 2) rad/s and q̈ = (1, −1) rad/s²:
+@@ 94
+M = <span class="mx" style="--n:2"><span>4.48</span><span>0.98</span><span>0.98</span><span>0.49</span></span> kg·m²,   C q̇ = (−3.96, 0.49) N·m,   g = (27.26, 1.78) N·m
+@@ 95
+Gravity dominates joint 1, as the bars at the top of this section show. The Coriolis term is already −3.96 N·m at 1–2 rad/s, about 15% of the total, and it grows with speed squared. <a href="#d6">Day 6</a> turns this model into controllers that cancel M, C and g.
+@@ 96
+Going deeper (optional): two properties every arm shares
+@@ 97
+<em>M(q) is symmetric positive definite.</em> The kinetic energy ½ q̇<sup>T</sup>M(q)q̇ is positive for every motion, so every eigenvalue of M is positive; at the worked pose they are 0.26 and 4.71 kg·m². M can therefore always be inverted, which forward simulation needs: q̈ = M<sup>−1</sup>(τ − Cq̇ − g) <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 275, 279</a>.
+@@ 98
+<em>Ṁ − 2C is skew-symmetric</em>, when C is built from the <strong>Christoffel symbols</strong> of M:
+@@ 99
+C<sub>ij</sub> = Σ<sub>k</sub> Γ<sub>ijk</sub> q̇<sub>k</sub>,   Γ<sub>ijk</sub> = ½ (∂M<sub>ij</sub>/∂q<sub>k</sub> + ∂M<sub>ik</sub>/∂q<sub>j</sub> − ∂M<sub>jk</sub>/∂q<sub>i</sub>)
+@@ 100
+For the course arm this gives C = <span class="mx" style="--n:2"><span>−hq̇₂</span><span>−h(q̇₁ + q̇₂)</span><span>hq̇₁</span><span>0</span></span> with h = m<sub>2</sub>L<sub>1</sub>L<sub>2</sub> sin θ<sub>2</sub>, and at the worked state Ṁ − 2C = <span class="mx" style="--n:2"><span>0</span><span>1.98</span><span>−1.98</span><span>0</span></span>. Skew-symmetry means q̇<sup>T</sup>(Ṁ − 2C)q̇ = 0 for every q̇: the Coriolis and centrifugal torques move energy between joints but never add or remove any. Stability proofs for arm controllers lean on exactly this <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Prop. 8.1</a>.
+@@ 101
+The course arm's M, C and g, the torque for the worked state, the skew-symmetry check, and holding torques for three payloads.
+@@ 102
+5. Holding still: gravity sizes the joints
+@@ 103 attr
+The course arm at shoulder 30 degrees and elbow 45 degrees, with 2 kg at the elbow and 1 + 1 kg at the hand; weight arrows of 19.6 N, and the horizontal lever arms 0.87 m and 1.05 m from the shoulder and 0.18 m from the elbow. The holding torques are 37.54 and 3.55 N·m.
+@@ 104
+2 kg
+@@ 105
+1 + 1 kg
+@@ 106
+holding (30°, 45°) with 1 kg in the hand
+@@ 107
+elbow: only the hand's weight counts
+@@ 108
+shoulder: both weights count
+@@ 109
+weight × horizontal distance
+@@ 110
+from the joint's axis, summed
+@@ 111
+Holding still, each weight's torque is its size times its horizontal distance from the joint. With 1 kg in the hand, the shoulder needs 37.54 N·m but the elbow only 3.55 N·m, because the hand sits almost above the elbow.
+@@ 112
+Set q̇ = q̈ = 0 and the manipulator equation shrinks to τ = g(q), the <strong>holding torque</strong>. Each joint carries everything beyond it, and each weight counts with its horizontal distance from that joint's axis. With a payload m<sub>p</sub> in the hand:
+@@ 113
+τ<sub>2</sub> = (m<sub>2</sub> + m<sub>p</sub>) g L<sub>2</sub> cos(θ<sub>1</sub> + θ<sub>2</sub>)
+@@ 114
+τ<sub>1</sub> = (m<sub>1</sub> + m<sub>2</sub> + m<sub>p</sub>) g L<sub>1</sub> cos θ<sub>1</sub> + τ<sub>2</sub>
+@@ 115
+Stretched out level with 1 kg in the hand, every cosine is 1: τ<sub>1</sub> = 4 × 9.81 × 1.0 + 2 × 9.81 × 0.7 = 39.24 + 13.73 = 52.97 N·m, and τ<sub>2</sub> = 13.73 N·m. Pointing straight up, both are zero. A joint holds a pose only if its motor's limit times its gear ratio covers this. The widget gives the shoulder the 3 N·m motor of section 6 behind 30:1 (90 N·m), and the elbow the same motor behind 6:1 (18 N·m).
+@@ 116
+Try it: drag the hand or use the sliders; the map below the bars shows every pose at once. Then add payload.
+@@ 117
+Notice: at the defaults (stretched out level, 1 kg payload) the shoulder needs 52.97 N·m, 59% of its 90 N·m, and the elbow 13.73 N·m, 76% of its 18 N·m. This pose can hold at most 1.62 kg, and the elbow gives out first; with 1 kg the arm can hold 100% of the poses on the map.
+@@ 118
+The map's diagonal stripes come from the elbow, whose torque depends only on θ<sub>1</sub> + θ<sub>2</sub>, the forearm's angle from level. Payload adds torque linearly but not in proportion: 2 kg needs (69.65, 20.60) N·m, and only 68% of the poses stay holdable. Holding is not free for a motor either: torque means current, and current heats the windings as i<sup>2</sup>R even when nothing moves <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §8.9</a>. That is why gravity compensation, adding g(q) to every command, is the first thing an arm controller does (<a href="#d6">Day 6</a>).
+@@ 119
+Hold a full water bottle against your chest: easy. Now hold it out at arm's length: soon your shoulder burns. The bottle didn't get heavier. It got farther from your shoulder, and the farther a weight is from a joint, the harder that joint has to twist to hold it. Robot joints feel the same, and their motors get warm just holding still.
+@@ 120
+6. Motors and gears: the exchange rate
+@@ 121 attr
+Left: a DC motor as a circuit: supply V, winding resistance R, current i, and the back-EMF k_t omega. Right: torque against speed for MIT's Mini Cheetah motor model at 24 V: a flat 3 N·m current limit up to 170.8 rad/s, then the voltage limit falling to zero at 240 rad/s.
+@@ 122
+back-EMF
+@@ 123
+(back-EMF constant = k<tspan baseline-shift="sub" font-size="11">t</tspan> in SI)
+@@ 124
+MIT Mini Cheetah motor model, 24 V
+@@ 125
+torque (N·m)
+@@ 126
+current limit
+@@ 127
+voltage limit
+@@ 128
+where the motor can work
+@@ 129
+motor speed ω (rad/s)
+@@ 130
+Left: a DC motor as a circuit. Current makes torque; spinning makes the back-EMF that eats into the supply voltage. Right: the limits this gives MIT's Mini Cheetah motor model at 24 V: the current limit (3 N·m) up to the corner at 170.8 rad/s, then the voltage line down to 240 rad/s. The voltage line alone would allow 10.4 N·m at stall. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §8.9</a> <a class="src" href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/common/include/Dynamics/ActuatorModel.h">MIT Cheetah-Software</a>
+@@ 131
+An electric motor turns current into torque, τ = k<sub>t</sub>i, where the <strong>torque constant</strong> k<sub>t</sub> is in N·m/A. Spinning, the motor is also a generator: it produces a <strong>back-EMF</strong> k<sub>t</sub>ω that opposes the supply voltage (in SI units the back-EMF constant equals k<sub>t</sub>). Ignoring the winding's inductance, the voltages around the circuit give the <strong>torque–speed line</strong> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 306–308</a>:
+@@ 132
+Its ends are the <strong>no-load speed</strong> V/k<sub>t</sub> and the <strong>stall torque</strong> k<sub>t</sub>V/R. In practice heat and the motor driver cap the current, which flattens the top. MIT's open-source model of the Mini Cheetah actuator, at 24 V, allows 3 N·m up to 170.8 rad/s, then follows the voltage line to zero at 240 rad/s, about 2,300 rpm <a class="src" href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/common/include/Dynamics/ActuatorModel.h">MIT Cheetah-Software</a>. Its constants include conventions of that code, so treat them as a model, not a datasheet.
+@@ 133 attr
+Left: a small motor gear driving a large joint gear. Right: what an N:1 reduction does, with N = 6: torque times N (3 to 18 N·m), speed divided by N (240 to 40 rad/s), felt rotor inertia times N squared (6.3e-5 to 2.27e-3 kg·m²), power unchanged.
+@@ 134
+motor
+@@ 135
+joint
+@@ 136
+fast and weak → slow and strong
+@@ 137
+an N:1 reduction, here N = 6
+@@ 138
+torque
+@@ 139
+from 3 N·m
+@@ 140
+speed
+@@ 141
+40 rad/s
+@@ 142
+from 240 rad/s
+@@ 143
+felt inertia
+@@ 144
+2.27×10⁻³ kg·m²
+@@ 145
+from 6.3×10⁻⁵ kg·m² (rotor)
+@@ 146
+power
+@@ 147
+unchanged
+@@ 148
+ideal gear; × η ≤ 1 if real
+@@ 149
+rotor energy when the joint turns at ω:
+@@ 150
+An N:1 reduction with the Mini Cheetah's N = 6 and MIT's motor model. Torque and speed trade one for one, but the inertia felt at the joint grows with N², because the rotor's kinetic energy grows with the square of its speed. (The drawing uses 3:1 so the teeth stay visible.) <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §8.9.2</a> <a class="src" href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/common/include/Dynamics/MiniCheetah.h">MIT Cheetah-Software</a>
+@@ 151
+A joint needs slow and strong, so a gear sits in between. A reduction with <strong>gear ratio</strong> N multiplies torque by N and divides speed by N; an ideal gear passes the power through, a real one keeps a fraction η ≤ 1 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 309</a>. The rotor also spins N times faster than the joint, so if the joint turns at ω its kinetic energy is ½J<sub>m</sub>(Nω)² = ½(N²J<sub>m</sub>)ω²: the joint feels it as a <strong>reflected inertia</strong> N²J<sub>m</sub>, which for large N can match the links' own inertia <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 310–311</a>. Push the output by hand and you fight that inertia, plus motor friction multiplied by N. A joint you can move this way, from the output side, is <strong>backdrivable</strong>.
+@@ 152
+Try it: slide the gear ratio or tap a preset, and watch the envelope slide along the dashed constant-power line.
+@@ 153
+Notice: at the Mini Cheetah's 6:1 the joint gets 18.0 N·m and 40.0 rad/s (382 rpm), with full torque up to 28.5 rad/s, and the rotor adds only 2.27×10⁻³ kg·m², 0.46% of what you feel when you push the course arm's 0.49 kg·m² forearm.
+@@ 154
+At 100:1 the same motor gives 300 N·m but only 2.40 rad/s, and its rotor's 0.63 kg·m² is now 56% of the felt inertia: 16.7 times the torque costs 16.7 times the speed and 278 times the felt inertia. Rotor and forearm match at N = √(0.49 / 6.3×10⁻⁵) ≈ 88. Modern Robotics shows a side effect with its own two-link example: with 100:1 gears, M(θ) becomes nearly diagonal, because each joint mostly feels its own rotor <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 311</a>. Many motors spin at 10,000 rpm or more, and robot joints often use ratios of 100 or more <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, p. 310</a>.
+@@ 155
+7. Three ways to build a joint
+@@ 156 attr
+Three actuator schematics. Quasi-direct drive: a big motor and a 6:1 gear driving the link. Harmonic drive: a small motor, a 100:1 strain-wave gear and a torque sensor before the link. Series elastic actuator: motor, gear, then a spring whose twist gives the torque.
+@@ 157
+quasi-direct drive
+@@ 158
+harmonic drive
+@@ 159
+series elastic
+@@ 160
+spring k
+@@ 161
+two angles
+@@ 162
+big motor, small gear
+@@ 163
+torque ≈ N k<tspan baseline-shift="sub" font-size="11">t</tspan> i from current
+@@ 164
+backdrivable
+@@ 165
+e.g. MIT Mini Cheetah
+@@ 166
+strain-wave gear, 100:1
+@@ 167
+torque sensor after it
+@@ 168
+zero backlash
+@@ 169
+e.g. CSG series: 50–160:1
+@@ 170
+motor, gear, soft spring
+@@ 171
+τ = k Δφ from two angles
+@@ 172
+soft and shock-tolerant
+@@ 173
+e.g. NASA Robonaut 2 hip
+@@ 174
+Three answers to the same trade-off. A QDD keeps N low and reads torque from motor current; a harmonic drive goes high and adds a torque sensor; an SEA puts a spring in series and reads torque from its twist. <a class="src" href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">Katz 2019</a> <a class="src" href="https://www.harmonicdrive.net/media/3355/final-vol-1_basics-of-strain-wave-gears_md6698_harmonicdrive_v2.pdf">Harmonic Drive LLC</a> <a class="src" href="https://api.crossref.org/works/10.1109/IROS.1995.525827">Pratt &amp; Williamson 1995</a>
+@@ 175
+The gear ratio sorts robot actuators into families. A <strong>quasi-direct drive (QDD)</strong> pairs a large motor with a low ratio, such as the Mini Cheetah's 6:1 <a class="src" href="https://meche.mit.edu/node/2270">MIT News 2019</a>. Its joints stay backdrivable, and motor current is a usable torque reading, τ ≈ N k<sub>t</sub> i. The Mini Cheetah paper credits its "custom backdriveable modular actuators" with high-bandwidth force control and robustness to impacts; the 9 kg robot reaches 2.45 m/s and does backflips <a class="src" href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">Katz 2019</a>. <a href="#d12">Day 12</a> returns to these legs.
+@@ 176
+A <strong>harmonic drive</strong> (strain-wave gear) packs a high ratio into one compact stage with zero <strong>backlash</strong>, the slack between meshing teeth that lets a joint wobble when its load reverses.
+@@ 177 attr
+Front view of a harmonic drive: an outer rigid circular spline with 202 internal teeth, a thin flexspline with 200 external teeth pushed into an ellipse by an elliptical wave generator, and the two zones where the teeth mesh at the ends of the long axis.
+@@ 178
+circular spline (fixed)
+@@ 179
+rigid ring, 202 teeth inside
+@@ 180
+flexspline (output)
+@@ 181
+thin cup, 200 teeth outside
+@@ 182
+wave generator (input)
+@@ 183
+elliptical cam in a bearing
+@@ 184
+one input turn: flexspline slips 2 teeth
+@@ 185
+ratio = 200 / (202 − 200) = 100:1
+@@ 186
+preload → zero backlash
+@@ 187
+teeth in mesh: ≈18% on each side
+@@ 188
+The wave generator's ellipse pushes the flexspline's teeth into the circular spline in two zones (red). Turning the ellipse once walks those zones around, and the flexspline, with 2 fewer teeth, ends up 2 teeth behind: 200 teeth give 200/2 = 100:1. Teeth drawn at their real count. <a class="src" href="https://www.harmonicdrive.net/media/3355/final-vol-1_basics-of-strain-wave-gears_md6698_harmonicdrive_v2.pdf">Harmonic Drive LLC</a>
+@@ 189
+About 18% of the teeth mesh on each side, preload keeps backlash at zero for the gear's life, and one stage spans 30:1 to 320:1 <a class="src" href="https://www.harmonicdrive.net/media/3355/final-vol-1_basics-of-strain-wave-gears_md6698_harmonicdrive_v2.pdf">Harmonic Drive LLC</a>; the company's CSG component sets and CSF/CSG-GH gearheads come in 50:1 to 160:1 <a class="src" href="https://www.harmonicdrive.net/media/3370/general-catalog.pdf">Harmonic Drive catalog</a>. The costs: torsional compliance and friction remain <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 445–446</a>, the joint is hard to backdrive, and motor current says little about output torque, so force-controlled arms add a torque sensor after the gear (section 8).
+@@ 190
+A <strong>series elastic actuator (SEA)</strong> instead puts a deliberately soft spring between gearbox and link and measures its twist: τ = kΔφ <a class="src" href="https://api.crossref.org/works/10.1109/IROS.1995.525827">Pratt &amp; Williamson 1995</a>. The spring protects the gear from shocks and makes the joint soft to touch, at the price of complexity and fast motion; NASA's Robonaut 2 hip spring meets hard stops after about 0.07 rad <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, pp. 446–447</a>.
+@@ 191
+Family
+@@ 192
+Typical ratio
+@@ 193
+Backdrivable?
+@@ 194
+Torque read from
+@@ 195
+Weak spot
+@@ 196
+Quasi-direct drive
+@@ 197
+low, e.g. 6:1
+@@ 198
+motor current, τ ≈ N k<sub>t</sub> i
+@@ 199
+less torque per motor: 18 vs 300 N·m in the gear widget
+@@ 200
+Harmonic drive
+@@ 201
+30:1 to 320:1 in one stage
+@@ 202
+hardly
+@@ 203
+a torque sensor after the gear
+@@ 204
+friction and torsional compliance
+@@ 205
+Series elastic
+@@ 206
+any gearhead, plus a spring
+@@ 207
+softly, through the spring
+@@ 208
+spring twist, τ = kΔφ
+@@ 209
+complexity, slower motions
+@@ 210
+Backdrivable or torque-sensed joints are what impedance control needs: <a href="#d6">Day 6</a> and <a href="#p-impedance">Hogan 1985</a> show how to make an arm behave like a programmable spring.
+@@ 211
+8. Sensing the body: encoders, IMUs, force and torque
+@@ 212 attr
+Two body sensors. An encoder disc with absolute code rings inside and incremental ticks outside, read by a sensor head. An IMU chip with its x, y and z axes.
+@@ 213
+Encoder: the joint angle
+@@ 214
+Absolute (inner code rings): knows the angle at power-up.
+@@ 215
+Incremental (outer ticks): counts steps from a reference mark.
+@@ 216
+AS5047P: 14 bits, 0.022° per count, ≈ 0.27 mm at the end of a 0.7 m link
+@@ 217
+IMU: 3 gyroscopes + 3 accelerometers
+@@ 218
+Measures turn rates and specific force (gravity included), not position.
+@@ 219
+An uncorrected 1 °/s gyro offset drifts 60° per minute.
+@@ 220
+BMI088: typical offset ±1 °/s; drift ±0.015 °/s per kelvin
+@@ 221
+Encoders and IMUs measure the robot's own motion. The encoder answers "where is the joint?"; the IMU answers "how fast is the body turning and accelerating?", and integrating its small errors makes it drift. <a class="src" href="https://www.infineon.com/row/public/documents/24/49/infineon-as5047p-datasheet-en.pdf">AS5047P datasheet</a> <a class="src" href="https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi088/">Bosch Sensortec</a>
+@@ 222
+Feedback needs measurements of the robot's own body. An <strong>encoder</strong> measures a joint angle. An <strong>absolute encoder</strong> knows the angle the moment it powers up; an <strong>incremental encoder</strong> counts steps from a reference mark, which it must find first. The AS5047P magnetic encoder gives a 14-bit absolute angle, 16,384 counts per turn, plus an incremental output of up to 4,000 steps per turn <a class="src" href="https://www.infineon.com/row/public/documents/24/49/infineon-as5047p-datasheet-en.pdf">AS5047P datasheet</a>. (The part moved from ams OSRAM to Infineon on 1 July 2026, so either name may appear on it.)
+@@ 223
+An <strong>inertial measurement unit (IMU)</strong> combines three gyroscopes, which measure turn rates, and three accelerometers, which measure specific force, acceleration minus gravity, so an IMU lying still reads 1 g upward. A gyro offset integrates into drift: the BMI088's typical lifetime offset of 1 °/s, uncorrected, gives 60° of heading error per minute, and a 10 K temperature change shifts even a calibrated offset by 0.15 °/s <a class="src" href="https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi088/">Bosch Sensortec</a>. <a href="#d8">Day 8</a> fuses IMUs with other sensors to cancel that drift.
+@@ 224 attr
+Two force sensors. A force/torque sensor puck between a robot wrist and a gripper, with force and torque arrows. A joint drawn as motor, gear, torque sensor and link.
+@@ 225
+Force/torque sensor: the wrench at the wrist
+@@ 226
+Six numbers: forces Fx, Fy, Fz and torques Tx, Ty, Tz.
+@@ 227
+ATI Mini45: ±580 N in x and y, ±1,160 N in z, ±20 N·m
+@@ 228
+sensor
+@@ 229
+Joint torque sensor: the torque after the gear
+@@ 230
+It sits after the gear, so gear friction can't corrupt the reading.
+@@ 231
+Franka Research 3: one in each of its 7 joints, read at 1 kHz
+@@ 232
+Force sensing at the wrist and inside the joints. An F/T sensor sees the whole wrench at one point; joint torque sensors see each joint's torque, which is what force control and contact detection need. <a class="src" href="https://www.ati-ia.com/Products/ft/ft_models.aspx?id=Mini45">ATI Mini45</a> <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a>
+@@ 233
+A <strong>force/torque (F/T) sensor</strong> between wrist and tool measures the full wrench, three forces and three torques; the ATI Mini45 reads up to ±580 N sideways, ±1,160 N along its axis and ±20 N·m <a class="src" href="https://www.ati-ia.com/Products/ft/ft_models.aspx?id=Mini45">ATI Mini45</a>. A <strong>joint torque sensor</strong> measures the torque after the gear, so gear friction can't corrupt it. The Franka Research 3 has one in each of its seven joints, and its control interface reads them at 1 kHz (as of Oct 2026) <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a> <a class="src" href="https://frankarobotics.github.io/docs/overview.html">Franka FCI docs</a>.
+@@ 234
+"If the motor can't hold the arm level, it can't get it upright." → Energy builds up over swings: 3 N·m gets the bob to the catch zone at the top in 5.08 s, although holding it level needs 9.81 N·m.
+@@ 235
+"Coriolis terms are a small correction." → At only 1–2 rad/s they are −3.96 N·m of the shoulder's 26.80 N·m, and they grow with speed squared.
+@@ 236
+"A gearbox multiplies power." → It trades speed for torque. At best the power is unchanged, and real gears lose some (η &lt; 1).
+@@ 237
+"Reflected inertia grows with N." → It grows with N²: going from 6:1 to 100:1 multiplies it by 278.
+@@ 238
+"Harmonic drives have no drawbacks." → Zero backlash, yes, but torsional compliance and friction remain.
+@@ 239
+"An IMU tells you where you are." → It measures turn rates and specific force; integrate a 1 °/s gyro offset and the heading drifts 60° per minute.
+@@ 240 attr
+Cheat sheet in six tiles: Newton and Lagrange; pumping energy with a weak motor; the manipulator equation; holding torque; motors and gears; actuator families and sensors.
+@@ 241
+1–2 · Newton and Lagrange
+@@ 242
+τ = I α,  I = m l² for a point mass
+@@ 243
+m l² α + m g l sin θ = τ − b ω
+@@ 244
+3 · Weak motor? Pump energy
+@@ 245
+E = ½ m l² ω² − m g l cos θ
+@@ 246
+Ė = τ ω − b ω²: push with the motion
+@@ 247
+3 N·m, though level needs 9.81 N·m:
+@@ 248
+upright at 5.08 s
+@@ 249
+4 · The manipulator equation
+@@ 250
+M q̈ + C q̇ + g = τ + JᵀF<tspan baseline-shift="sub" font-size="11">ext</tspan>
+@@ 251
+M = Mᵀ, positive definite, depends on q
+@@ 252
+Ṁ − 2C skew: Coriolis does no work
+@@ 253
+course arm: τ = (26.80, 2.77) N·m
+@@ 254
+5 · Holding still: τ = g(q)
+@@ 255
+weight × horizontal lever arm
+@@ 256
+stretched, 1 kg: (52.97, 13.73) N·m
+@@ 257
+pointing straight up: (0, 0)
+@@ 258
+holding costs i²R heat, even at rest
+@@ 259
+6 · Motor through an N:1 gear
+@@ 260
+× N torque, ÷ N speed, × N² inertia
+@@ 261
+6:1 → 18 N·m, 40 rad/s
+@@ 262
+felt rotor 2.27×10⁻³ kg·m²
+@@ 263
+7–8 · Actuators and sensors
+@@ 264
+QDD: low N, backdrivable
+@@ 265
+harmonic: high N, zero backlash
+@@ 266
+SEA: spring in series, τ = k Δφ
+@@ 267
+encoder · IMU · F/T · joint torque
+@@ 268
+The whole day on one card. Numbers are for the 1 kg, 1 m pendulum, the course arm (1.0 m and 0.7 m links, 2 kg and 1 kg point masses) and MIT's Mini Cheetah motor model.
+@@ 269
+Q1. The course arm holds 1 kg stretched out level with τ = (52.97, 13.73) N·m. With a 2 kg payload instead, the elbow torque τ<sub>2</sub> becomes…
+@@ 270
+27.47 N·m, double, because the payload doubled
+@@ 271
+13.73 N·m: the elbow doesn't feel the payload
+@@ 272
+τ<sub>2</sub> = (m<sub>2</sub> + m<sub>p</sub>) g L<sub>2</sub> = (1 + 2) × 9.81 × 0.7 = 20.60 N·m. Doubling the payload doesn't double the torque, because the forearm's own 1 kg stays; 27.47 N·m is what a 3 kg payload needs.
+@@ 273
+Q2. A 1 kg, 1 m pendulum has a motor limited to 3 N·m; holding it level would need 9.81 N·m. What can the motor do?
+@@ 274
+Never lift the bob past 17.8°, where its torque balances gravity
+@@ 275
+Get it upright, by pushing in step with the swing so energy builds up
+@@ 276
+Get it upright, but only if there is no friction at all
+@@ 277
+Reach 90° but never upright
+@@ 278
+Power is τω, so pushing with the motion adds energy at any angle; with the widget's defaults the bob reaches the catch zone at 5.08 s. 17.8° is only where the motor can hold the bob still: even a constant push overshoots to 35.3°.
+@@ 279
+Q3. An arm passes through the same pose twice at constant joint speeds, the second time with every joint twice as fast. Which term of M q̈ + C q̇ + g = τ becomes four times larger?
+@@ 280
+g(q), the gravity torque
+@@ 281
+M(q)q̈, the inertia torque
+@@ 282
+J<sup>T</sup>F<sub>ext</sub>, the contact torque
+@@ 283
+C(q, q̇)q̇, the Coriolis and centrifugal torque
+@@ 284
+C q̇ is quadratic in the joint speeds, so doubling them multiplies it by 4. Gravity depends only on the pose, and M q̈ is zero at constant speed.
+@@ 285
+Q4. A motor gives 3 N·m and spins at up to 240 rad/s. Behind an ideal 6:1 gear, the joint gets…
+@@ 286
+18 N·m, at up to 40 rad/s
+@@ 287
+18 N·m, at up to 240 rad/s
+@@ 288
+3 N·m, at up to 40 rad/s
+@@ 289
+0.5 N·m, at up to 1,440 rad/s
+@@ 290
+Torque is multiplied by N and speed divided by N, so the power stays the same. 18 N·m at 240 rad/s would create power from nothing; 0.5 N·m at 1,440 rad/s is the gear used backwards.
+@@ 291
+Q5. A rotor of 6.3×10⁻⁵ kg·m² drives a joint through a 100:1 gear. How much inertia does it add at the joint?
+@@ 292
+6.3×10⁻³ kg·m²
+@@ 293
+0.63 kg·m²
+@@ 294
+6.3×10⁻⁷ kg·m²
+@@ 295
+6.3 kg·m²
+@@ 296
+Reflected inertia is N²J<sub>m</sub> = 10,000 × 6.3×10⁻⁵ = 0.63 kg·m², more than the course arm's whole forearm (0.49 kg·m²). 6.3×10⁻³ is the slip of multiplying by N instead of N².
+@@ 297
+Q6. The Franka Research 3 knows its motor currents. Why does it also have a torque sensor in each joint?
+@@ 298
+To measure the joint angles more precisely than its encoders
+@@ 299
+Because electric motors have no torque constant
+@@ 300
+To measure the torque after the gear, where gear friction can't corrupt it
+@@ 301
+To notice when the motors overheat
+@@ 302
+Gear friction makes motor current a poor estimate of the torque at the output. A sensor after the gear reads the torque the link really feels, which force control and contact detection need. Motors do have a torque constant (τ = k<sub>t</sub>i); the trouble is the gear between motor and link.
+@@ 303
+Torque is force times lever arm, and τ = Iα. The pendulum obeys ml²α + mgl sin θ = τ − bω, so holding still needs τ = mgl sin θ.
+@@ 304
+Euler–Lagrange builds the equations from two energies: L = K − V, then d/dt ∂L/∂q̇ − ∂L/∂q = τ. Forces that do no work never appear.
+@@ 305
+A torque limit is not a reach limit: pumping energy (dE/dt = τω − bω²) swings a 3 N·m pendulum upright although holding it level needs 9.81 N·m.
+@@ 306
+Every arm obeys M(q)q̈ + C(q, q̇)q̇ + g(q) = τ + J<sup>T</sup>F<sub>ext</sub>. M is symmetric positive definite and changes with the pose; gravity dominates slow motion; Coriolis terms grow with speed squared.
+@@ 307
+A motor gives τ = k<sub>t</sub>i, limited by current and by back-EMF. An N:1 gear multiplies torque by N, divides speed by N and multiplies the rotor's felt inertia by N², so backdrivability falls fast as N grows.
+@@ 308
+QDDs keep N low and read torque from current; harmonic drives give high N with zero backlash but need torque sensors; SEAs read torque from a spring. Encoders, IMUs, F/T sensors and joint torque sensors measure the body.
+@@ 309
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a> (May 2017 preprint), K. M. Lynch and F. C. Park, Cambridge University Press, 2017; ch. 8 and §11.7–11.8 (accessed 2026-10-26).
+@@ 310
+<a href="https://underactuated.csail.mit.edu/pend.html">Underactuated Robotics, ch. 2: The Simple Pendulum</a>, R. Tedrake, MIT, 2024 (accessed 2026-10-26).
+@@ 311
+Cheetah-Software: <a href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/common/include/Dynamics/MiniCheetah.h">MiniCheetah.h</a> and <a href="https://raw.githubusercontent.com/mit-biomimetics/Cheetah-Software/master/common/include/Dynamics/ActuatorModel.h">ActuatorModel.h</a>, MIT Biomimetic Robotics Lab (accessed 2026-10-26).
+@@ 312
+<a href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">Mini Cheetah: A Platform for Pushing the Limits of Dynamic Quadruped Control</a>, B. Katz, J. Di Carlo and S. Kim, ICRA 2019, pp. 6295–6301; abstract via <a href="https://api.semanticscholar.org/graph/v1/paper/DOI:10.1109/ICRA.2019.8793865?fields=title,year,venue,openAccessPdf,externalIds,abstract">Semantic Scholar</a> (accessed 2026-10-26).
+@@ 313
+<a href="https://meche.mit.edu/node/2270">Mini cheetah is the first four-legged robot to do a backflip</a>, J. Chu, MIT News Office, 2019 (accessed 2026-10-26).
+@@ 314
+<a href="https://www.harmonicdrive.net/media/3355/final-vol-1_basics-of-strain-wave-gears_md6698_harmonicdrive_v2.pdf">Basics of Design: Strain Wave Gearing</a>, Harmonic Drive LLC (accessed 2026-10-26).
+@@ 315
+<a href="https://www.harmonicdrive.net/media/3370/general-catalog.pdf">General Catalog</a>, Harmonic Drive LLC (accessed 2026-10-26).
+@@ 316
+<a href="https://api.crossref.org/works/10.1109/IROS.1995.525827">Series elastic actuators</a>, G. A. Pratt and M. M. Williamson, IEEE/RSJ IROS 1995, pp. 399–406; Crossref record (accessed 2026-10-26).
+@@ 317
+<a href="https://www.infineon.com/row/public/documents/24/49/infineon-as5047p-datasheet-en.pdf">AS5047P datasheet</a>, ams OSRAM, hosted by Infineon (accessed 2026-10-26).
+@@ 318
+<a href="https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi088/">BMI088 product page</a>, Bosch Sensortec (accessed 2026-10-26).
+@@ 319
+<a href="https://www.ati-ia.com/Products/ft/ft_models.aspx?id=Mini45">F/T Sensor Mini45</a>, ATI Industrial Automation (accessed 2026-10-26).
+@@ 320
+<a href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka Research 3 datasheet</a>, release 2.6, Franka Robotics, July 2026 (accessed 2026-10-26).
+@@ 321
+<a href="https://frankarobotics.github.io/docs/overview.html">Franka Control Interface: overview</a>, Franka Robotics (accessed 2026-10-26).

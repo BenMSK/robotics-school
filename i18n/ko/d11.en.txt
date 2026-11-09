@@ -1,0 +1,674 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 11</span>
+@@ 2
+Motion planning
+@@ 3
+After today you can turn obstacles into configuration-space obstacles, find a path with A* or random trees, polish and time it, and say what each planner guarantees.
+@@ 4
+About 90 min · Needs Days 3, 4 and 10
+@@ 5
+A planner never moves the robot through the room. It moves one point through configuration space, where each point is a whole pose and every obstacle becomes a forbidden region. A* on a grid searches that space optimally at its resolution, random trees such as RRT scale to many joints, and optimisers such as CHOMP polish a path. A last step adds the clock that turns a path into a trajectory.
+@@ 6
+To get out of a maze, you could draw it on squared paper and keep colouring the square that looks closest to the exit, counting the steps you've already taken: that's A*. Or you could throw pieces of string in random directions and keep each piece that misses the walls, until one reaches the exit: that's RRT. Then you pull the string tight so it stops zigzagging, and decide where to run and where to slow down for a corner.
+@@ 7
+1. The planning problem: paths and trajectories
+@@ 8 attr
+Left: a collision-free path from start to goal between two blocks, marked at s = 0, 0.25, 0.5, 0.75 and 1. Right: the same path as a time-optimal trajectory, with a dot every quarter second; the dots crowd together at the start, the end and the three corners, where the robot is slow. Total time 11.6 s.
+@@ 9
+Path q(s): where to go
+@@ 10
+Trajectory q(t): where and when
+@@ 11
+same curve, any speed · length 10.3 m
+@@ 12
+a dot every 0.25 s: crowded = slow
+@@ 13
+Left: a path is pure geometry, a curve from start (green) to goal (amber) marked by how far along it you are. Right: the same curve with a clock. Dots every 0.25 s crowd together at the start, at the three corners and at the end, where the robot must be slow; the fastest timing takes 11.6 s for the 10.3 m. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 14
+Planning a motion is like planning a road trip: first which roads, then how fast on each. <strong>Motion planning</strong> finds a motion from a start to a goal that avoids obstacles and respects the robot's limits. Its geometric half is the <strong>path</strong>, a curve q(s) of collision-free configurations, with s running from 0 at the start to 1 at the goal. A <strong>trajectory</strong> adds a time scaling s(t): where on the path the robot is at each moment. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 15
+trajectory: q(t) = q(s(t)),  s(0) = 0,  s(T) = 1
+@@ 16
+In the figure, the corners are rounded to a 0.35 m radius, speed is capped at 1.5 m/s and total acceleration at 1 m/s². Each corner then allows only 0.59 m/s, and the fastest timing of the 10.3 m takes 11.6 s. Section 8 shows how it is found.
+@@ 17
+A planner needs the robot's kinematics and shape (<a href="#d3">Day 3</a>), a map of the obstacles (<a href="#d10">Day 10</a>), a start, and a goal, often found by inverse kinematics (<a href="#d4">Day 4</a>). Its result goes to a controller (<a href="#d6">Day 6</a>). Most of today is about finding the path.
+@@ 18
+2. Configuration space: the robot becomes a point
+@@ 19 attr
+Three panels. A disc robot beside a triangular obstacle; the same scene in configuration space, where the obstacle is grown by the robot's radius and the robot shrinks to a point; and the square of a two-link arm's joint angles, whose opposite edges are glued into a torus.
+@@ 20
+Workspace: a disc robot
+@@ 21
+a disc of radius r
+@@ 22
+C-space: robot = point
+@@ 23
+obstacle grown by r
+@@ 24
+2R arm: both angles wrap
+@@ 25
+glue edges
+@@ 26
+θ₁ loop
+@@ 27
+θ₂ loop
+@@ 28
+Left: a disc robot of radius r and a triangular obstacle. Middle: in configuration space the disc shrinks to its centre and the obstacle grows by r, so planning means steering a point around a fatter triangle. Right: both joint angles of a 2-link arm wrap around, so the square of angles has its opposite edges glued: a torus. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.2</a>
+@@ 29
+A <strong>configuration</strong> q fixes where every point of the robot is: (x, y) for a disc robot, the joint angles for an arm. Together they form the configuration space of <a href="#d1">Day 1</a>. The <strong>C-obstacle</strong> C<sub>obs</sub> holds every configuration at which the robot overlaps something, and <strong>free space</strong> C<sub>free</sub> is the rest. A path is a curve through C<sub>free</sub>: the robot has become a point. <a class="src" href="https://doi.org/10.1109/TC.1983.1676196">Lozano-Pérez 1983</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 30
+C = C<sub>free</sub> ∪ C<sub>obs</sub>,  path: q(s) ∈ C<sub>free</sub> for every s ∈ [0, 1]
+@@ 31
+For an arm, C-obstacles have no simple shape. The practical way to see them is to test configurations one by one: forward kinematics (<a href="#d3">Day 3</a>) places the links and a collision test says yes or no. Joint limits count as obstacles too. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 32
+Try it: tap the right panel to pose the arm, or drag its tip on the left and watch the cross move. Drag a disc and the map is recomputed. ▶ Play walks the arm along the shortest path; then switch the goal to (−150°, −30°).
+@@ 33
+Notice: 27.08% of the 129,600 joint-angle cells collide (O1 5.26%, O2 11.72%, O3 10.09%). Free space falls into 2 components, of 49,457 and 45,043 cells. The start (−30°, 60°) reaches the goal (90°, 0°) in 282 one-degree steps. Goal (−150°, −30°) is free but lies in the other component, so no path reaches it.
+@@ 34 attr
+Left: the two-link arm with link 1 parked at 121 degrees, through disc O2, and at minus 75 degrees, through disc O3; at each, link 2 is drawn at twelve angles and every pose collides. Right: the circle of theta-1 values cut by the two bands into two arcs: component A, from minus 63 to 107 degrees, holding the start and goal with 49,457 free cells, and component B, from 135 to 274 degrees, with 45,043.
+@@ 35
+Link 1 alone already collides
+@@ 36
+red: link 1 at θ₁ = 121° and −75°
+@@ 37
+grey: link 2 at every θ₂, all hit
+@@ 38
+Around θ₁: two cuts, two pieces
+@@ 39
+A, holds S and G: θ₁ −63° … 107°
+@@ 40
+49,457 free cells
+@@ 41
+45,043 free cells
+@@ 42
+O3 band
+@@ 43
+O2 band
+@@ 44
+(θ₂ is free)
+@@ 45
+the goal (−150°, −30°) lies in B
+@@ 46
+Why two pieces. Link 1 alone hits O2 for θ<sub>1</sub> from 108° to 134° and O3 from −85° to −64°, whatever θ<sub>2</sub> does, so each makes a full-height band in the map. On the circle of θ<sub>1</sub> values two cuts leave exactly two arcs. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 47
+When start and goal lie in different components, no collision-free path exists, however clever the planner. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> O1 sits 1.34 m from the base, beyond L<sub>1</sub> + r = 1.3 m, so only link 2 can touch it and its C-obstacle is a blob, not a band.
+@@ 48
+To get a sofa through a doorway, shrink the sofa to a dot and fatten every wall by the sofa's size; then just steer the dot. For a round robot the trick is exact. A sofa that turns needs a fattened map for every heading, and an arm needs one for every combination of joint angles.
+@@ 49
+The brute-force map costs 360 × 360 cells for two joints. A six-joint arm on the same 1° grid would need 360<sup>6</sup> ≈ 2 × 10<sup>15</sup>. The rest of the day finds paths without building that map.
+@@ 50
+3. Searching a grid: Dijkstra, A* and greedy
+@@ 51 attr
+Left: a small grid with a wall. A frontier node n is scored by g(n) = 4, the cost of the green route from S, plus h(n) = 6, a Manhattan guess straight through the wall; the true remaining cost is 8. Right: a 4-connected and an 8-connected neighbourhood, and a lattice whose edges are short arcs a car can drive.
+@@ 52
+A* scores a frontier node n
+@@ 53
+g(n) = 4: cost from S so far
+@@ 54
+h(n) = 6: Manhattan, walls ignored
+@@ 55
+h*(n) = 8: the true rest, so h ≤ h*
+@@ 56
+4-connected: steps cost 1,
+@@ 57
+h = Manhattan |dx| + |dy|
+@@ 58
+8-connected: 1 or √2,
+@@ 59
+h = octile distance
+@@ 60
+lattice: edges are arcs
+@@ 61
+a car can drive between
+@@ 62
+(x, y, heading) states
+@@ 63
+Left: A* ranks a frontier node n by g(n), the cost of the best route found from S, plus h(n), a guess of the cost still to go. The Manhattan guess ignores the wall, so it says 6 where the true remainder is 8: it underestimates. Right: two neighbourhoods with their matching heuristics, and a lattice whose edges are short arcs a car can drive. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.4</a>
+@@ 64
+Lay a grid over C-space. Each free cell is a node and neighbouring cells are joined by edges that cost their length, so finding a path means finding the cheapest route through a graph.
+@@ 65
+<strong>Dijkstra's algorithm</strong> keeps an open list of discovered nodes and expands the one with the smallest cost from the start, g(n). <a class="src" href="https://doi.org/10.1007/BF01386390">Dijkstra 1959</a> <strong>A*</strong> adds a <strong>heuristic</strong> h(n), a guess of the remaining cost, and expands the smallest sum f = g + h. It was developed at SRI for Shakey, a mobile robot of 1966–1972 (Paper Bible: <a href="#p-astar">A*</a>). <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a> <a class="src" href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">CHM</a> <strong>Greedy best-first search</strong> ranks by h alone.
+@@ 66
+Dijkstra: least g(n)   ·   A*: least f(n) = g(n) + h(n)   ·   greedy: least h(n)
+@@ 67
+On a 4-connected grid of unit steps the natural heuristic is the <strong>Manhattan distance</strong> |Δx| + |Δy|. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> In the widget, S = (2, 7) and G = (17, 7), so h(S) = 15, but a wall forces a 27-step route.
+@@ 68
+Try it: pick a search and press ▶ Play; the amber outline is the frontier, the red box the node just popped. Tap cells to add or remove walls.
+@@ 69
+Notice: each search stops when the goal is popped. Dijkstra expands 250 of the 254 free cells, A* with Manhattan distance 165, A* with Euclidean distance 211 and greedy best-first 98. Greedy's path is 29 steps; the other three find the optimal 27.
+@@ 70
+Dijkstra floods every cell nearer than the goal. Manhattan A* expands only cells with f ≤ 27. Euclidean distance underestimates more off the goal's row, so more cells qualify. Greedy dives into the cup, close to G as the crow flies, and must escape underneath.
+@@ 71
+A grid assumes the robot can step to any neighbour, but a car can't slide sideways. The fix is to discretize the controls: from each node, drive each of a few steering commands for a short time Δt. The reachable states form a regular pattern in (x, y, heading), a <strong>lattice</strong> of drivable arcs, and A* runs on it unchanged. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.4.2</a> <a href="#d12">Day 12</a> builds the car models.
+@@ 72
+The widget's grid, searched with the same tie-breaking rules.
+@@ 73
+4. Why A* returns the shortest path
+@@ 74
+Try it: step through the six cards; each highlights the part of the graph its step uses.
+@@ 75
+Notice: on the first card g(n′) = 4 and h(n′) = 3, so f(n′) = 7. Only card 3 uses admissibility, to get f(n′) ≤ C* = 8, while the worse route to the goal has f(t) = 10.
+@@ 76
+A heuristic is <strong>admissible</strong> if it never overestimates the true remaining cost h*: h(n) ≤ h*(n). Hart, Nilsson and Raphael proved that A* with an admissible heuristic always finds an optimal path. It is <strong>consistent</strong> if h(m) ≤ c(m, n) + h(n) on every edge; then A* never reopens a closed node, and no algorithm with the same information that is guaranteed optimal expands fewer nodes. <a class="src" href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Hart, Nilsson &amp; Raphael 1968</a>
+@@ 77 attr
+Bar chart of cells expanded on the widget grid. Heuristics that never overestimate: h = 0 (Dijkstra) 250, Euclidean 211, Manhattan 165, and the perfect h* only 28, all returning the optimal 27 steps. Inflated heuristics: 1.5 times Manhattan 131, 3 times Manhattan 107, greedy best-first 98, all returning 29 steps.
+@@ 78
+never overestimates: always the optimal 27 steps
+@@ 79
+h = 0 (Dijkstra)
+@@ 80
+250 · 27 steps
+@@ 81
+Euclidean
+@@ 82
+211 · 27 steps
+@@ 83
+Manhattan
+@@ 84
+165 · 27 steps
+@@ 85
+h = h* (perfect)
+@@ 86
+28 · 27 steps
+@@ 87
+overestimates (w·h, w &gt; 1): fewer cells, longer path
+@@ 88
+1.5 × Manhattan
+@@ 89
+131 · 29 steps
+@@ 90
+3 × Manhattan
+@@ 91
+107 · 29 steps
+@@ 92
+greedy (h only)
+@@ 93
+98 · 29 steps
+@@ 94
+cells expanded on the widget grid until the goal is popped
+@@ 95
+The heuristic dial, computed on the widget's grid. The closer an admissible h gets to the true cost h*, the fewer cells A* expands: 250, 211, 165, and only 28 with h* itself. Inflating h saves work but gives up optimality: 29 steps. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 96
+h = 0 is admissible and gives Dijkstra: safe but blind. A perfect h* walks straight down an optimal path. Multiplying h by a factor above 1 finds paths sooner but loses the guarantee, and greedy search is the extreme case. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 97
+A* on a grid is <strong>resolution-complete</strong>: it finds a path whenever one exists at the grid's resolution. But memory and time grow exponentially with the number of dimensions, so grids suit low-dimensional problems. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Six- and seven-joint arms sample instead.
+@@ 98
+5. Sampling: roadmaps and random trees
+@@ 99 attr
+Probabilistic roadmap in two panels. Left: 46 random collision-free samples among three obstacles, each joined to its nearest neighbours by straight collision-free edges. Right: the start and the goal are linked to nearby roadmap nodes and a graph search finds the thick path.
+@@ 100
+1 · Learn: build a roadmap once
+@@ 101
+46 free samples, each linked to 6 nearest
+@@ 102
+2 · Query: connect, then search
+@@ 103
+dashed: new links · thick: shortest path
+@@ 104
+A probabilistic roadmap, computed for this figure. Left: 46 random collision-free samples, each joined to its 6 nearest neighbours wherever the straight segment is free (147 edges). Right: a query only adds the dashed links from start and goal and searches the finished roadmap. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki et al. 1996</a>
+@@ 105
+Sampling-based planners never build C<sub>obs</sub>. They ask a black box two questions: is this configuration free, and is the straight segment between these two free? That makes them indifferent to the number of joints. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 106
+The <strong>probabilistic roadmap (PRM)</strong> of Kavraki, Švestka, Latombe and Overmars splits the work in two (Paper Bible: <a href="#p-prm">PRM</a>). A learning phase samples configurations, keeps the free ones, and joins each to nearby nodes with a simple, fast local planner, typically its K = 20 nearest by straight lines. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> The result is a <strong>roadmap</strong> of C<sub>free</sub>. A query phase connects start and goal to it and searches it, so one roadmap serves many queries: PRM is a <strong>multi-query</strong> planner. For planar arms with many joints the paper reports queries in "a fraction of a second" after "a few dozen seconds" of learning. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki et al. 1996</a>
+@@ 107 attr
+Left: an RRT with 50 vertices grown from the centre of an empty square, over its Voronoi cells, which are shaded darker the bigger they are; a sample lands in the biggest cell, at the frontier, and the tree steps toward it. Right: RRT-Connect grows a tree from the start and one from the goal through a gap in a wall until they join.
+@@ 108
+RRT: the Voronoi bias
+@@ 109
+sample
+@@ 110
+darker = bigger; 10 biggest cells own 53%
+@@ 111
+RRT-Connect: two trees meet
+@@ 112
+start tree
+@@ 113
+goal tree
+@@ 114
+red ring: where the trees joined
+@@ 115
+Left: an RRT of 50 vertices grown from the centre of an empty 10 m square, over its vertices' Voronoi cells (darker = larger). A uniform sample picks a vertex with probability equal to its cell's area, and the 10 largest cells, all on the frontier, own 53% of the square. Right: RRT-Connect grows trees from the start and the goal; here they met in the gap after 148 iterations. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle, About RRTs</a>
+@@ 116
+A <strong>rapidly-exploring random tree (RRT)</strong> is a <strong>single-query</strong> planner (Paper Bible: <a href="#p-rrt">RRT</a>). Each iteration draws a random sample q<sub>rand</sub>, finds the nearest tree vertex q<sub>near</sub>, steps a distance η toward the sample, and keeps the new vertex if the segment is free. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle 1998</a> Now and then it samples the goal itself: LaValle suggests a probability of 1/100; our widget uses 0.05. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 117
+q<sub>new</sub> = q<sub>near</sub> + η · (q<sub>rand</sub> − q<sub>near</sub>) / ‖q<sub>rand</sub> − q<sub>near</sub>‖
+@@ 118
+Why does such a simple loop explore so fast? Frontier vertices own the big empty Voronoi cells, so they are extended most often. LaValle calls RRT a "Monte-Carlo way of biasing search into largest Voronoi regions". <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle 1998</a> In the figure one vertex in five draws more than half the samples.
+@@ 119
+<strong>RRT-Connect</strong> is a balanced, bidirectional RRT. After one tree extends toward a sample, the other steps straight toward the new vertex as far as it can, trying to connect. <a class="src" href="https://doi.org/10.1109/ROBOT.2000.844730">Kuffner &amp; LaValle 2000</a> <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> MoveIt falls back on it (section 8).
+@@ 120
+A minimal RRT in the widget's world, with an exact segment–rectangle test. NumPy's random numbers differ from the widget's, so the runs differ.
+@@ 121
+6. RRT*: from any path to a short one
+@@ 122 attr
+Two panels about one RRT* insertion. Left: the new vertex has three neighbours within the radius; joining the nearest, a, would cost 6.0 + 0.5 = 6.5, but b gives 5.1 + 0.7 = 5.8, so b becomes the parent. Right: neighbour d reached the start at cost 7.2 through its old parent; through the new vertex it costs 5.8 + 0.6 = 6.4, so its edge is replaced and its subtree gets 0.8 cheaper too.
+@@ 123
+new
+@@ 124
+old parent, 6.0
+@@ 125
+its subtree: −0.8 too
+@@ 126
+new: 5.8
+@@ 127
+1 · Choose the cheapest parent
+@@ 128
+via a (nearest): 6.0 + 0.5 = 6.5
+@@ 129
+via b: 5.1 + 0.7 = 5.8, so b wins
+@@ 130
+2 · Rewire neighbours through it
+@@ 131
+d: 7.2 through its old parent
+@@ 132
+via new: 5.8 + 0.6 = 6.4 &lt; 7.2
+@@ 133
+violet disc: neighbours within r(n) · numbers: path cost from the start (m)
+@@ 134
+The two extra moves RRT* makes after each insertion, inside a radius r(n). Left: the nearest vertex is not the best parent. Right: a neighbour whose route through the new vertex is cheaper changes parent, and everything below it gets cheaper too. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 135
+An RRT never changes an edge once added. Karaman and Frazzoli proved that its cost converges, with probability one, to a value above the optimum. <strong>RRT*</strong> adds the two moves in the figure, the second of which is to <strong>rewire</strong>, and is <strong>asymptotically optimal</strong>: its cost converges to the optimum as samples accumulate (Paper Bible: <a href="#p-rrtstar">RRT*</a>). <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 136
+r(n) = min{ γ · (log n / n)<sup>1/d</sup>, η }
+@@ 137
+γ &gt; (2(1 + 1/d))<sup>1/d</sup> · (μ(X<sub>free</sub>) / ζ<sub>d</sub>)<sup>1/d</sup>
+@@ 138
+n counts vertices, d is the dimension, μ(X<sub>free</sub>) the free area and ζ<sub>d</sub> the unit ball's volume. The radius keeps about log n neighbours: enough to keep improving, cheap enough to stay within a constant factor of RRT. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a> In the widget, 93 m² of free area gives γ &gt; √3 · √(93/π) = 9.42; with γ = 10 the formula gives 1.12 m at n = 500, so the cap η = 0.5 m binds until n ≈ 3,300.
+@@ 139
+Try it: ▶ Play grows both trees from the same samples (the cross is the latest one). Set the iteration to 541, then change the seed, goal bias or η. "Run 30 seeds" reports medians.
+@@ 140
+Notice: with seed 14 both trees first reach the goal at iteration 541, because they share every vertex. RRT's path is 26.9 m, 1.48× the 18.15 m optimum, and stays there; RRT* starts at 25.8 m (1.42×) and reaches 19.45 m (1.072×) by iteration 3,000. Over 500 NumPy seeds the research for this page found a median first solution at iteration 550, at 1.49× the optimum, and over 100 seeds a median of 1.065× for RRT* at iteration 3,000.
+@@ 141
+Guarantee
+@@ 142
+What it promises
+@@ 143
+Examples
+@@ 144
+Can it say "no path"?
+@@ 145
+<strong>Complete</strong>
+@@ 146
+finds a solution in finite time if one exists, and reports failure if none does
+@@ 147
+exact methods for simple geometry, e.g. the visibility graph for a point among polygons
+@@ 148
+Resolution-complete
+@@ 149
+the same, at the resolution of a grid
+@@ 150
+A* on a grid; the BFS in the <code>cspace</code> widget
+@@ 151
+only "none at this resolution"
+@@ 152
+<strong>Probabilistically complete</strong>
+@@ 153
+if a solution exists, the chance of finding it tends to 1 as planning time grows
+@@ 154
+PRM, RRT, RRT-Connect, RRT*
+@@ 155
+no: it can only keep trying
+@@ 156
+These definitions are Lynch and Park's. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> A sampler that has found nothing after a minute may be unlucky, or the problem may have no answer, like the unreachable goal in the <code>cspace</code> widget; even a dense deterministic sampler "may run forever" then. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 157 attr
+Left: the same straight edge, crossing an obstacle, checked point by point. In order from one end, the tenth check is the first to hit; in van der Corput order (ends, middle, quarters, eighths) the seventh check hits. Right: a thin wall can sit between two check points, so every check passes although the edge collides.
+@@ 158
+in order: 0, 1/16, 2/16, …
+@@ 159
+hit at check 10
+@@ 160
+van der Corput: ends, middle, quarters, eighths, …
+@@ 161
+hit at check 7
+@@ 162
+a thin wall can slip
+@@ 163
+between two checks
+@@ 164
+every check is free,
+@@ 165
+yet the edge is not
+@@ 166
+Left: one straight edge that crosses an obstacle, checked point by point. In order from one end, check 10 is the first to hit; in van der Corput order (ends, middle, quarters, eighths) check 7 hits. Right: a wall thinner than the spacing between checks slips through unseen. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 167
+Every RRT iteration checks at least one edge; RRT* checks one per neighbour it considers. "In most motion planning applications, the majority of computation time is spent on collision checking," LaValle writes. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> Not always: nearest-neighbour search can rival it in some settings. <a class="src" href="https://arxiv.org/abs/1607.04800">Kleinbort et al. 2016</a> MoveIt checks an edge at steps of <code>longest_valid_segment_fraction</code> of the state space's extent, for example 0.01, with no continuous collision checking. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt 2026</a> Checking the middle early finds hits sooner. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> Padding the robot keeps thin walls from slipping between checks. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 168
+7. Trajectory optimisation: bend a path into shape
+@@ 169 attr
+Three panels around the same disc obstacle. CHOMP: the first covariant step pushes the whole straight path up in one smooth bump, and later steps bend it around the disc. TrajOpt: around the current path, the distance to the obstacle is replaced by a straight line and each waypoint may move only inside a small trust-region box. STOMP: ten noisy paths are drawn, and their cost-weighted average avoids the disc.
+@@ 170
+CHOMP
+@@ 171
+covariant gradient steps
+@@ 172
+TrajOpt
+@@ 173
+convex pieces + trust region
+@@ 174
+STOMP
+@@ 175
+noisy rollouts, averaged
+@@ 176
+step 1: one smooth bump
+@@ 177
+pale: step 2, dark: 30
+@@ 178
+violet: linear distance
+@@ 179
+amber box: trust region
+@@ 180
+thin: tries, red = hit
+@@ 181
+thick: cost-weighted mean
+@@ 182
+all three: start from a guess, improve it locally, keep the ends fixed
+@@ 183
+Three ways to improve a path around the same disc. CHOMP: the first covariant step lifts the whole straight line in one smooth bump. TrajOpt: near the current path the distance to the obstacle becomes a straight line, and each waypoint may move only inside a small box. STOMP: ten noisy copies of the current path (dashed) are scored, and their cost-weighted average clears the disc. <a class="src" href="https://doi.org/10.1109/ROBOT.2009.5152817">Ratliff et al. 2009</a> <a class="src" href="https://www.roboticsproceedings.org/rss09/p31.html">Schulman et al. 2013</a>
+@@ 184
+Sampled paths zigzag and grid paths are staircases. A <strong>trajectory optimiser</strong> improves a guess, even a colliding one, the way a stretched rubber band settles; it needs that guess, and can get stuck. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <strong>TrajOpt</strong> solves a sequence of convex problems: it linearises collision distances into hinge penalties, limits each step to a trust region, raises the penalty weights in an outer loop, and checks collisions in continuous time. On 7-DOF arms, 18-DOF full-body problems and a 34-DOF Atlas problem it was faster than the OMPL planners and CHOMP it was compared with. <a class="src" href="https://www.roboticsproceedings.org/rss09/p31.html">Schulman et al. 2013</a> ConvexOpt School builds this <a href="https://benmsk.github.io/convexopt-school/#d18">sequential convex programming</a> and <a href="https://benmsk.github.io/convexopt-school/#d19">collision avoidance with convex pieces</a>. <strong>STOMP</strong> needs no gradient: it combines noisy rollouts into a lower-cost trajectory. <a class="src" href="https://moveit.picknik.ai/main/doc/how_to_guides/stomp_planner/stomp_planner.html">MoveIt STOMP guide</a>
+@@ 185
+c(d) = −d + ε/2 if d &lt; 0;  (d − ε)² / (2ε) if 0 ≤ d ≤ ε;  0 beyond
+@@ 186
+ξ stacks the waypoints x<sub>1</sub> … x<sub>30</sub> between two fixed ends. The first sum penalises bending; the second penalises waypoints inside an obstacle (d &lt; 0, d the signed distance to its surface) or within ε of it. In the widget a disc of radius 1.5 m at (5, −0.4) blocks the straight line from (0, 0) to (10, 0), with ε = 0.5 m: U = 8.2402 at the start, all obstacle cost.
+@@ 187
+<strong>CHOMP</strong> follows this gradient in a smoothness metric: with K the second-difference matrix, A<sup>−1</sup> = (K<sup>T</sup>K)<sup>−1</sup> spreads a push on a few waypoints into a smooth bump along the whole path. It can start from a colliding path. <a class="src" href="https://doi.org/10.1109/ROBOT.2009.5152817">Ratliff et al. 2009</a>
+@@ 188
+plain: Δξ = −α · ∇U      covariant: Δξ = −α · A<sup>−1</sup> ∇U,  A = K<sup>T</sup>K
+@@ 189
+Try it: the widget opens on the covariant update at iteration 20. Press ▶ Play to watch it from the start, then switch to plain gradient and play again.
+@@ 190
+Notice: the covariant update clears the disc at iteration 3 and has U = 0.0042 by iteration 20; it converges to 0.0041, with 0.499 m clearance (about ε) and a 1.592 m peak. Plain gradient descent needs 26 iterations to clear the disc, is at U = 1.830 after 20, and after 2,000 still sits at 0.0194, 4.7× the covariant result.
+@@ 191
+Why such a gap? For 30 waypoints A = K<sup>T</sup>K has eigenvalues from 1.05 × 10<sup>−4</sup> to 15.9, a spread of 1.5 × 10<sup>5</sup>. Plain gradient descent must keep α small enough for the stiffest direction (α · 2 · 15.9 &lt; 2, so α &lt; 0.063; the widget uses 0.05), and then the gentle, path-wide directions crawl. The covariant step divides each direction by its own stiffness, so all of them move at a similar pace.
+@@ 192
+8. From path to motion: timing, and the planners you'll use
+@@ 193 attr
+The phase plane of the path from the first figure: distance along the path s on the horizontal axis, speed on the vertical axis. A red velocity limit curve dips at the three corners. The time-optimal profile accelerates at the limit, brakes just in time for each corner, and finishes in 11.6 s; a cautious constant-speed profile takes 17.9 s.
+@@ 194
+s: distance along the path (m)
+@@ 195
+ṡ: speed along the path (m/s)
+@@ 196
+no feasible acceleration above the velocity limit curve
+@@ 197
+full throttle
+@@ 198
+full braking
+@@ 199
+cautious: 0.59 m/s everywhere, 17.9 s
+@@ 200
+time-optimal (thick): 11.6 s
+@@ 201
+The phase plane of the first figure's path: distance along the path across, speed up. Above the red velocity limit curve no feasible acceleration remains; it dips at the three corners. The time-optimal profile (thick) accelerates at the limit and brakes just in time for each dip; the dashed curves are the full-throttle and full-braking integrations it is built from. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §9.4</a>
+@@ 202
+A path still needs a clock. <strong>Time scaling</strong> chooses s(t) so that velocities, accelerations and torques stay within limits. In the (s, ṡ) phase plane, at each point the limits allow accelerations only between L(s, ṡ) and U(s, ṡ), and above the <strong>velocity limit curve</strong> none remain. Since the total time is the integral below, the fastest timing keeps ṡ as high as possible: full acceleration, then full braking, switching just in time. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 203
+T = ∫ ds / ṡ(s),  taken over the whole path
+@@ 204
+Here the corners allow 0.59 m/s; the time-optimal profile takes 11.6 s, and driving everywhere at the corner speed takes 17.9 s. <strong>TOPP-RA</strong> finds time-optimal timings by reachability analysis, solving a small linear program at each path point, and reported a 100% success rate in its tests. <a class="src" href="https://arxiv.org/abs/1707.07239">Pham &amp; Pham 2018</a>
+@@ 205 attr
+Planner taxonomy. The problem becomes a configuration space, attacked by four families: exact methods (complete, low dimensions only), grid search with Dijkstra or A* (resolution-complete, optimal on the graph), sampling-based planners such as PRM and RRT (probabilistically complete) and trajectory optimisers such as CHOMP, TrajOpt and STOMP (local). All hand their path to shortcutting, time scaling and the controller.
+@@ 206
+robot + obstacles + start + goal
+@@ 207
+→ configuration space: C_free and C_obs
+@@ 208
+Exact
+@@ 209
+visibility graph,
+@@ 210
+cell decomposition
+@@ 211
+(simple shapes)
+@@ 212
+complete
+@@ 213
+low dimensions only
+@@ 214
+Grid search
+@@ 215
+grid or lattice
+@@ 216
++ Dijkstra or A*
+@@ 217
+resolution-complete
+@@ 218
+optimal on the graph
+@@ 219
+Sampling
+@@ 220
+roadmaps: PRM, PRM*
+@@ 221
+trees: RRT,
+@@ 222
+RRT-Connect, RRT*
+@@ 223
+probabilistically
+@@ 224
+Optimisation
+@@ 225
+CHOMP, TrajOpt,
+@@ 226
+local: smooth, fast,
+@@ 227
+may get stuck
+@@ 228
+how it works ↑   what it promises ↑
+@@ 229
+path q(s)
+@@ 230
+shortcut, smooth
+@@ 231
+time scaling (TOPP-RA)
+@@ 232
+controller (Day 6)
+@@ 233
+every family hands its result down the same pipeline
+@@ 234
+MoveIt 2: OMPL's sampling planners by default; CHOMP, STOMP as alternatives
+@@ 235
+Four families of planners, sorted by how they work and what they promise. Whichever finds the path, it then goes through the same shortcutting, time scaling and control. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §10.1</a>
+@@ 236
+Real arms usually run <strong>MoveIt 2</strong>, whose default planning library is <strong>OMPL</strong>, the Open Motion Planning Library, a collection of sampling-based planners. With no planner configured, it falls back to RRTConnect (as of Oct 2026). <a class="src" href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">MoveIt source 2026</a> OMPL's planners are probabilistic: the same request can return different paths, none guaranteed globally optimal, and optimising planners converge slowly. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt 2026</a> MoveIt also offers STOMP. <a class="src" href="https://moveit.picknik.ai/main/doc/how_to_guides/stomp_planner/stomp_planner.html">MoveIt STOMP guide</a>
+@@ 237
+<em>"A* is always much faster than Dijkstra."</em> Euclidean A* expands 211 cells to Dijkstra's 250; the big saving needs a tight h.
+@@ 238
+<em>"Greedy best-first is optimal because it heads for the goal."</em> It returned 29 steps where 27 is optimal.
+@@ 239
+<em>"Given time, RRT finds the shortest path."</em> Its cost converges above the optimum; RRT* needs its rewiring.
+@@ 240
+<em>"Probabilistically complete means it reports when there's no path."</em> It can't; only its chance of success tends to 1.
+@@ 241
+<em>"C-obstacles look like the obstacles."</em> For an arm they are bands and blobs on a torus.
+@@ 242
+<em>"A planned path is ready to execute."</em> It still needs a time scaling within the limits.
+@@ 243 attr
+Cheat sheet. Four stages: build the configuration space, plan (A* with f = g + h and an admissible heuristic, RRT, RRT* with its shrinking radius), improve (CHOMP's covariant step converges in about 20 iterations where plain gradient descent is still 4.7 times worse after 2,000), and time the path under the velocity limit curve with TOPP-RA. Below, the widgets' numbers and the four guarantees.
+@@ 244
+1 · C-space
+@@ 245
+q = all joint values
+@@ 246
+C_free = C − C_obs
+@@ 247
+2R arm: a torus
+@@ 248
+ours: 27% blocked,
+@@ 249
+2 free components
+@@ 250
+2 · Plan
+@@ 251
+A*: least f = g + h
+@@ 252
+h ≤ h* ⇒ optimal
+@@ 253
+RRT: grow by η
+@@ 254
+RRT*: rewire within
+@@ 255
+r = γ(log n/n)^(1/d)
+@@ 256
+3 · Improve
+@@ 257
+U = smoothness
+@@ 258
++ obstacle cost
+@@ 259
+plain: −α∇U
+@@ 260
+CHOMP: −αA⁻¹∇U
+@@ 261
+20 vs 2,000+ steps
+@@ 262
+4 · Time it
+@@ 263
+find s(t) under the
+@@ 264
+velocity limit curve
+@@ 265
+bang-bang: full
+@@ 266
+accel, full brake
+@@ 267
+TOPP-RA: one LP/step
+@@ 268
+The day's numbers (from the widgets)
+@@ 269
+expanded
+@@ 270
+Dijkstra 250 · A* Manhattan 165 · A* Euclidean 211 · greedy 98
+@@ 271
+path length
+@@ 272
+27 · 27 · 27 · 29 steps: greedy is not optimal
+@@ 273
+RRT first path
+@@ 274
+≈ 1.5× optimal (median 550 iterations, 500 seeds)
+@@ 275
+RRT* at 3,000
+@@ 276
+≈ 1.065× optimal (median over 100 seeds)
+@@ 277
+CHOMP vs plain
+@@ 278
+converged in ≈ 20 steps; plain still 4.7× worse at 2,000
+@@ 279
+What a planner can promise
+@@ 280
+finds a path in finite time or reports none (exact)
+@@ 281
+the same, at the grid's resolution (grid A*)
+@@ 282
+probabilistically complete
+@@ 283
+P(found) → 1 with time; never says none (RRT)
+@@ 284
+asymptotically optimal
+@@ 285
+cost → optimum as samples grow (RRT*, PRM*)
+@@ 286
+The whole day: build the configuration space, plan, improve, time. The numbers come from this page's widgets; the RRT and RRT* figures are medians from the research for this page. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 287
+Q1. On the widget's 4-connected grid, A* with Manhattan distance expands 165 cells and A* with Euclidean distance 211. Why the difference?
+@@ 288
+Euclidean distance overestimates, so it isn't admissible
+@@ 289
+Both are admissible, but Manhattan is closer to the true cost, so fewer cells look promising
+@@ 290
+Manhattan distance breaks ties toward the start
+@@ 291
+Square roots make the Euclidean search slower
+@@ 292
+Both never overestimate on a 4-connected grid, so both find the optimal 27 steps. Manhattan is exact on an empty grid, Euclidean is smaller for every cell off the goal's row, so more cells have f ≤ 27 and get expanded. Time per node has nothing to do with the number of expansions.
+@@ 293
+Q2. What does it mean for a heuristic to be admissible?
+@@ 294
+It never underestimates the remaining cost
+@@ 295
+It equals the true remaining cost
+@@ 296
+It satisfies h(m) ≤ c(m, n) + h(n) on every edge
+@@ 297
+It never overestimates the remaining cost
+@@ 298
+Admissible means h(n) ≤ h*(n), which is what the optimality theorem of Hart, Nilsson and Raphael needs. The triangle inequality is consistency, a stronger condition that also rules out reopening closed nodes.
+@@ 299
+Q3. In the <code>cspace</code> widget, goal (−150°, −30°) is collision-free, yet no path reaches it. Why?
+@@ 300
+Link 1's two full-height bands cut the torus into two free components, and the goal is in the other one
+@@ 301
+The 1° grid is too coarse to find the narrow passage
+@@ 302
+The goal is outside the arm's reach
+@@ 303
+The path would have to cross θ = 180°, which is not allowed
+@@ 304
+Link 1 alone hits O3 for θ<sub>1</sub> ∈ [−85°, −64°] and O2 for θ<sub>1</sub> ∈ [108°, 134°], whatever θ<sub>2</sub> is, and on the torus two such bands leave exactly two free pieces. Crossing ±180° is allowed: the edges are glued, which is why the outer strips join.
+@@ 305
+Q4. Why does an RRT spread into unexplored space so quickly?
+@@ 306
+It samples near obstacles first
+@@ 307
+It runs A* between samples
+@@ 308
+Frontier vertices own the largest Voronoi cells, so uniform samples pick them most often
+@@ 309
+The goal bias pulls it outward
+@@ 310
+A sample extends the vertex whose Voronoi cell contains it, so a vertex is chosen with probability equal to its cell's area; in the figure the 10 largest of 50 cells own 53% of the square. Goal bias pulls toward a single point and doesn't explain the spread.
+@@ 311
+Q5. In the <code>rrt</code> widget (γ = 10, d = 2, η = 0.5 m), what neighbour radius does RRT* use when the tree has 500 vertices?
+@@ 312
+γ·√(ln 500 / 500) = 10 × √0.0124 = 1.12 m, but the radius is min{1.12, η} = 0.5 m; the cap binds until about 3,300 vertices. 1.12 m forgets the cap, 0.11 m forgets γ.
+@@ 313
+Q6. If a planning group has no planner configured, which OMPL planner does MoveIt 2 fall back to (as of Oct 2026)?
+@@ 314
+PRM
+@@ 315
+RRTConnect
+@@ 316
+MoveIt's OMPL interface sets the default to <code>geometric::RRTConnect</code>, a bidirectional RRT that usually connects quickly. RRT* is asymptotically optimal but converges slowly, and CHOMP is not an OMPL planner.
+@@ 317
+Plan in configuration space, where the robot is a point. Discs grow by the robot's radius; for an arm, C-obstacles are bands and blobs on a torus. Separate free components mean no path exists.
+@@ 318
+Dijkstra expands by g, A* by f = g + h, greedy by h. An admissible h (h ≤ h*) keeps A* optimal, a consistent one means no reopening, and a tighter h means fewer expansions: 250, 211, 165 on our grid.
+@@ 319
+Sampling planners only need a collision checker. PRM builds a reusable roadmap, RRT grows a tree with a Voronoi bias, RRT-Connect grows two. They are probabilistically complete and can never report "no path".
+@@ 320
+RRT's cost converges to a value above the optimum. RRT* picks the best parent and rewires within r = min{γ(log n / n)<sup>1/d</sup>, η}, and is asymptotically optimal.
+@@ 321
+Optimisers polish locally: CHOMP's covariant step converges in about 20 iterations where plain gradient descent crawls. Time scaling under the velocity limit curve (TOPP-RA) then turns the path into a trajectory.
+@@ 322
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch and F. C. Park, Cambridge University Press, 2017 (May 2017 preprint), chapters 9 and 10 (accessed 2026-10-26).
+@@ 323
+<a href="https://lavalle.pl/planning/ch5.pdf">Planning Algorithms, chapter 5: Sampling-Based Motion Planning</a>, S. M. LaValle, Cambridge University Press, 2006 (accessed 2026-10-26).
+@@ 324
+<a href="https://doi.org/10.1109/TC.1983.1676196">Spatial Planning: A Configuration Space Approach</a>, T. Lozano-Pérez, IEEE Transactions on Computers C-32(2):108–120, 1983 (bibliographic record only).
+@@ 325
+<a href="https://doi.org/10.1007/BF01386390">A note on two problems in connexion with graphs</a>, E. W. Dijkstra, Numerische Mathematik 1:269–271, 1959 (bibliographic record only).
+@@ 326
+<a href="https://doi.org/10.1109/TSSC.1968.300136">A Formal Basis for the Heuristic Determination of Minimum Cost Paths</a>, P. E. Hart, N. J. Nilsson and B. Raphael, IEEE Transactions on Systems Science and Cybernetics 4(2):100–107, 1968; <a href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">course-hosted copy</a> (accessed 2026-10-26).
+@@ 327
+<a href="https://www.computerhistory.org/revolution/artificial-intelligence-robotics/13/289">Shakey</a>, Computer History Museum (accessed 2026-10-26).
+@@ 328
+<a href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Probabilistic Roadmaps for Path Planning in High-Dimensional Configuration Spaces</a>, L. E. Kavraki, P. Švestka, J.-C. Latombe and M. H. Overmars, IEEE Transactions on Robotics and Automation 12(4):566–580, 1996; abstract page (accessed 2026-10-26).
+@@ 329
+<a href="https://lavalle.pl/rrt/about.html">About RRTs</a>, S. M. LaValle (accessed 2026-10-26); the original report is Rapidly-exploring random trees: A new tool for path planning, TR 98-11, Iowa State University, 1998.
+@@ 330
+<a href="https://doi.org/10.1109/ROBOT.2000.844730">RRT-Connect: An Efficient Approach to Single-Query Path Planning</a>, J. J. Kuffner and S. M. LaValle, ICRA 2000, pp. 995–1001.
+@@ 331
+<a href="https://arxiv.org/abs/1105.1186">Sampling-based Algorithms for Optimal Motion Planning</a>, S. Karaman and E. Frazzoli, International Journal of Robotics Research 30(7):846–894, 2011 (accessed 2026-10-26).
+@@ 332
+<a href="https://arxiv.org/abs/1607.04800">Collision detection or nearest-neighbor search? On the computational bottleneck in sampling-based motion planning</a>, M. Kleinbort, O. Salzman and D. Halperin, arXiv 1607.04800, 2016 (accessed 2026-10-26).
+@@ 333
+<a href="https://doi.org/10.1109/ROBOT.2009.5152817">CHOMP: Gradient optimization techniques for efficient motion planning</a>, N. Ratliff, M. Zucker, J. A. Bagnell and S. Srinivasa, ICRA 2009, pp. 489–494.
+@@ 334
+<a href="https://www.roboticsproceedings.org/rss09/p31.html">Finding Locally Optimal, Collision-Free Trajectories with Sequential Convex Optimization</a>, J. Schulman et al., Robotics: Science and Systems 2013 (accessed 2026-10-26).
+@@ 335
+<a href="https://moveit.picknik.ai/main/doc/how_to_guides/stomp_planner/stomp_planner.html">STOMP Motion Planner</a>, MoveIt documentation (accessed 2026-10-26); the method is from M. Kalakrishnan et al., <a href="https://doi.org/10.1109/ICRA.2011.5980280">STOMP</a>, ICRA 2011, pp. 4569–4574.
+@@ 336
+<a href="https://arxiv.org/abs/1707.07239">A New Approach to Time-Optimal Path Parameterization Based on Reachability Analysis</a>, H. Pham and Q.-C. Pham, IEEE Transactions on Robotics 34(3):645–659, 2018 (accessed 2026-10-26).
+@@ 337
+<a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">OMPL Planner</a> tutorial and <a href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">ompl_interface.cpp source</a>, MoveIt (PickNik), main branch (accessed 2026-10-26).

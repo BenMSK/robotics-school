@@ -1,0 +1,204 @@
+@@ 1
+<span class="eyebrow">2015 · Mur-Artal, Montiel &amp; Tardós · IEEE T-RO</span>
+@@ 2
+ORB-SLAM: A Versatile and Accurate Monocular SLAM System
+@@ 3
+One kind of image feature, three parallel threads and a ruthlessly pruned map let a single camera track, map, relocalize and close loops in real time.
+@@ 4
+ORB-SLAM tracks a single moving camera and builds a sparse 3-D map in real time by using the same ORB image features for tracking, mapping, relocalization and loop closing, running those jobs in three threads, and keeping only the keyframes and points that prove useful.
+@@ 5
+You walk through a new town with one eye shut, taking photos. You remember special corners: a red letterbox, a crooked sign. A fast helper checks each new photo: "which corners do I know? Then we are here." A slower helper adds new corners to the map and rubs out the blurry ones. A third helper keeps asking, "have we been here before?" When she spots the red letterbox again she knows the walk has come full circle, and she straightens the whole map so the two ends meet.
+@@ 6 attr
+A camera looks at two objects along the same pair of rays: a small object at depth d and an object three times larger at depth 3 d. Both fill exactly the same part of the image, so a single camera cannot tell which one is there.
+@@ 7
+same image either way: one camera cannot tell
+@@ 8
+camera
+@@ 9
+small and near
+@@ 10
+large and far
+@@ 11
+3 d in total
+@@ 12
+The reason monocular SLAM is hard. A camera measures directions, not distances, so a scene and a copy three times larger and three times farther away give identical images. The map of a single camera has no metres in it, and its scale slowly drifts as errors pile up.
+@@ 13
+A single camera is the cheapest sensor a robot can carry, and by 2015 several systems could track one. The paper's own account of the best known, PTAM, is that it was "limited to small scale operation" and lacked loop closing. What was missing was one system that did everything: run in real time, indoors and outdoors, in small and large scenes, start up without help, recover when lost, and close loops (<a href="#d10">Day 10</a>). <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a>
+@@ 14 attr
+Block diagram of ORB-SLAM. Tracking: extract ORB, initial pose estimation or relocalisation, track local map, new keyframe decision. Local mapping: keyframe insertion, recent map point culling, new point creation, local bundle adjustment, local keyframe culling. Loop closing: candidate detection, compute Sim3, loop fusion, optimize essential graph. In the middle, the map and the place recognition database.
+@@ 15
+<a class="src" href="https://arxiv.org/abs/1502.00956">Figure 1, Mur-Artal 2015</a> The whole system. Read it clockwise from the top left: every frame goes through Tracking; some frames become keyframes and go down the right side through Local Mapping; each keyframe is then checked for loops along the bottom. All three share the map in the middle.
+@@ 16
+Three design choices carry the paper.
+@@ 17
+<strong>One feature for every job.</strong> <strong>ORB</strong> features are corners with a 256-bit binary descriptor that survives rotation and scale changes. They are quick to compute (a median of 11 ms per image in the paper's timing table), so the same features can serve tracking, mapping, relocalization and loop detection. Nothing has to be extracted twice.
+@@ 18
+<strong>Three threads.</strong> Tracking must answer for every frame. Mapping and loop closing may take longer, so they run beside it.
+@@ 19
+<strong>Survival of the fittest.</strong> The system is "generous in the spawning but very restrictive in the culling": it adds keyframes and points freely, then deletes those that turn out redundant or unreliable. The map grows only when the camera sees something new. <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a>
+@@ 20 attr
+Two views of the same reconstruction of an office. Left: the covisibility graph, a dense band of green edges between keyframes around the map points. Right: the essential graph, a thin green outline with far fewer edges and one red loop-closure edge.
+@@ 21
+<a class="src" href="https://arxiv.org/abs/1502.00956">Figure 2, Mur-Artal 2015</a> The same office sequence as two graphs over the keyframes. Left: the covisibility graph, with an edge wherever two keyframes share enough map points. Right: the Essential Graph, a thinned version that still spans every keyframe. Loop correction runs on the thin one.
+@@ 22
+<strong>Tracking, every frame.</strong> Extract about 1,000 ORB corners over 8 scale levels (scale factor 1.2). Estimate the camera pose from the previous frame, or relocalize by place recognition if tracking was lost. Match against the local map, refine the pose, and decide whether this frame should become a <strong>keyframe</strong>. Median time: 30.57 ms.
+@@ 23
+<strong>Local mapping, every keyframe.</strong> Add the keyframe to the <strong>covisibility graph</strong> (an edge joins keyframes that share at least 15 map points). Remove weak recent points, triangulate new ones, run a local <strong>bundle adjustment</strong> (a joint least-squares refinement of nearby cameras and points; median 296 ms), then delete redundant keyframes.
+@@ 24
+<strong>Loop closing.</strong> Compare the keyframe with all others using a bag of binary words (DBoW2). For a candidate, compute a similarity transform, <strong>Sim(3)</strong>: rotation, translation and scale, 7 degrees of freedom. Fuse the duplicated points, then optimize the pose graph over the <strong>Essential Graph</strong>: a spanning tree, plus covisibility edges with at least 100 shared points, plus the loop edges.
+@@ 25
+<strong>Automatic start.</strong> Two models are fitted to the first matches in parallel: a homography H (right for flat or distant scenes) and a fundamental matrix F (right for general ones). Each gets a score S, and the system picks H if R<sub>H</sub> &gt; 0.45, otherwise F. <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a>
+@@ 26 attr
+A map of a college campus path before and after loop closure. Before: the two ends of the green trajectory are apart and joined by a blue line. After: the ends coincide, and red map points lie along both sides of the join.
+@@ 27
+<a class="src" href="https://arxiv.org/abs/1502.00956">Figure 5, Mur-Artal 2015</a> Before and after one loop closure. Left: the blue line joins two places that the system has recognized as the same, and the gap between them is the accumulated drift. Right: the correction has been spread along the trajectory (green) and the two ends meet. Red is the local map used for tracking; after the closure it extends along both sides of the loop.
+@@ 28
+Try it: this widget is the back end of a loop closure in miniature, with 2-D poses and no scale. Press Gauss–Newton step and watch the square close; then switch the loop edge off and step again.
+@@ 29
+Notice: dead reckoning ends 0.776 m and 16.0° away from the start, with an RMSE of 0.388 m against the true square and χ² = 124.26. The first Gauss–Newton step brings the RMSE to 0.110 m and the second to 0.069 m. H is 51 × 51, and 51 of its 289 blocks are nonzero: the same sparsity that lets ORB-SLAM optimize thousands of keyframes in seconds.
+@@ 30 attr
+Bar chart for KITTI sequence 09 of the error left after closing the loop and the time spent. No loop closing: 48.77 metres. Full bundle adjustment with 20 iterations: 49.90 metres in 14.64 seconds. Full bundle adjustment with 100 iterations: 18.82 metres in 72.16 seconds. Essential Graph only: 8.36 metres in 0.48 seconds. Essential Graph plus 20 iterations of bundle adjustment: 7.22 metres in 13.40 seconds.
+@@ 31
+KITTI 09 after the loop closes: remaining error (bar) and time spent
+@@ 32
+no loop closing
+@@ 33
+full BA, 20 iterations
+@@ 34
+full BA, 100 iterations
+@@ 35
+Essential Graph only
+@@ 36
+Essential Graph + BA (20)
+@@ 37
+Why the Essential Graph matters, from the paper's Table VI. Optimizing the thin graph takes half a second and leaves 8.36 m of error over a path several hundred metres across. Brute-force bundle adjustment needs 72 s to do worse. <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015, Table VI</a>
+@@ 38
+TUM RGB-D sequence
+@@ 39
+PTAM
+@@ 40
+LSD-SLAM
+@@ 41
+fr1_xyz
+@@ 42
+0.90 cm
+@@ 43
+1.15 cm
+@@ 44
+9.00 cm
+@@ 45
+fr2_xyz
+@@ 46
+0.30 cm
+@@ 47
+0.20 cm
+@@ 48
+2.15 cm
+@@ 49
+fr1_desk
+@@ 50
+1.69 cm
+@@ 51
+lost
+@@ 52
+10.65 cm
+@@ 53
+fr3_long_office
+@@ 54
+3.45 cm
+@@ 55
+38.53 cm
+@@ 56
+Keyframe trajectory error (RMSE) on four of the indoor sequences in the paper's Table III. PTAM is slightly better on one easy sequence and loses track on the harder two.
+@@ 57
+<strong>Breadth.</strong> The evaluation covers 27 sequences: hand-held, on a robot and on a car.
+@@ 58
+<strong>Outdoors.</strong> On the KITTI driving sequences the error was 6.68 m on sequence 00 (a 564 × 496 m area), 8.23 m on 05 and 3.36 m on 07. Sequence 08 has no loops, so its drift stays: 46.58 m. Sequence 01, a highway with few nearby features, could not be processed.
+@@ 59
+<strong>Getting lost and found.</strong> In a relocalization test with people walking through the scene, ORB-SLAM relocalized in 77.9% of frames and PTAM in none. <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a>
+@@ 60
+ORB-SLAM was released as open source and became the reference feature-based visual SLAM system: the one that new methods are compared against. Two successors kept the design and widened it.
+@@ 61
+<strong>ORB-SLAM2 (2017)</strong> added stereo and RGB-D cameras, which make the scale observable, and was tested on 29 sequences in real time on a CPU. <a class="src" href="https://arxiv.org/abs/1610.06475">Mur-Artal 2017</a>
+@@ 62
+<strong>ORB-SLAM3 (2021)</strong> added an inertial sensor (IMU), fisheye lenses and a multi-map "Atlas" that starts a new map when lost and merges maps when a place is seen again. Its stereo-inertial error averages about 3.5 cm on the EuRoC drone flights, against 5.1 cm for BASALT (which did not finish every flight), 11.9 cm for Kimera and 13.8 cm for VINS-Fusion in the same table, and 9 mm in the hand-held TUM-VI room sequences. Its IMU start-up reaches 5% scale error in 2 s and 1% in 15 s. <a class="src" href="https://arxiv.org/abs/2007.11898">Campos 2021</a>
+@@ 63
+It is also a building block outside SLAM research. The hand-held UMI gripper of <a href="#d13">Day 13</a> uses a camera's IMU and ORB-SLAM3 to recover the gripper's 6-DoF path, which turns a person's demonstration into robot training data. <a class="src" href="https://arxiv.org/abs/2402.10329">Chi 2024</a>
+@@ 64
+<strong>No metres.</strong> With one camera the scale is unobservable. Loop closures correct its drift, but the absolute scale never appears, and without loops the drift stays (KITTI 08). <a class="src" href="https://arxiv.org/abs/1502.00956">Mur-Artal 2015</a>
+@@ 65
+<strong>It needs texture.</strong> Feature-based tracking fails on blank walls, in blur, or where everything is far away, as on the KITTI highway.
+@@ 66
+<strong>A mostly static world.</strong> The map assumes points do not move. The system tolerated walking people in the tests, but it does not model them.
+@@ 67
+<strong>A sparse map.</strong> The output is a cloud of points for localization. Planning a path needs surfaces or occupancy, which have to come from elsewhere (<a href="#d10">Day 10</a>).
+@@ 68
+<strong>Still drifts outdoors.</strong> Even ORB-SLAM3 with stereo and IMU reports 32 m of error on the 2.7 km TUM-VI "outdoors1" sequence. <a class="src" href="https://arxiv.org/abs/2007.11898">Campos 2021</a>
+@@ 69
+Start with Figure 1 and Section III (the system overview). Keep the figure open while reading Sections V to VII, one per thread.
+@@ 70
+Then Section VIII for the experiments. Table VI, on loop-closing strategies, is short and the most instructive.
+@@ 71
+For ORB-SLAM3, read its Sections III and IV and Table II.
+@@ 72
+Notation: KF is a keyframe, BA is bundle adjustment, θ<sub>min</sub> is the number of shared points needed for a covisibility edge. SE(3) is a rigid motion (6 degrees of freedom); Sim(3) adds scale (7).
+@@ 73
+A trap: an X in the tables means tracking was lost, not an error of zero.
+@@ 74
+Q1. Why does monocular ORB-SLAM close loops with a Sim(3) transform (7 degrees of freedom) instead of a rigid SE(3) one (6)?
+@@ 75
+Sim(3) is faster to compute
+@@ 76
+ORB descriptors are not rotation invariant
+@@ 77
+A single camera cannot observe scale, so the scale drifts and has to be corrected too
+@@ 78
+The camera's focal length changes during the run
+@@ 79
+By the time the camera returns, its map may be, say, 10% too small. A rigid transform can line up position and orientation but not size. The seventh degree of freedom is the scale factor.
+@@ 80
+Q2. On KITTI 09, Essential Graph optimization took 0.48 s and left 8.36 m of error; 100 iterations of full bundle adjustment took 72.16 s and left 18.82 m. How do they compare?
+@@ 81
+The Essential Graph is about 150 times faster and leaves less than half the error
+@@ 82
+The Essential Graph is faster but leaves about twice the error
+@@ 83
+Bundle adjustment is about 150 times faster
+@@ 84
+They take the same time; only the error differs
+@@ 85
+72.16 / 0.48 ≈ 150, and 8.36 / 18.82 ≈ 0.44. Bundle adjustment started far from the answer and converged slowly; the pose graph spreads the loop error along the trajectory in one cheap solve.
+@@ 86
+Q3. Which thread decides whether the current frame becomes a keyframe?
+@@ 87
+Local mapping
+@@ 88
+Loop closing
+@@ 89
+Place recognition
+@@ 90
+Tracking
+@@ 91
+In Figure 1 the last box of the Tracking thread is "New KeyFrame Decision". Local mapping receives the keyframes that tracking hands over, and may later delete some.
+@@ 92
+Q4. The camera turns quickly towards a blank white wall. What is most likely to happen?
+@@ 93
+The map's scale doubles
+@@ 94
+Too few ORB features can be matched, so tracking is lost until the camera sees a known place again
+@@ 95
+A false loop closure is triggered
+@@ 96
+Nothing: bundle adjustment fills in the missing features
+@@ 97
+A feature-based system needs corners, and blur and blank surfaces remove them. The system then waits in relocalization mode. Bundle adjustment can refine measurements; it cannot invent them.
+@@ 98
+R. Mur-Artal, J. M. M. Montiel, J. D. Tardós, "ORB-SLAM: A Versatile and Accurate Monocular SLAM System", IEEE Transactions on Robotics 31(5):1147–1163, 2015. <a href="https://arxiv.org/abs/1502.00956">arXiv:1502.00956</a> · <a href="https://arxiv.org/html/1502.00956">HTML</a> · <a href="https://doi.org/10.1109/TRO.2015.2463671">DOI</a> (accessed 2026-11-09)
+@@ 99
+R. Mur-Artal, J. D. Tardós, "ORB-SLAM2: An Open-Source SLAM System for Monocular, Stereo, and RGB-D Cameras", IEEE Transactions on Robotics 33(5):1255–1262, 2017. <a href="https://arxiv.org/abs/1610.06475">arXiv:1610.06475</a> (accessed 2026-10-26)
+@@ 100
+C. Campos, R. Elvira, J. J. Gómez Rodríguez, J. M. M. Montiel, J. D. Tardós, "ORB-SLAM3: An Accurate Open-Source Library for Visual, Visual–Inertial, and Multimap SLAM", IEEE Transactions on Robotics 37(6):1874–1890, 2021. <a href="https://arxiv.org/abs/2007.11898">arXiv:2007.11898</a> · <a href="https://arxiv.org/html/2007.11898">HTML</a> (accessed 2026-11-09)
+@@ 101
+D. Gálvez-López, J. D. Tardós, "Bags of Binary Words for Fast Place Recognition in Image Sequences", IEEE Transactions on Robotics 28(5):1188–1197, 2012. <a href="https://doi.org/10.1109/TRO.2012.2197158">DOI</a> · <a href="https://github.com/dorian3d/DBoW2">DBoW2 code</a> (accessed 2026-10-26)
+@@ 102
+C. Chi et al., "Universal Manipulation Interface: In-The-Wild Robot Teaching Without In-The-Wild Robots", 2024. <a href="https://arxiv.org/abs/2402.10329">arXiv:2402.10329</a> (accessed 2026-10-26)

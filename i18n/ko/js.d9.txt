@@ -1,0 +1,420 @@
+@@ pinhole3d
+"Pinhole camera: the 3-D scene and the picture it takes"
+==
+"Pinhole camera: 3-D 장면과 찍힌 이미지"
+@@ pinhole3d
+"Left: a camera (violet) 0.55 m above a z-up floor, its viewing pyramid (indigo), a 0.5 m cube and three points. Right: the 640 × 480 image. The red ring follows the cube's near bottom corner."
+==
+"왼쪽: z축이 위인 바닥에서 0.55 m 위에 있는 카메라(보라), viewing pyramid(남색), 0.5 m 정육면체, 점 세 개. 오른쪽: 640 × 480 이미지. 빨간 고리는 정육면체의 가까운 아래 꼭짓점을 따라갑니다."
+@@ pinhole3d
+"3-D view: a camera above a floor grid with its viewing pyramid and image plane, a cube 2 m ahead, three coloured points, and a dashed ray from the camera to the cube's near bottom corner"
+==
+"3-D 뷰: 바닥 격자 위의 카메라와 viewing pyramid, image plane, 2 m 앞의 정육면체, 색이 다른 점 세 개, 카메라에서 정육면체의 가까운 아래 꼭짓점으로 가는 점선 ray"
+@@ pinhole3d
+"camera"
+==
+"카메라"
+@@ pinhole3d
+"The camera's 640 by 480 image with the projected cube, three points and the highlighted corner"
+==
+"투영된 정육면체, 점 세 개, 강조한 꼭짓점이 보이는 카메라의 640 × 480 이미지"
+@@ pinhole3d
+"what the camera sees (640 × 480 px)"
+==
+"카메라에 보이는 이미지 (640 × 480 px)"
+@@ pinhole3d
+"near bottom corner (u, v)"
+==
+"가까운 아래 꼭짓점 (u, v)"
+@@ pinhole3d
+"cube corners in the image"
+==
+"이미지 안의 꼭짓점"
+@@ pinhole3d
+'<p class="small">Near bottom corner: X<sub>w</sub> = '
+==
+'<p class="small">가까운 아래 꼭짓점: X<sub>w</sub> = '
+@@ pinhole3d
+"behind the camera"
+==
+"카메라 뒤"
+@@ pinhole3d
+"outside the image"
+==
+"이미지 밖"
+@@ pinhole3d
+" of 8"
+==
+" / 8"
+@@ pinhole3d
+"zoom out or step back"
+==
+"f를 줄이거나 뒤로 물러나기"
+@@ pinhole3d
+"camera pan (left +)"
+==
+"카메라 pan (왼쪽 +)"
+@@ pinhole3d
+"camera tilt (down +)"
+==
+"카메라 tilt (아래 +)"
+@@ pinhole3d
+"camera shift right"
+==
+"카메라 오른쪽 이동"
+@@ pinhole3d
+"cube distance"
+==
+"정육면체 거리"
+@@ d9derive
+"A pinhole flips the image"
+==
+"pinhole을 지나 뒤집히는 이미지"
+@@ d9derive
+"Side view: a point P in front of a wall with a pinhole O; its ray lands on an image plane a distance f behind the hole, below the axis"
+==
+"옆에서 본 모습: pinhole O가 뚫린 벽 앞의 점 P. 점의 ray는 구멍 뒤 거리 f에 있는 image plane의 축 아래쪽에 떨어집니다"
+@@ d9derive
+"image is"
+==
+"이미지는"
+@@ d9derive
+"upside down"
+==
+"거꾸로"
+@@ d9derive
+"A hole lets exactly one ray through from each point. The ray from P = (X, Z) keeps going in a straight line and lands a distance f behind the hole, on the other side of the axis:"
+==
+"구멍은 각 점에서 ray를 정확히 하나만 통과시킵니다. P = (X, Z)에서 나온 ray는 직선으로 나아가 구멍 뒤 거리 f, 축의 반대쪽에 떨어집니다:"
+@@ d9derive
+"Worked: f = 500 px, X = 0.5 m and Z = 2.0 m put the image point 125 px from the axis, on the far side. The minus sign is the flip: the picture is upside down. Software flips it back, so from now on we use a <em>virtual</em> image plane the same distance f <em>in front</em> of the hole."
+==
+"계산 예: f = 500 px, X = 0.5 m, Z = 2.0 m이면 이미지 점은 축에서 125 px 떨어진 반대쪽에 맺힙니다. 음의 부호가 뒤집힘을 뜻합니다. 그림이 거꾸로 맺히는 것입니다. 소프트웨어가 이를 다시 뒤집으므로, 이제부터는 구멍 <em>앞</em>쪽 같은 거리 f에 있는 <em>virtual</em> image plane을 씁니다."
+@@ d9derive
+"Similar triangles"
+==
+"닮은 삼각형"
+@@ d9derive
+"The two triangles O–f–x and O–Z–X share the angle at O, so their sides are in proportion"
+==
+"두 삼각형 O–f–x와 O–Z–X는 O의 각을 공유하므로 변의 비가 같습니다"
+@@ d9derive
+"virtual image plane, f in front"
+==
+"virtual image plane (앞쪽 f)"
+@@ d9derive
+"The small amber triangle (O, f, x) and the big blue one (O, Z, X) share the angle at O and both have a right angle on the axis. Similar triangles have proportional sides:"
+==
+"작은 주황색 삼각형 (O, f, x)와 큰 파란색 삼각형 (O, Z, X)는 O의 각을 공유하고 둘 다 축 위에 직각이 있습니다. 닮은 삼각형은 변의 비가 같습니다:"
+@@ d9derive
+"Worked: f = 500 px, X = 0.5 m, Z = 2.0 m gives x = 500·0.5/2 = 125 px. Double the distance and the image of the same offset halves: that is perspective."
+==
+"계산 예: f = 500 px, X = 0.5 m, Z = 2.0 m이면 x = 500·0.5/2 = 125 px입니다. 거리를 두 배로 늘리면 같은 offset의 상은 절반이 됩니다. 이것이 perspective입니다."
+@@ d9derive
+"Millimetres to pixels"
+==
+"밀리미터에서 픽셀로"
+@@ d9derive
+"One row of pixels from u = 0 to 640: the principal point at 320 and the projected point at 445"
+==
+"u = 0부터 640까지의 픽셀 한 행: principal point는 320, 투영된 점은 445"
+@@ d9derive
+"one row of the image"
+==
+"이미지의 한 행"
+@@ d9derive
+"c_x: where the axis hits"
+==
+"c_x: 축이 닿는 곳"
+@@ d9derive
+"A sensor counts pixels, not millimetres. Divide f by the pixel width to get f<sub>x</sub> in pixels (and by the pixel height for f<sub>y</sub>). Pixel numbering starts at the top-left corner, so add the principal point (c<sub>x</sub>, c<sub>y</sub>), the pixel where the optical axis hits:"
+==
+"센서는 밀리미터가 아니라 픽셀을 셉니다. f를 픽셀 폭으로 나누면 픽셀 단위의 f<sub>x</sub>가 되고, 픽셀 높이로 나누면 f<sub>y</sub>가 됩니다. 픽셀 번호는 왼쪽 위 모서리에서 시작하므로, optical axis가 닿는 픽셀인 principal point (c<sub>x</sub>, c<sub>y</sub>)를 더합니다:"
+@@ d9derive
+"One matrix: K"
+==
+"행렬 하나로: K"
+@@ d9derive
+"The intrinsic matrix K times the camera-frame point gives lambda times the pixel; the last row makes lambda equal to Z"
+==
+"intrinsic matrix K에 camera frame의 점을 곱하면 픽셀의 lambda배가 됩니다. 마지막 행에서 lambda는 Z와 같아집니다"
+@@ d9derive
+"last row:"
+==
+"마지막 행:"
+@@ d9derive
+"Stack both equations and a 1 into one matrix product. The intrinsic matrix K holds the five numbers that describe the camera itself: f<sub>x</sub>, f<sub>y</sub>, c<sub>x</sub>, c<sub>y</sub> and a skew s, which is 0 for almost every modern sensor."
+==
+"두 식과 1을 쌓아 행렬 곱 하나로 만듭니다. intrinsic matrix K에는 카메라 자체를 기술하는 숫자 다섯 개가 들어 있습니다. f<sub>x</sub>, f<sub>y</sub>, c<sub>x</sub>, c<sub>y</sub>, 그리고 요즘 센서에서는 거의 언제나 0인 skew s입니다."
+@@ d9derive
+"The vector on the left is the pixel in homogeneous coordinates: scaled by λ, and you divide by the last entry to read it. The worked point gives K·(0.5, 0.25, 2) = (890, 605, 2), and dividing by 2 returns (445, 302.5)."
+==
+"왼쪽 벡터는 homogeneous coordinates로 쓴 픽셀입니다. λ만큼 커져 있으므로 마지막 성분으로 나누어 읽습니다. 계산 예의 점은 K·(0.5, 0.25, 2) = (890, 605, 2)이고, 2로 나누면 (445, 302.5)가 됩니다."
+@@ d9derive
+"Add the camera's pose: [R | t]"
+==
+"카메라 pose 더하기: [R | t]"
+@@ d9derive
+"A world frame, a camera frame, and a point P with its position seen from each"
+==
+"world frame, camera frame, 그리고 각각에서 본 점 P의 위치"
+@@ d9derive
+"camera"
+==
+"카메라"
+@@ d9derive
+"X_w (world coordinates)"
+==
+"X_w (world 좌표)"
+@@ d9derive
+"So far the point was given in the camera's own frame. Usually we know it in a world frame. The extrinsics R (3×3) and t (3×1) move it into the camera frame, exactly the frame change of <a href=\"#d2\">Day 2</a>:"
+==
+"지금까지 점은 카메라 자신의 frame에서 주어졌습니다. 보통은 world frame에서 점을 압니다. extrinsics R (3×3)과 t (3×1)이 점을 camera frame으로 옮기며, <a href=\"#d2\">Day 2</a>의 frame 변환과 똑같습니다:"
+@@ d9derive
+"Worked: a second camera 0.1 m to the right has R = I and t = (−0.1, 0, 0). The same point lands at u = 500·0.4/2 + 320 = 420 instead of 445. That 25 px shift is the stereo disparity of Section 4."
+==
+"계산 예: 오른쪽으로 0.1 m 떨어진 두 번째 카메라는 R = I, t = (−0.1, 0, 0)입니다. 같은 점이 445 대신 u = 500·0.4/2 + 320 = 420에 떨어집니다. 이 25 px 이동이 4절의 stereo disparity입니다."
+@@ d9derive
+"What is lost: depth"
+==
+"잃어버리는 것: depth"
+@@ d9derive
+"Three points at depths 1, 2 and 3 m on one ray through the pinhole all land on the same pixel"
+==
+"pinhole을 지나는 한 ray 위, depth 1, 2, 3 m의 세 점이 모두 같은 픽셀에 떨어집니다"
+@@ d9derive
+"(X, Z) = (0.25, 1), (0.5, 2), (0.75, 3): same pixel"
+==
+"(X, Z) = (0.25, 1), (0.5, 2), (0.75, 3): 같은 픽셀"
+@@ d9derive
+"Dividing by Z throws depth away. Every point on one ray through the pinhole lands on the same pixel, so one image cannot tell a small near object from a big far one. Going back from a pixel needs the depth from somewhere else (stereo, a depth camera, LiDAR):"
+==
+"Z로 나누면 depth가 사라집니다. pinhole을 지나는 한 ray 위의 점은 모두 같은 픽셀에 떨어지므로, 이미지 한 장으로는 가까운 작은 물체와 먼 큰 물체를 구분할 수 없습니다. 픽셀에서 거꾸로 돌아가려면 depth를 다른 곳(stereo, depth 카메라, LiDAR)에서 얻어야 합니다:"
+@@ d9derive
+"Count the unknowns: K has 5 numbers and the pose has 6, so the 3×4 matrix K[R | t] has 11 degrees of freedom: 12 entries, minus one because scaling the whole matrix changes nothing after the division by λ."
+==
+"미지수를 세어 봅시다. K에 숫자 5개, pose에 6개가 있으므로 3×4 행렬 K[R | t]의 degrees of freedom은 11입니다. 성분은 12개지만, 행렬 전체의 scale을 바꿔도 λ로 나누고 나면 달라지지 않으므로 하나를 뺍니다."
+@@ d9derive
+"Derivation: from a 3-D point to a pixel"
+==
+"유도: 3-D 점에서 픽셀까지"
+@@ d9derive
+"Six steps from similar triangles to the full projection λ[u v 1]ᵀ = K[R | t][X Y Z 1]ᵀ, with the worked point (0.5, 0.25, 2.0) m and f = 500 px."
+==
+"닮은 삼각형에서 전체 projection λ[u v 1]ᵀ = K[R | t][X Y Z 1]ᵀ까지 여섯 단계로, 계산 예의 점 (0.5, 0.25, 2.0) m과 f = 500 px를 씁니다."
+@@ stereo
+"Stereo: depth from disparity, and why its error grows as Z²"
+==
+"Stereo: disparity에서 얻는 depth와, 오차가 Z²로 커지는 이유"
+@@ stereo
+"Two rectified cameras B apart see a point at depth Z. Left: the geometry (schematic: depth drawn on a square-root scale). Right: the depth error δZ ≈ Z²·δd/(f·B) over 0–5 m. Defaults are a RealSense D435 at 848 px wide."
+==
+"B만큼 떨어진 rectified 카메라 두 대가 depth Z의 점을 봅니다. 왼쪽: 기하 구조(개략도: depth는 제곱근 스케일로 그림). 오른쪽: 0–5 m에서의 depth 오차 δZ ≈ Z²·δd/(f·B). 기본값은 폭 848 px의 RealSense D435입니다."
+@@ stereo
+"Left: two cameras, their image planes and rays to a point at depth Z. Right: a chart of depth error against depth"
+==
+"왼쪽: 카메라 두 대, image plane, depth Z의 점으로 가는 ray. 오른쪽: depth에 따른 depth 오차 차트"
+@@ stereo
+"depth error δZ at this Z"
+==
+"이 Z에서의 depth 오차 δZ"
+@@ stereo
+"δZ at 1 / 2 / 4 m"
+==
+"1 / 2 / 4 m에서의 δZ"
+@@ stereo
+"depth error δZ (mm)"
+==
+"depth 오차 δZ (mm)"
+@@ stereo
+"dashed: D435 at 848 px"
+==
+"점선: D435, 848 px"
+@@ stereo
+"over 126 px: too close, no depth"
+==
+"126 px 초과: 너무 가까워 depth 없음"
+@@ stereo
+"inside Min-Z"
+==
+"Min-Z 안쪽"
+@@ stereo
+"× 4 each time Z doubles"
+==
+"Z가 2배 될 때마다 × 4"
+@@ stereo
+"largest disparity searched: 126 px"
+==
+"탐색하는 최대 disparity: 126 px"
+@@ stereo
+"match error δd"
+==
+"matching 오차 δd"
+@@ stereo
+"point depth Z"
+==
+"점의 depth Z"
+@@ stereo
+"ZED 2i-like (f estimated)"
+==
+"ZED 2i급 (f는 추정)"
+@@ lidar
+"2-D LiDAR scan of a room"
+==
+"방의 2-D LiDAR scan"
+@@ lidar
+"Each beam travels until it hits a wall or the box. A hit within the max range becomes a point; noise σ jitters its range. Drag the robot (violet), or use the pose buttons."
+==
+"각 beam은 벽이나 상자에 닿을 때까지 나아갑니다. max range 안에서 닿으면 point가 되고, noise σ가 그 거리를 흔듭니다. 로봇(보라)을 드래그하거나 pose 버튼을 쓰세요."
+@@ lidar
+"Top view of an L-shaped room with a box, a robot, its LiDAR beams and the resulting points, plus a zoomed inset where the 0 degree beam lands"
+==
+"L자 방을 위에서 본 모습: 상자, 로봇, LiDAR beam, 그 결과인 point, 그리고 0도 beam이 닿는 곳을 확대한 inset"
+@@ lidar
+"zoom on the 0° hit"
+==
+"0° hit 확대"
+@@ lidar
+"box shown: 1 m × 1 m"
+==
+"표시 영역: 1 m × 1 m"
+@@ lidar
+"beam with a return"
+==
+"return이 있는 beam"
+@@ lidar
+"no return (too far)"
+==
+"return 없음 (너무 멂)"
+@@ lidar
+"point, with noise"
+==
+"point (noise 포함)"
+@@ lidar
+"robot: drag it"
+==
+"로봇: 드래그"
+@@ lidar
+"no return at 0°"
+==
+"0°에서 return 없음"
+@@ lidar
+"points returned"
+==
+"돌아온 point 수"
+@@ lidar
+"nearest wall"
+==
+"가장 가까운 벽"
+@@ lidar
+"spacing where the 0° beam lands"
+==
+"0° beam이 닿는 곳의 간격"
+@@ lidar
+nret+" of "+n+" beams"
+==
+"beam "+n+"개 중 "+nret+"개"
+@@ lidar
+n+" beams at "+res+"° steps"
+==
+res+"° step, beam "+n+"개"
+@@ lidar
+(n-nret)+" beam"+(n-nret===1?"":"s")+" return nothing"
+==
+"beam "+(n-nret)+"개 return 없음"
+@@ lidar
+"shortest true range"
+==
+"실제 거리의 최솟값"
+@@ lidar
+"r·Δθ at "+b0.t.toFixed(2)+" m"
+==
+b0.t.toFixed(2)+" m에서 r·Δθ"
+@@ lidar
+"angular step Δθ"
+==
+"각도 step Δθ"
+@@ lidar
+"new noise draw"
+==
+"noise 새로 뽑기"
+@@ nms
+"Non-maximum suppression, one round at a time"
+==
+"Non-maximum suppression, 한 라운드씩"
+@@ nms
+"A detector proposed 8 boxes for one class (cup or box) on a 640 × 480 image. NMS keeps the best-scoring box, deletes its close duplicates, and repeats. Tap two boxes to see their IoU."
+==
+"detector가 640 × 480 이미지에서 한 class(컵 또는 상자)에 대해 box 8개를 제안했습니다. NMS는 score가 가장 높은 box를 남기고, 가까운 중복을 지운 뒤 반복합니다. box 두 개를 눌러 IoU를 확인하세요."
+@@ nms
+"A toy image with a box-shaped object, two overlapping cups and eight detection boxes, each tagged with its name and score"
+==
+"상자 모양 물체, 겹친 컵 두 개, detection box 여덟 개가 있는 장난감 이미지. 각 box에 이름과 score 태그가 붙어 있습니다"
+@@ nms
+"kept after NMS"
+==
+"NMS 후 남은 box"
+@@ nms
+"IoU of the chosen pair"
+==
+"선택한 쌍의 IoU"
+@@ nms
+"Round "+(step+1)+" of "+rounds.length+": keep "+nm(cur.i)+" (score "+BX[cur.i].sc.toFixed(2)+"). "
+==
+"라운드 "+(step+1)+" / "+rounds.length+": "+nm(cur.i)+" 유지 (score "+BX[cur.i].sc.toFixed(2)+"). "
+@@ nms
+"IoU with "
+==
+"IoU: "
+@@ nms
+"No boxes left to compare. "
+==
+"비교할 box가 없습니다. "
+@@ nms
+"Above "+th.toFixed(2)+", so suppress "+sup.map(c=>nm(c.j)).join(", ")+"."
+==
+th.toFixed(2)+" 초과이므로 "+sup.map(c=>nm(c.j)).join(", ")+" 억제."
+@@ nms
+"Nothing above "+th.toFixed(2)+", nothing suppressed."
+==
+th.toFixed(2)+" 초과 없음, 억제 없음."
+@@ nms
+" Next round starts from "+nm(rounds[step+1].i)+"."
+==
+" 다음 라운드는 "+nm(rounds[step+1].i)+"부터 시작합니다."
+@@ nms
+"Done at threshold "+th.toFixed(2)+": "+kept.length+" boxes kept ("+kept.join(", ")+")"
+==
+"threshold "+th.toFixed(2)+"에서 완료: box "+kept.length+"개 유지 ("+kept.join(", ")+")"
+@@ nms
+"; "+sups.length+" suppressed ("+sups.map(j=>nm(j)+" by "+nm(by[j][0])+", IoU "+t2(by[j][1])).join("; ")+")."
+==
+"; "+sups.length+"개 억제 ("+sups.map(j=>nm(j)+": "+nm(by[j][0])+"에 억제, IoU "+t2(by[j][1])).join("; ")+")."
+@@ nms
+"; nothing suppressed."
+==
+"; 억제 없음."
+@@ nms
+keep.length+" boxes: "+keep.map(nm).join(", ")
+==
+"box "+keep.length+"개: "+keep.map(nm).join(", ")
+@@ nms
+"mean over IoU 0.50, 0.55, …, 0.95"
+==
+"IoU 0.50, 0.55, …, 0.95 평균"
+@@ nms
+"Step ▶"
+==
+"한 step ▶"
+@@ nms
+"Run to end"
+==
+"끝까지 실행"
+@@ nms
+"Show ground truth"
+==
+"ground truth 표시"
+@@ nms
+"↺ Start over"
+==
+"↺ 처음부터"

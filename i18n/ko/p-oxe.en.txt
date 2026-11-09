@@ -1,0 +1,174 @@
+@@ 1
+<span class="eyebrow">2023 · Open X-Embodiment Collaboration · arXiv</span>
+@@ 2
+Open X-Embodiment: Robotic Learning Datasets and RT-X Models
+@@ 3
+Pool 60 robot datasets from 22 kinds of robot into one format and train one policy on the lot: on small datasets it beats each lab's own method by 50% on average.
+@@ 4
+Robot data from different labs and different robot bodies can be merged into one training set, and a large enough policy trained on the mixture does better on each robot than a policy trained on that robot's data alone.
+@@ 5
+Every school keeps its own small pile of homework, written in its own secret code. No school can learn much from its little pile. Open X-Embodiment got 34 labs to rewrite their piles in one shared code and stack them into a single library. A robot brain that studies the whole library does better at each school's own homework than a brain that saw only that school's pile, as long as the brain is big enough to hold it all.
+@@ 6
+Language and vision models became general by training one big model on everything. Robotics did the opposite: one model per robot, per task, per lab, each trained on a small dataset in its own file format with its own cameras and its own definition of an action. Even a large single-lab effort such as RT-1 had about 130,000 episodes, all from one fleet of 13 robots. <a class="src" href="https://arxiv.org/abs/2212.06817">Brohan 2022</a> Nobody knew whether data from a different robot body, a different <strong>embodiment</strong>, would help or hurt.
+@@ 7 attr
+A collage of robot camera frames from many datasets around a central panel that reads: 1 million episodes from 311 scenes, 34 research labs across 21 institutions, 22 embodiments, 527 skills, 60 datasets
+@@ 8
+<a class="src" href="https://arxiv.org/abs/2310.08864">Figure 1, OXE 2023</a> The dataset at a glance. Read the centre panel: 1M episodes, 22 embodiments, 527 skills, 60 datasets, from 34 labs at 21 institutions. The frames around it are samples of the member datasets.
+@@ 9
+Stop arguing about whether cross-robot data helps and run the experiment at scale. Gather the datasets that already exist, convert them to one format, train known architectures on the mixture, and send the resulting model back to the contributing labs to test on their own robots against their own best method.
+@@ 10 attr
+A two-step pipeline. Step 1: 60 datasets from 22 robot types and 34 labs are converted to one format, RLDS episodes, with one resized camera view per dataset and a 7-dimensional end-effector action in 256 bins. Step 2: one policy is trained on the mixture and tested in each lab. RT-1-X, 35 million parameters, gains 50 percent over each lab's own method on small datasets but scores 73 percent against RT-1's 92 on the large Google dataset. RT-2-X, a 55 billion parameter vision-language model, roughly triples skills that come from another robot's data and scores 91 percent on the Google dataset.
+@@ 11
+Step 1: make 60 datasets look like one
+@@ 12
+60 datasets
+@@ 13
+22 robot types
+@@ 14
+34 labs
+@@ 15
+one format
+@@ 16
+RLDS episodes
+@@ 17
+(tfrecord files)
+@@ 18
+one camera view
+@@ 19
+per dataset,
+@@ 20
+resized
+@@ 21
+7-D action
+@@ 22
+end-effector move
+@@ 23
++ grip, 256 bins
+@@ 24
+Step 2: train one policy on the mixture, test it in each lab
+@@ 25
+RT-1-X
+@@ 26
+35M parameters · robot data from 9 arms
+@@ 27
+RT-2-X
+@@ 28
+55B VLM · robot + web data, about 1:1
+@@ 29
++50% over each lab's own method (small data)
+@@ 30
+but 73% vs RT-1's 92% on the big Google set
+@@ 31
+about 3× on skills from another robot's data
+@@ 32
+and 91% on the big Google set
+@@ 33
+The whole paper in two steps. The alignment is deliberately coarse: every robot's action is squeezed into the same 7 numbers, but coordinate frames are not matched, so the same vector can mean different motions on different robots. <a class="src" href="https://arxiv.org/abs/2310.08864">OXE 2023</a>
+@@ 34
+<strong>One format.</strong> All 60 datasets are converted to RLDS, an episode format stored as tfrecord files.
+@@ 35
+<strong>One view.</strong> Each dataset contributes one canonical camera image, resized to a common resolution.
+@@ 36
+<strong>One action shape.</strong> Each dataset's actions are mapped to a 7-number end-effector vector (x, y, z, roll, pitch, yaw, gripper, or their rates), normalized per dataset and discretized into 256 bins, as in <a href="#p-rt2">RT-2</a>. Coordinate frames are deliberately left unaligned.
+@@ 37
+<strong>Two models.</strong> RT-1-X is the 35M-parameter RT-1 architecture trained on a mixture from 9 manipulators. RT-2-X is the 55B RT-2 model, co-fine-tuned on the robot mixture and web data at about 1:1.
+@@ 38
+<strong>Test at home.</strong> Each lab evaluates on its own robot against its own "Original Method" and against RT-1 trained on its data alone.
+@@ 39 attr
+Five charts describing the dataset: a, number of datasets per robot embodiment, led by Franka; b, share of scenes per embodiment; c, share of trajectories per embodiment, led by xArm, Google Robot and Kuka iiwa; d, common skills, led by picking, moving, pushing and placing; e, common objects by category
+@@ 40
+<a class="src" href="https://arxiv.org/abs/2310.08864">Figure 2, OXE 2023</a> What is in the pool. Compare (b) and (c): Franka arms supply the most varied scenes, but a few large datasets (xArm, Google Robot, Kuka) supply most of the trajectories. Panel (d) shows how lopsided the skills are: picking and placing dominate.
+@@ 41 attr
+Architecture diagram: images and an instruction feed RT-1-X, a FiLM EfficientNet followed by a transformer, or RT-2-X, a vision transformer and large language model with a de-tokenizer; both output a discrete action that means different things on three robots running at 10, 3 and 5 hertz
+@@ 42
+<a class="src" href="https://arxiv.org/abs/2310.08864">Figure 3, OXE 2023</a> The two models. Look at the right edge: the same discrete action slots mean velocities at 10 Hz on one robot, position and rotation changes at 3 Hz on another, and position changes with no rotation at 5 Hz on a third.
+@@ 43
+Try it: switch Show to "Episodes / trajectories" to find this dataset among its neighbours, then hover or tap a point for its stated size.
+@@ 44
+Notice: in trajectories, OXE is 7.7× RT-1, ten months later (Dec 2022 → Oct 2023), and OpenVLA's training set is 7.5× RT-1 (970,000 against 130,000). In hours, π0's 10,000 h is 28.6× DROID's 350 h, and the 20 million hours of video behind NVIDIA's Cosmos is 2,000× π0's robot data.
+@@ 45 attr
+Bar chart of success in five labs and their mean for the original method, RT-1 trained on that lab's data, and RT-1-X: kitchen manipulation 43, 48, 63; cable routing 24, 18, 56; door opening 53, 65, 80; Autolab UR5 53, 25, 45; task-agnostic play 33, 68, 72; mean 41, 44, 63
+@@ 46
+<a class="src" href="https://arxiv.org/abs/2310.08864">Figure 4, OXE 2023</a> Small-data labs. In each group the rainbow bar is RT-1-X, trained on everyone's data. It wins in four of the five labs, and the mean rises from 41 (original methods) and 44 (RT-1 alone) to 63. The UR5 lab is the exception: its own method scores 53 against 45.
+@@ 47
+<strong>Small datasets:</strong> RT-1-X's mean success is 50% higher than the original methods'.
+@@ 48
+<strong>Large datasets:</strong> the small model underfits. On the Google Robot tasks RT-1-X falls to 73% from RT-1's 92%, and on Bridge to 27% from 40%. The 55B RT-2-X holds 91% and reaches 50%.
+@@ 49
+<strong>Skills from another robot:</strong> on tasks that appear only in the Bridge data (a different arm), run on the Google Robot, RT-2-X scores 75.8% against RT-2's 27.3%, about 3×. Remove Bridge from training and it drops to 42.8%.
+@@ 50
+<strong>Ablations:</strong> a 5B model trained from scratch scores 0%; with image history 44.4% against 14.5% without.
+@@ 51
+It released the largest open robot dataset of its time, more than 1 million trajectories, and made training across embodiments the normal thing to do. <a class="src" href="https://robotics-transformer-x.github.io/">OXE 2023</a> Octo trained on 800,000 of its trajectories, and OpenVLA and <a href="#p-pi0">π0</a> draw on it for their training mixtures. <a class="src" href="https://arxiv.org/abs/2405.12213">Octo 2024</a> <a class="src" href="https://arxiv.org/abs/2406.09246">Kim 2024</a> The Bridge experiment is still the cleanest evidence that a skill can move from one robot body to another. <a href="#d14">Day 14</a> uses it for exactly that.
+@@ 52
+The robots are all arms with a camera and a gripper. The authors say the experiments "do not consider robots with very different sensing and actuation modalities".
+@@ 53
+Generalization to a robot that is absent from the data is not studied, and there is no rule for when transfer will be positive.
+@@ 54
+The training mixture used 9 of the 22 embodiments.
+@@ 55
+The action alignment is coarse: the same 7 numbers can produce different motions on different robots.
+@@ 56
+Counts vary by where you look: 21 institutions or 34 labs; "1M+" trajectories here, 1.4M in DROID's comparison table. <a class="src" href="https://arxiv.org/abs/2403.12945">Khazatsky 2024</a>
+@@ 57
+Skip the author list, which runs to hundreds of names. Read Fig. 1 and Fig. 2 (what is in the data), then the section on data format consolidation, then Fig. 4 with Table I (small against large datasets), Fig. 5 with Table II (skills from another robot, and ablations), and the closing section on open problems.
+@@ 58
+"+50%" is relative: 63 against 41, not 50 percentage points.
+@@ 59
+"Original Method" differs per lab, so each group of bars in Fig. 4 has a different baseline.
+@@ 60
+"Emergent skills" here means tasks present only in another robot's data, a narrower meaning than in RT-2.
+@@ 61
+Figure numbers follow the PDF (v9). The arXiv HTML rendering numbers some of them differently.
+@@ 62
+Q1. On the large Google Robot dataset, RT-1-X scored 73% against 92% for RT-1 trained on that data alone. What is the paper's explanation?
+@@ 63
+The other robots' data was mislabelled
+@@ 64
+The 35M model is too small to absorb the mixture: it underfits
+@@ 65
+Cross-robot data always hurts on large datasets
+@@ 66
+The evaluation robot was different
+@@ 67
+Capacity decides. The 55B RT-2-X trained on the same kind of mixture held 91%, so the data was not the problem.
+@@ 68
+Q2. What is the evidence that RT-2-X's new skills on the Google Robot came from another robot's data?
+@@ 69
+The skills also appear in web images
+@@ 70
+RT-1-X shows them too
+@@ 71
+The authors inspected attention maps
+@@ 72
+Removing the Bridge dataset from training cut the score from 75.8% to 42.8%
+@@ 73
+An ablation is the evidence: take the Bridge data away and the skills that exist only in Bridge get much worse. RT-2 without any cross-robot data scored 27.3%.
+@@ 74
+Q3. How are actions from 22 kinds of robot made compatible?
+@@ 75
+Each is mapped to a 7-number end-effector vector, normalized per dataset and binned; frames are not aligned
+@@ 76
+All robots are converted to one shared set of joint angles
+@@ 77
+Every robot is re-recorded with the same arm
+@@ 78
+Each robot gets its own output head
+@@ 79
+The alignment is coarse on purpose. Joint angles cannot be shared between different arms, and per-robot output heads are a later design (GR00T N1), not this paper's.
+@@ 80
+Q4. RT-1 had about 130,000 episodes; Open X-Embodiment has about 1 million. Roughly what factor is that?
+@@ 81
+1,000,000 / 130,000 ≈ 7.7. The widget prints the same ratio. 870 is the difference in thousands, not a ratio.
+@@ 82
+Open X-Embodiment Collaboration. "Open X-Embodiment: Robotic Learning Datasets and RT-X Models." 2023 (v9, 2025). <a href="https://arxiv.org/abs/2310.08864">arXiv 2310.08864</a> (figures from the v9 PDF and <a href="https://arxiv.org/html/2310.08864v9">HTML rendering</a>).
+@@ 83
+Open X-Embodiment project page, 2023. <a href="https://robotics-transformer-x.github.io/">robotics-transformer-x.github.io</a> (accessed 2026-10-26).
+@@ 84
+A. Brohan et al. (Google). "RT-1: Robotics Transformer for Real-World Control at Scale." 2022. <a href="https://arxiv.org/abs/2212.06817">arXiv 2212.06817</a>.
+@@ 85
+Octo Model Team. "Octo: An Open-Source Generalist Robot Policy." 2024. <a href="https://arxiv.org/abs/2405.12213">arXiv 2405.12213</a>.
+@@ 86
+M. J. Kim et al. "OpenVLA: An Open-Source Vision-Language-Action Model." 2024. <a href="https://arxiv.org/abs/2406.09246">arXiv 2406.09246</a>.
+@@ 87
+A. Khazatsky et al. "DROID: A Large-Scale In-The-Wild Robot Manipulation Dataset." 2024. <a href="https://arxiv.org/abs/2403.12945">arXiv 2403.12945</a>.

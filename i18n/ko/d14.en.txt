@@ -1,0 +1,1026 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 14</span>
+@@ 2
+Robot foundation models &amp; the frontier
+@@ 3
+After today you can trace how a camera image and a sentence become motor commands inside a vision-language-action model, compute what discrete action tokens cost in precision and why flow-matching action chunks replaced them for fast control, explain how one model learns from many robot bodies, and check 2025–2026 claims about humanoids, safety standards and markets against primary numbers.
+@@ 4
+About 90 min · Needs Days 9 and 13
+@@ 5
+A robot foundation model is, at heart, a pretrained vision-language model whose output has been rewired from words to motor commands. Camera images and an instruction become tokens, a transformer reads them, and an action head writes the action, either as discrete tokens (RT-2) or as a continuous one-second chunk sampled by flow matching (π0). Web data brings understanding of objects and words; new motor skills still come only from robot data, or from human video treated as one more body.
+@@ 6
+1. From one robot, one task to generalist policies
+@@ 7 attr
+Grouped bar chart of success rates. RT-1: 97% on seen tasks, 76% on new instructions, 83% with distractors, 59% on new backgrounds. Gato: 65, 52, 43, 35. BC-Z: 72, 19, 47, 41.
+@@ 8
+RT-1 (Dec 2022): ~130k episodes · 700+ tasks · 13 robots · 17 months
+@@ 9
+seen tasks
+@@ 10
+new instructions
+@@ 11
+distractors
+@@ 12
+new backgrounds
+@@ 13
+RT-1
+@@ 14
+Gato
+@@ 15
+BC-Z
+@@ 16
+success rate, %
+@@ 17
+RT-1 against two earlier multi-task models on the same robots, in four test conditions. Every model loses most on new backgrounds. The RT-1 paper reports about 3,000 real evaluation trials. <a class="src" href="https://arxiv.org/abs/2212.06817">Brohan 2022</a>
+@@ 18
+Until about 2022, a robot-learning result usually meant one robot, one lab and one task: a policy for opening this drawer, trained on demonstrations of this drawer (<a href="#d13">Day 13</a>). A new task meant new data and a new model.
+@@ 19
+A <strong>robot foundation model</strong>, or <strong>generalist policy</strong>, is one large network trained on many tasks, scenes and often many robot bodies. It is then prompted directly, or fine-tuned with a little task data, the way a language model is. <a class="src" href="https://arxiv.org/abs/2405.12213">Octo 2024</a> <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 20
+RT-1 (Google, December 2022) showed the recipe at scale. It is a 35-million-parameter transformer that maps camera images and an instruction to arm actions at 3 Hz, trained on about 130,000 episodes of 700+ tasks, collected with 13 robots over 17 months. Its data ablation drew the lesson the field then followed: "data diversity is more essential than data quantity". <a class="src" href="https://arxiv.org/abs/2212.06817">Brohan 2022</a>
+@@ 21 attr
+Bar chart: RT-1 versus RT-2. Seen tasks 92 versus 91 to 93 percent; unseen objects and scenes 32 versus 62 percent; emergent skills 17 versus 60 percent.
+@@ 22
+RT-1: robot data only
+@@ 23
+RT-2: VLM + the same robot data
+@@ 24
+no change
+@@ 25
+unseen objects, scenes
+@@ 26
+RT-2 ÷ RT-1: ×1.9
+@@ 27
+emergent skills
+@@ 28
+RT-2 ÷ RT-1: ×3.5
+@@ 29
+The same robot data, plus a web-pretrained vision-language model. Seen tasks barely change, generalization roughly doubles, and "emergent" instructions such as "move the banana to the sum of two plus one" roughly triple. RT-1 scores 92% on seen tasks here, not its own paper's 97%, because RT-2 ran its own evaluation (about 6,000 trials). The emergent bar is RT-2 with PaLI-X 55B; the PaLM-E 12B version scored 40%. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 30
+Why did that work? A <strong>vision-language model (VLM)</strong> is a transformer trained on huge numbers of image–text pairs from the web, so it can describe a photo, answer questions about it and read the text in it. It already knows what a banana, the digit 3 or a famous face looks like, which no robot dataset could teach. RT-2 (July 2023) fine-tuned such a model to answer with robot actions instead of words, and named the result a <strong>vision-language-action model (VLA)</strong>. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a> (<a href="#p-rt2">paper card</a>)
+@@ 31
+What the VLM does not bring is new motion. RT-2's own limitations section says "the robot does not acquire any ability to perform new motions" beyond those in its robot data. Web data teaches what to do; only robot data teaches how. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 32
+A VLA is a well-read new hire in a warehouse. On day one they know every product name and can follow a note like "put the red mug with the others". But nobody learns to stack boxes without dropping them by reading about it. Book knowledge transfers; motor skill has to be practised.
+@@ 33
+2. Anatomy of a vision-language-action model
+@@ 34 attr
+Two pipelines. RT-2: one camera image and the instruction go into a 55B or 12B VLM that writes 8 action tokens, which are decoded to an end-effector move at 1 to 3 Hz. Pi-zero: three cameras, text and an 18-number state go into PaliGemma 3B; a 300M action expert turns 50 noisy tokens into a 50 by 18 chunk; 25 actions run at 50 Hz.
+@@ 35
+RT-2 · Jul 2023 · the action is written as text
+@@ 36
+inputs
+@@ 37
+1 camera image
+@@ 38
++ instruction
+@@ 39
+VLM backbone
+@@ 40
+PaLI-X 55B or
+@@ 41
+PaLM-E 12B
+@@ 42
+action = text
+@@ 43
+8 tokens, e.g.
+@@ 44
+execute
+@@ 45
+bins → Δpose,
+@@ 46
+gripper; 1–3 Hz
+@@ 47
+one decoding pass per token, so 8 passes for every single action
+@@ 48
+π0 · Oct 2024 · the action is sampled as a chunk
+@@ 49
+3 cameras, text
+@@ 50
++ state q (18)
+@@ 51
+PaliGemma 3B
+@@ 52
+768 image tokens
+@@ 53
+action expert
+@@ 54
+300M, reads 50
+@@ 55
+noisy tokens
+@@ 56
+50 × 18 chunk,
+@@ 57
+run 25 at 50 Hz
+@@ 58
+prefix computed once and cached; 10 Euler steps of the expert; 73 ms
+@@ 59
+The two main VLA designs. Top: RT-2 keeps the VLM's own output layer and "says" the action as 8 tokens, one decoding pass per token. Bottom: π0 adds a separate 300M-parameter action expert that turns 50 noisy action tokens into a 1-second chunk in 10 integration steps. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a> <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 60
+Every VLA runs the same pipeline. Take π0 (Physical Intelligence, October 2024) as the worked example. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a> (<a href="#p-pi0">paper card</a>)
+@@ 61
+<em>Observation:</em> up to three camera images, the instruction, and the robot's joint state q, zero-padded to 18 numbers so that every robot fits the largest one.
+@@ 62
+<em>Image tokens:</em> a vision transformer cuts each image into square patches and turns each patch into one vector, a <strong>token</strong>. (<a href="#d9">Day 9</a> built the camera model behind these pixels.)
+@@ 63
+<em>Text tokens:</em> the instruction is split into tokens like any sentence and appended. Image and word tokens live in the same embedding space.
+@@ 64
+<em>Backbone:</em> a pretrained language-model transformer reads them all.
+@@ 65
+<em>Action head:</em> here the designs split (Sections 3 and 4).
+@@ 66
+<em>Execution:</em> a low-level controller tracks the commands. π0.5 sends target poses at 50 Hz to simple PD controllers (<a href="#d6">Day 6</a>), with no trajectory planner in between. <a class="src" href="https://arxiv.org/abs/2504.16054">π0.5 2025</a>
+@@ 67
+π0's backbone is PaliGemma 3B: Google's SigLIP image encoder plus the Gemma-2B language model. SigLIP reads a 224 × 224-pixel image in 14-pixel patches. <a class="src" href="https://arxiv.org/abs/2407.07726">Beyer 2024</a>
+@@ 68
+224 / 14 = 16 patches per side  →  16 × 16 = 256 tokens per image
+@@ 69
+3 cameras × 256 = 768 image tokens
+@@ 70
+π0 reads its inputs under a <strong>blockwise causal mask</strong> with three blocks: [images + text] → [state] → [noisy actions]. Each block attends to itself and to earlier blocks, never to later ones. The image-and-text block therefore sees exactly what it saw in pretraining, which protects the VLM's web knowledge, and its keys and values can be computed once and reused while the action block is re-run. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 71
+Try it: step through one control cycle. At step 3, type your own instruction; at step 5, flip the head to π0 and drag the Euler-step slider.
+@@ 72
+Notice: in the default state (RT-2 head, step 1) the summary row reads 1 image + text in, PaLI-X 55B, 8 tokens out per action, 1–3 Hz. Flip the head to π0 and it reads 3 images + text (plus the state q), PaliGemma 3B plus a 300M expert, a 50 × 18 chunk per call, and 73 ms.
+@@ 73
+RT-2 adds no new weights at all. It formats robot data as visual question answering, "Q: what action should the robot take to [task]? A:", and trains on a mix of robot data and the VLM's original web data: about 50% robot for PaLI-X and 66% for PaLM-E. Keeping the web data in the mix is called <strong>co-fine-tuning</strong>. In RT-2's ablations it averaged 44–63%, against 42–52% for plain fine-tuning and 9% for the same architecture trained from scratch. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 74
+OpenVLA (June 2024) made the recipe open: 7B parameters (Llama 2 reading DINOv2 and SigLIP image features), trained on 970,000 demonstrations in 21,500 A100-hours. It beat the 55B RT-2-X by 16.5 points over 29 tasks with 7× fewer parameters, and runs at about 6 Hz on one RTX 4090 (15 GB in bf16). <a class="src" href="https://arxiv.org/abs/2406.09246">Kim 2024</a>
+@@ 75
+Picture a robot brain that has looked at millions of pictures with captions, so it already knows what a cup and a bin are. We teach it one more language: robot moves. Now when you say "put the cup in the bin", it looks through its camera and answers, not with words, but with a list of tiny moves for its arm.
+@@ 76
+3. Actions as tokens
+@@ 77 attr
+A number line from minus 1 to 1 with 256 bins; the value 0.3 falls in bin 166 whose centre is 0.30078. Below, a table: the action terminate 0, dx 0.02, dy -0.15, dz 0.30, droll 0, dpitch 0.05, dyaw -0.40, gripper 1.00 becomes the tokens 0 130 108 166 128 134 76 255, which decode to 0.0195, -0.1523, 0.3008, 0.0039, 0.0508, -0.4023, 0.9961.
+@@ 78
+256 equal bins on [−1, 1], each w = 2/256 wide
+@@ 79
+0.3 → bin 166 → 0.30078
+@@ 80
+terminate
+@@ 81
+Δroll
+@@ 82
+Δpitch
+@@ 83
+Δyaw
+@@ 84
+gripper
+@@ 85
+value
+@@ 86
+token
+@@ 87
+decoded
+@@ 88
+the model writes:
+@@ 89
+RT-2 paper's example:
+@@ 90
+(7 numbers, not 8)
+@@ 91
+RT-2's action format. Top: the range [−1, 1] cut into 256 equal bins; 0.3 lands in bin 166, whose centre is 0.30078. Bottom: one whole action as 8 integers, the "sentence" the VLM learns to say. The paper prints its own example, "1 128 91 241 5 101 127", with 7 numbers although its text says 8. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 92
+To make a language model output an action, write the action as words. RT-2 cuts each continuous action dimension into N = 256 equal bins and emits the bin's index, so one step becomes "terminate Δx Δy Δz Δroll Δpitch Δyaw gripper", 8 integers. This is <strong>action tokenization</strong>. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 93
+Which vocabulary entries carry the integers depends on the model. PaLI-X has a token for every integer up to 1000, and PaLM-E overwrites its 256 least-used tokens. OpenVLA overwrites the last 256 tokens of Llama's vocabulary and spans the bins between the 1st and 99th percentile of the training data, so that rare outliers do not stretch them. Training is ordinary next-token cross-entropy, and at run time decoding is restricted to the action tokens. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a> <a class="src" href="https://arxiv.org/abs/2406.09246">Kim 2024</a>
+@@ 94
+Try it: step through the derivation. Each step highlights the part of the number line it uses.
+@@ 95
+Notice: step 1 prints the bin width w = 2 / 256 = 0.0078125. Steps 2–4 take 0.3 to bin 166 and back to 0.30078125, an error of +0.00078, inside the worst case w / 2 = 0.0039.
+@@ 96
+Each extra bit doubles the bins and halves the error:
+@@ 97
+Bins N
+@@ 98
+Bits
+@@ 99
+Width w
+@@ 100
+0.3 decodes to
+@@ 101
+Error
+@@ 102
+Max error w/2
+@@ 103
+RMS w/√12
+@@ 104
+Precision is not the real problem; speed is. Tokens per second = action dimensions × control rate. RT-2 needs 8 × 3 Hz = 24 tokens per second. A two-armed robot with 14 action numbers at 50 Hz needs 14 × 50 = 700 tokens for every second of motion. <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a>
+@@ 105 attr
+Top: one joint of a smooth 1-second motion sampled 50 times, and its 50 discrete cosine coefficients after scaling by 10 and rounding; only a few low-frequency ones are non-zero. Bottom: tokens per 1-second chunk, naive versus FAST: BridgeV2 35 versus 20, DROID 105 versus 29, bussing 140 versus 28, shirt folding 700 versus 53.
+@@ 106
+one joint over 1 s: 50 numbers
+@@ 107
+DCT × 10, rounded: 6 of 50 non-zero
+@@ 108
+low frequencies
+@@ 109
+high
+@@ 110
+values: -4, -1, 23, 1, 1, 1
+@@ 111
+per-step binning (dims × Hz)
+@@ 112
+FAST
+@@ 113
+saved
+@@ 114
+BridgeV2, 5 Hz
+@@ 115
+DROID, 15 Hz
+@@ 116
+bussing, 20 Hz
+@@ 117
+shirt fold, 50 Hz
+@@ 118
+Top: one joint of a smooth 1-second motion (50 samples) and its discrete cosine transform, scaled by 10 and rounded: almost every coefficient is 0. Bottom: tokens per 1-second chunk in the FAST paper, per-step binning against FAST. The faster and higher-dimensional the robot, the more FAST saves. <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a>
+@@ 119
+At 50 Hz consecutive tokens are nearly identical, and FAST's authors found that a model can reach low loss "by simply copying the most recent action token", then gets stuck. <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a> On π0's five dexterous out-of-the-box tasks, the binning-based OpenVLA trained on the same data mixture scored 0 on all five. <a class="src" href="https://www.pi.website/blog/pi0">PI 2024</a>
+@@ 120
+FAST (January 2025) compresses first, then tokenizes: <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a>
+@@ 121
+Normalize each dimension so that its 1st–99th percentile maps to [−1, 1].
+@@ 122
+Apply a <strong>discrete cosine transform (DCT)</strong> along time, per dimension, as JPEG does for image blocks.
+@@ 123
+Multiply by a scale (default 10) and round. Most coefficients become 0.
+@@ 124
+Flatten, low frequencies first, interleaving the dimensions.
+@@ 125
+Compress the integers losslessly with <strong>byte-pair encoding (BPE)</strong>, vocabulary 1,024.
+@@ 126
+C<sub>k</sub> = √(2/H) · Σ<sub>n</sub> x<sub>n</sub> · cos(π(n + ½)k / H),  n, k = 0 … H−1,  H = 50
+@@ 127
+(C<sub>0</sub> gets an extra factor 1/√2 so the transform is orthonormal.) On a smooth 14-D, 50 Hz test chunk (Python box below), scale 10 leaves 77 nonzero integers out of 700 numbers before BPE, with reconstruction RMS 0.0139; scale 50 leaves 157, RMS 0.0038. On real shirt folding FAST turns 700 tokens into 53. π0-FAST matches π0 with up to 5× faster training, but writing tokens one at a time costs about 750 ms per chunk, against under 100 ms for flow-matching π0. <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a>
+@@ 128
+4. Flow-matching action experts
+@@ 129 attr
+Left: top view of an obstacle with two demonstration paths, one passing left at -0.6 and one right at +0.6; a red arrow shows a squared-error head predicting 0.0, straight into the obstacle. Right: histograms of 20,000 flow-matching samples after 1, 2, 3 and 10 Euler steps; the share inside the obstacle falls from 100% to 64%, 28% and 0.3%.
+@@ 130
+obstacle
+@@ 131
+demos: −0.6 (left) or +0.6 (right)
+@@ 132
+squared-error head: 0.0
+@@ 133
+after K Euler steps (20,000 samples)
+@@ 134
+1 step
+@@ 135
+100% hit
+@@ 136
+2 steps
+@@ 137
+64% hit
+@@ 138
+3 steps
+@@ 139
+28% hit
+@@ 140
+10 steps
+@@ 141
+0.3% hit
+@@ 142
+Left: half the demonstrations pass the obstacle on the left (−0.6), half on the right (+0.6), and a head trained with squared error predicts their mean, 0.0, straight into it. Right: 20,000 samples from flow matching with the exact velocity field after 1, 2, 3 and 10 Euler steps (Python box below; each histogram scaled to its own peak). One step lands every sample on the mean; ten recover both modes.
+@@ 143
+<a href="#d13">Day 13</a> met this as multimodality: when demonstrations disagree, the average of good actions can be a bad action, and a head trained with squared error predicts exactly that average. Diffusion Policy answered with a generative head that samples one mode, and improved 12 benchmark tasks by 46.9% on average. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> (<a href="#p-diffpolicy">paper card</a>)
+@@ 144
+π0 uses <strong>flow matching</strong>, a close cousin of diffusion: it learns a velocity field that carries Gaussian noise to clean action chunks, and samples by integrating that field. The network is the <strong>action expert</strong>, a second, smaller set of transformer weights (width 1,024, about 300M parameters, trained from scratch) that reads 50 noisy action tokens while attending to the VLM's tokens. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 145 attr
+Left: a straight dotted line from a noise sample epsilon at tau 0 to a data sample A at tau 1; the point A-tau on it, and its slope u equals A minus epsilon. Right: eight sample paths integrated in 10 Euler steps from noise to the two modes at plus and minus 0.6; one dashed big step goes straight to the mean, 0.
+@@ 146
+training: a straight line
+@@ 147
+ε: noise, at τ = 0
+@@ 148
+A: data, at τ = 1
+@@ 149
+slope u = A − ε
+@@ 150
+is what the net learns
+@@ 151
+sampling: 10 Euler steps
+@@ 152
+mean
+@@ 153
+1 big step
+@@ 154
+ticks: δ = 0.1
+@@ 155
+Flow matching in one dimension, with τ running from noise (left) to data (right). Training draws a straight line from a noise sample ε to a data sample A (dotted) and teaches the network its slope u = A − ε. Sampling follows the learned average field in 10 Euler steps (solid lines, the same toy as above). One big step (dashed) lands on the mean, 0.
+@@ 156
+The training rule fits in three lines (π0 paper, v4 notation; earlier versions run τ the other way): <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 157
+u = A − ε   (the target velocity)
+@@ 158
+loss = ‖v<sub>θ</sub>(A<sup>τ</sup>, o) − u‖²
+@@ 159
+A is a true chunk of 50 actions, o the observation and v<sub>θ</sub> the action expert; π0 samples τ from a shifted beta distribution that favours noisy τ. To act, start from pure noise and take ten Euler steps of size δ = 0.1:
+@@ 160
+Why does one big step fail? At τ = 0 the input is pure noise and says nothing about which side to take, so the best guess of u is E[A] − ε, and a full step lands exactly on the mean, the regression answer. Small steps let each sample commit to a side as τ grows. In the toy above, 1 step leaves 100% of samples in the obstacle, 3 steps leave 28% and 10 steps (π0's choice) 0.3%. Coarse steps also sharpen the modes: the spread inside a mode is 0.027 after 10 steps, against the data's 0.050.
+@@ 161 attr
+Timeline. Top: three pi-zero chunks of 50 actions each starting at 0, 0.5 and 1.0 seconds; the first 25 actions of each run, and each inference takes 73 milliseconds. Bottom: real-time chunking; while the next chunk is computed over a 300 millisecond delay, its first actions are frozen to match the running chunk and the rest is inpainted.
+@@ 162
+50 actions = 1 s; run the first 25, then re-plan
+@@ 163
+chunk 1
+@@ 164
+chunk 2
+@@ 165
+chunk 3
+@@ 166
+infer
+@@ 167
+each inference 73 ms = 14 image + 32 prefix + 27 expert (≈15% of 0.5 s)
+@@ 168
+RTC
+@@ 169
+keep moving while the next chunk is computed
+@@ 170
+chunk k
+@@ 171
+chunk k+1
+@@ 172
+← 300 ms delay, chunk k keeps running
+@@ 173
+frozen
+@@ 174
+inpainted remainder
+@@ 175
+How π0 runs a chunk. Top: 50 actions cover 1 s at 50 Hz; the first 25 are executed, then the model re-plans from a new observation, and each inference takes 73 ms. Bottom: Real-Time Chunking keeps the arm moving while the next chunk is computed; the actions that will run during the delay are frozen, and the rest is inpainted to join them smoothly. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a> <a class="src" href="https://www.pi.website/research/real_time_chunking">PI 2025a</a>
+@@ 176
+π0 predicts H = 50 actions at once, executes the first 25 without looking, then re-plans. One chunk takes 73 ms on an RTX 4090: 14 ms for the image encoders, 32 ms for the prefix and 27 ms for the ten action-expert passes, which are cheap because the image and text keys and values are cached. That is about 15% of each 0.5 s interval. On 20 Hz robots a chunk covers 2.5 s and π0 re-plans every 16 steps (0.8 s). Averaging overlapping chunks, "temporal ensembling", made results worse. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 177
+Two later fixes target latency. <strong>Real-Time Chunking</strong> (June 2025) tolerates over 300 ms of delay without retraining. <a class="src" href="https://www.pi.website/research/real_time_chunking">PI 2025a</a> Knowledge Insulation (May 2025) stops the action expert's gradients from eroding the VLM and trains the backbone on FAST tokens, keeping the expert for fast inference; on bussing it needed about 7.5× fewer training steps than π0. <a class="src" href="https://www.pi.website/research/knowledge_insulation">PI 2025b</a>
+@@ 178
+5. Data: one model, many bodies
+@@ 179 attr
+Three panels. OXE: Franka, WidowX and Google robots all map to a 7-D end-effector action, normalized per dataset and cut into 256 bins. Pi-zero: action vectors of 7, 14 and 18 numbers zero-padded to 18, three camera slots with missing ones masked, and mixture shares 90.1, 9.0, 0.9 percent re-weighted by n to the 0.43 into 66.2, 24.6, 9.1 percent. GR00T N1: one small MLP encoder per robot body feeds a shared diffusion transformer, and per-robot MLP decoders produce each robot&#x27;s actions.
+@@ 180
+OXE / RT-X · 2023
+@@ 181
+a shared 7-D action
+@@ 182
+Franka
+@@ 183
+WidowX
+@@ 184
+Google
+@@ 185
+7-D end-effector action
+@@ 186
+normalize per dataset
+@@ 187
+256 bins → tokens
+@@ 188
+frames are not aligned:
+@@ 189
+one action vector can
+@@ 190
+mean different motions
+@@ 191
+on different robots
+@@ 192
+pad to 18, re-weight
+@@ 193
+one arm: 7 + 11 zeros
+@@ 194
+two arms: 14 + 4 zeros
+@@ 195
+mobile, two arms: 18
+@@ 196
+camera slots (3)
+@@ 197
+cam 1
+@@ 198
+cam 2
+@@ 199
+masked
+@@ 200
+raw: 90.1 / 9.0 / 0.9 %
+@@ 201
+100:1 data → 7.2:1 weight
+@@ 202
+GR00T N1 · 2025
+@@ 203
+per-robot adapters
+@@ 204
+body A
+@@ 205
+MLP
+@@ 206
+body B
+@@ 207
+body C
+@@ 208
+shared diffusion
+@@ 209
+transformer
+@@ 210
+each robot's own actions
+@@ 211
+VLM features enter at 10 Hz
+@@ 212
+Three ways to train one policy on many robots. Open X-Embodiment maps every robot to a shared 7-D end-effector action; π0 pads every vector to 18 numbers and re-weights the mixture; GR00T N1 gives each robot its own small encoder and decoder around one shared transformer. <a class="src" href="https://arxiv.org/abs/2310.08864">OXE 2023</a> <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a> <a class="src" href="https://arxiv.org/abs/2503.14734">GR00T 2025</a>
+@@ 213
+Robots differ in arm count, joints, grippers, cameras and control rates, so the same action vector can mean very different motions on two robots. Open X-Embodiment says so itself: it did not align coordinate frames, or absolute vs relative actions, across its datasets. <strong>Cross-embodiment training</strong> fits one policy to data from many robot bodies anyway. <a class="src" href="https://arxiv.org/abs/2310.08864">OXE 2023</a>
+@@ 214
+π0 weights each task–robot combination by n<sup>0.43</sup>, where n is its number of samples, so that big datasets do not drown small ones: <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 215
+share<sub>i</sub> = n<sub>i</sub><sup>0.43</sup> / Σ<sub>j</sub> n<sub>j</sub><sup>0.43</sup>
+@@ 216
+Worked example: three combinations with 1,000,000, 100,000 and 10,000 samples are 90.1%, 9.0% and 0.9% of the raw data. Their weights are 380.2, 141.3 and 52.5, so they are sampled 66.2%, 24.6% and 9.1% of the time. A 100 : 1 size ratio becomes 100<sup>0.43</sup> ≈ 7.24 : 1.
+@@ 217 attr
+Two bar charts from Open X-Embodiment. Google Robot tasks: RT-1 trained alone 92%, RT-1-X 73%, RT-2-X 91%. Skills seen only in Bridge data: RT-2 27.3%, RT-2-X 75.8%, RT-2-X trained without Bridge 42.8%.
+@@ 218
+Google Robot tasks (large dataset)
+@@ 219
+alone
+@@ 220
+RT-1-X
+@@ 221
+RT-2-X
+@@ 222
+skills seen only in Bridge data
+@@ 223
+RT-2
+@@ 224
+no Bridge
+@@ 225
+Open X-Embodiment's test of pooled data. Left: on the large Google Robot dataset, the small RT-1-X loses to RT-1 trained alone, while the 55B RT-2-X keeps up. Right: skills that exist only in another robot's data (Bridge) appear in RT-2-X, and drop sharply when that data is removed. <a class="src" href="https://arxiv.org/abs/2310.08864">OXE 2023</a>
+@@ 226
+Pooling does not help by default; capacity decides. The 35M RT-1-X beat each lab's original method by 50% on average on five small datasets, but on the large Google Robot dataset it fell from 92% (RT-1 trained alone) to 73%. The 55B RT-2-X held 91% and nearly tripled emergent skills, from 27.3% to 75.8%. Removing the Bridge data, collected on a different robot, cut those skills to 42.8%: they really came from the other robot. The paper gives no rule for when transfer appears. <a class="src" href="https://arxiv.org/abs/2310.08864">OXE 2023</a> (<a href="#p-oxe">paper card</a>)
+@@ 227
+Most of this data comes from teleoperation: a person steers the robot, often with a leader device such as ALOHA's low-cost arms (<a href="#p-aloha">paper card</a>). Open X-Embodiment (October 2023) pooled 60 existing datasets, 1M+ trajectories from 22 embodiments, contributed by 21 institutions (34 labs). <a class="src" href="https://robotics-transformer-x.github.io/">OXE 2023</a> DROID (March 2024) collected 76,000 new trajectories (350 hours) in 564 scenes and 52 buildings: 86 tasks (the abstract says 84), on Franka arms with three stereo cameras at 15 Hz. <a class="src" href="https://arxiv.org/abs/2403.12945">Khazatsky 2024</a> π0 pre-trained on about 10,000 hours from 7 robot configurations and 68 tasks (its blog counts 8 robots), plus OXE, DROID and Bridge. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 228
+Try it: hover any point for its stated size, switch between hours and episodes, and open the source chips listed under the chart.
+@@ 229
+Notice: the readouts put π0's ~10,000 h at 28.6× DROID's 350 h, and NVIDIA's 20 million hours of Cosmos video at 2,000× π0's robot data. In trajectories, OXE is 7.7× RT-1 ten months later, and OpenVLA's training set 7.5×. Units differ: a DROID episode lasts about 16.6 s (350 h × 3,600 s / 76,000).
+@@ 230 attr
+A three-layer pyramid. Top: real robot data, 88 hours of teleoperation in GR00T N1. Middle: simulation and neural trajectories, 780 thousand simulated trajectories, about 6,500 hours made in 11 hours, and neural trajectories growing 88 hours to 827. Base: web data and human video, 20,000 hours in GR00T N1.7.
+@@ 231
+real robot data
+@@ 232
+simulation +
+@@ 233
+neural trajectories
+@@ 234
+web data + human video
+@@ 235
+↑ closer to the robot
+@@ 236
+↓ more, cheaper data
+@@ 237
+teleoperation: 88 h
+@@ 238
+(GR00T N1)
+@@ 239
+780k sim trajectories
+@@ 240
+≈ 6,500 h, made in 11 h
+@@ 241
+neural: 88 h → 827 h
+@@ 242
+human video: 20,000 h
+@@ 243
+(GR00T N1.7)
+@@ 244
++ web data via the VLM
+@@ 245
+GR00T N1's data pyramid. Real robot data is the most useful and the scarcest; synthetic and human data fill in below it. Numbers as reported by NVIDIA. <a class="src" href="https://arxiv.org/abs/2503.14734">GR00T 2025</a> <a class="src" href="https://github.com/NVIDIA/Isaac-GR00T">NVIDIA 2026</a>
+@@ 246
+NVIDIA's GR00T N1 (March 2025) calls the shortage "data islands": no internet of humanoid data exists, and human demonstrations are capped by "a person's 24-hour day". Its answer is the pyramid above. Simulation generated 780,000 trajectories (about 6,500 hours) in 11 hours, and a video model's "neural trajectories" grew 88 hours of teleoperation into 827. NVIDIA reports a 40% gain from the synthetic data. <a class="src" href="https://arxiv.org/abs/2503.14734">GR00T 2025</a> <a class="src" href="https://nvidianews.nvidia.com/news/nvidia-isaac-gr00t-n1-open-humanoid-robot-foundation-model-simulation-frameworks">NVIDIA 2025</a>
+@@ 247
+Human video now counts as one more embodiment. Physical Intelligence co-trained π0.5 on egocentric human video, treating hand positions as actions, and reports roughly doubled performance on scenarios seen only in that video (December 2025). GR00T N1.7 lists 20,000 hours of human video, and Figure says it raised zero-shot success in unseen homes from 9% to 56% (self-reported, no trial counts). <a class="src" href="https://www.pi.website/research/human_to_robot">PI 2025c</a> <a class="src" href="https://github.com/NVIDIA/Isaac-GR00T">NVIDIA 2026</a> <a class="src" href="https://www.figure.ai/news/helix-2-5-zero-shot-30-home-generalization">Figure 2026b</a>
+@@ 248
+6. Humanoids, as of Oct 2026
+@@ 249 attr
+Stacked bars of degrees of freedom by body part. Unitree G1: legs 12, waist 1, arms 10, total 23. Unitree H2: legs 12, waist 3, arms 14, neck 2, total 31. G1 EDU maximum: legs 12, waist 3, arms 14, hands 14, total 43. Boston Dynamics Atlas: 56, no breakdown published. 1X NEO: legs 12, spine 2, arms 14, neck 3, hands 44, total 75.
+@@ 250
+legs
+@@ 251
+waist
+@@ 252
+arms
+@@ 253
+neck
+@@ 254
+hands
+@@ 255
+Unitree G1
+@@ 256
+Unitree H2
+@@ 257
+Unitree G1 EDU (max)
+@@ 258
+Boston Dynamics Atlas
+@@ 259
+no breakdown published
+@@ 260
+1X NEO (sum of parts)
+@@ 261
+75 DOF
+@@ 262
+Degrees of freedom by body part, from each maker's product page (read on 2026-10-26). Hands dominate the high counts: NEO's two 22-DoF hands are 44 of its 75, and 75 is our sum of 1X's listed parts, since 1X prints no total. Boston Dynamics publishes only Atlas's total. <a class="src" href="https://www.unitree.com/g1">Unitree G1</a> <a class="src" href="https://www.unitree.com/H2/">Unitree H2</a> <a class="src" href="https://www.bostondynamics.com/atlas">Atlas</a> <a class="src" href="https://www.1x.tech/neo">1X NEO</a>
+@@ 263
+Most humanoids share one joint pattern: a 6-DOF leg (hip 3, knee 1, ankle 2), a 7-DOF arm (shoulder 3, elbow 1, wrist 3), 1–3 at the waist, 1–3 in the neck and 0–22 per hand. <a class="src" href="https://www.unitree.com/h1">Unitree H1</a> The body alone gives 31, Unitree H2's count; two 22-DoF hands lift it to 75. Hands are also where performance is weakest: Google DeepMind's own multi-finger tests for Gemini Robotics 2 range from 32% (dustpan) to 92% (unscrewing a bulb), and DeepMind says dexterity "remains challenging" (self-reported, no protocol published). <a class="src" href="https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/">DeepMind 2026</a>
+@@ 264
+Robot
+@@ 265
+Size
+@@ 266
+DOF
+@@ 267
+Price (as listed, Oct 2026)
+@@ 268
+Maker's other claims
+@@ 269
+1.32 m, ~35 kg
+@@ 270
+23 (EDU 23–43)
+@@ 271
+US $13.5K
+@@ 272
+EDU version adds waist, wrist and hand joints <a class="src" href="https://www.unitree.com/g1">Unitree G1</a>
+@@ 273
+1.82 m, ~70 kg
+@@ 274
+US $29,900
+@@ 275
+head 2, waist 3 <a class="src" href="https://www.unitree.com/H2/">Unitree H2</a>
+@@ 276
+Boston Dynamics Atlas (product, 5 Jan 2026)
+@@ 277
+1.9 m, 90 kg
+@@ 278
+not published
+@@ 279
+lifts 50 kg, swaps its own battery, IP67; 2026 fleets committed to Hyundai's RMAC and Google DeepMind <a class="src" href="https://bostondynamics.com/blog/boston-dynamics-unveils-new-atlas-robot-to-revolutionize-industry/">BD 2026</a>
+@@ 280
+Figure 03 (9 Oct 2025)
+@@ 281
+5'8" (1.73 m), 61 kg
+@@ 282
+20 kg payload, 5 h runtime, 1.2 m/s, 3-gram fingertip sensing; BotQ line for "up to 12,000" robots a year <a class="src" href="https://www.figure.ai/news/introducing-figure-03">Figure 2025b</a>
+@@ 283
+1X NEO (preorders 28 Oct 2025)
+@@ 284
+66 lb (30 kg)
+@@ 285
+75 (sum of parts)
+@@ 286
+$20,000 or $499/month
+@@ 287
+22-DoF hands; remote "1X Expert" guidance; customer deliveries promised "in 2026" (as of 30 Apr 2026) <a class="src" href="https://www.1x.tech/discover/neo-home-robot">1X 2025</a> <a class="src" href="https://www.1x.tech/discover/neo-factory">1X 2026b</a>
+@@ 288
+Agility Digit 5
+@@ 289
+preliminary specs
+@@ 290
+not stated
+@@ 291
+23 kg payload, 2.2 m reach; "certain safety features are still in development" <a class="src" href="https://www.agilityrobotics.com/solutions/digit-5">Agility 2026</a>
+@@ 292
+Try it: tap a joint, or pick a body part from the list, to see its joints and rotation axes. Switch the robot to compare official breakdowns, or choose "build your own" and give the hands 22 DOF each.
+@@ 293
+Notice: the default generic humanoid (Unitree's H1-2 joint pattern, no hands) has 31 DOF, the same total as the Unitree H2, and its hands are 0% of the count. Pick 1X NEO and the total becomes 75, with hands 59%.
+@@ 294 attr
+Update rates on a log scale. RT-2 55B: 1 to 3 Hz. Pi-zero: re-plans at 2 Hz and sends actions at 50 Hz. GR00T N1: VLM at 10 Hz, action model at 120 Hz. Helix: VLM at 7 to 9 Hz, policy at 200 Hz. Helix 02: policy at 200 Hz and a balance loop at 1 kHz.
+@@ 295
+slow: VLM
+@@ 296
+fast: action model
+@@ 297
+balance loop
+@@ 298
+RT-2 55B · 2023
+@@ 299
+1–3 Hz
+@@ 300
+2 Hz re-plan
+@@ 301
+50 Hz
+@@ 302
+10 Hz
+@@ 303
+120 Hz
+@@ 304
+Helix · 2025
+@@ 305
+7–9 Hz
+@@ 306
+200 Hz
+@@ 307
+Helix 02 · 2026
+@@ 308
+1 kHz
+@@ 309
+1 Hz
+@@ 310
+100 Hz
+@@ 311
+Fast and slow parts of recent robot models, on a log scale of update rate. The slow part (a VLM) understands the scene and the instruction; the fast part turns its output into motor commands. Helix numbers are Figure's own claims. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a> <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a> <a class="src" href="https://arxiv.org/abs/2503.14734">GR00T 2025</a> <a class="src" href="https://www.figure.ai/news/helix">Figure 2025a</a> <a class="src" href="https://www.figure.ai/news/helix-02">Figure 2026a</a>
+@@ 312
+A large VLM runs a few times a second, but balance and fingers need commands hundreds of times a second, so humanoid models use a <strong>dual-system</strong> design: a slow "System 2" VLM and a fast, small "System 1" model that turns its output into motor commands. GR00T N1 runs its VLM at 10 Hz and a flow-matching diffusion transformer at 120 Hz, a 16-action chunk in 63.9 ms on an L40 GPU. <a class="src" href="https://arxiv.org/abs/2503.14734">GR00T 2025</a> Figure's Helix runs a 7B VLM at 7–9 Hz and an 80M-parameter policy at 200 Hz over 35 upper-body DOF, and Helix 02 adds a "System 0", a 10M-parameter balance controller at 1 kHz. <a class="src" href="https://www.figure.ai/news/helix">Figure 2025a</a> <a class="src" href="https://www.figure.ai/news/helix-02">Figure 2026a</a> Gemini Robotics splits across a network instead: a cloud backbone answers in under 160 ms, and an on-robot decoder gives about 250 ms end to end with an effective 50 Hz control rate. <a class="src" href="https://arxiv.org/abs/2503.20020">Gemini Robotics 2025</a>
+@@ 313 attr
+Horizontal bars: industrial robots installed in 2025. China 354,000 (59%), USA about 38,500, Japan 36,219, Korea 30,000, Germany under 25,000, India about 10,500. Below at the same scale: about 7,000 full-size humanoids sold worldwide, roughly 1.2% of industrial installations.
+@@ 314
+Industrial robots installed in 2025: 603,000 (+11%)
+@@ 315
+5.079 million in operation (+9%) · IFR World Robotics 2026
+@@ 316
+China
+@@ 317
+USA
+@@ 318
+Japan
+@@ 319
+Korea
+@@ 320
+Germany
+@@ 321
+India
+@@ 322
+humanoids sold
+@@ 323
+~7,000 worldwide, all makers
+@@ 324
+≈ 1.2% of that year's industrial installations
+@@ 325
+Industrial robots installed in 2025 by country (IFR World Robotics 2026), and all full-size humanoids sold worldwide in 2025 drawn at the same scale. <a class="src" href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally">IFR 2026a</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/global-sales-of-professional-service-robots-surge-24-percent">IFR 2026b</a>
+@@ 326
+For scale: the IFR counts 603,000 industrial robots installed in 2025 (+11%) and 5.079 million in operation (+9%), with 59% of new installations in China. Professional service robots sold almost 250,000 units (+24%). About 7,000 full-size humanoids were sold, roughly 1.2% of that year's industrial installations, and the IFR notes that humanoid applications "often require human teleoperation", with high training and maintenance costs and a weak industrial business case so far. <a class="src" href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally">IFR 2026a</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/presidents-report-by-jane-heffner-3-2026">IFR 2026c</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/global-sales-of-professional-service-robots-surge-24-percent">IFR 2026b</a>
+@@ 327
+7. Safety and standards
+@@ 328 attr
+Seven ISO documents placed on ISO&#x27;s development stages. Published: ISO 10218-1 and 10218-2 of 2025, plus ISO/TS 15066 of 2016 and ISO 13482 of 2014, both to be replaced. In development: ISO/AWI 15066-1 at stage 20, ISO/FDIS 13482 at stage 50, and ISO/CD 25785-1 for dynamically stable robots including humanoids at stage 30.
+@@ 329
+20 AWI
+@@ 330
+working
+@@ 331
+30 CD
+@@ 332
+committee
+@@ 333
+40 DIS
+@@ 334
+enquiry
+@@ 335
+50 FDIS
+@@ 336
+approval
+@@ 337
+60 IS
+@@ 338
+published
+@@ 339
+ISO 10218-1:2025
+@@ 340
+industrial robots
+@@ 341
+ISO 10218-2:2025
+@@ 342
+robot applications and cells
+@@ 343
+ISO/TS 15066:2016
+@@ 344
+collaborative robots; to be replaced
+@@ 345
+ISO/AWI 15066-1
+@@ 346
+its successor
+@@ 347
+ISO 13482:2014
+@@ 348
+personal care robots; to be replaced
+@@ 349
+ISO/FDIS 13482
+@@ 350
+service robots, in approval
+@@ 351
+ISO/CD 25785-1 (humanoids)
+@@ 352
+dynamically stable mobile robots
+@@ 353
+ISO robot-safety documents and their development stage as listed by iso.org, as of Oct 2026. The stages were read from iso.org entries in search results on 2026-10-26, because the pages refused direct download; check the current stage before relying on one. <a class="src" href="https://www.iso.org/standard/73933.html">ISO 10218-1</a> <a class="src" href="https://www.iso.org/standard/62996.html">ISO/TS 15066</a> <a class="src" href="https://www.iso.org/standard/83498.html">ISO 13482</a> <a class="src" href="https://www.iso.org/standard/91469.html">ISO 25785-1</a>
+@@ 354
+Robot makers and integrators show their machines are safe by meeting standards. Three facts matter for the frontier:
+@@ 355
+ISO 10218-1:2025 (industrial robots, edition 3, February 2025) and ISO 10218-2:2025 (robot applications and cells) are published. They absorb most of ISO/TS 15066:2016, the specification for collaborative robots, which is to be replaced by ISO/AWI 15066-1. <a class="src" href="https://www.iso.org/standard/73934.html">ISO 10218-2</a> <a class="src" href="https://www.iso.org/standard/91522.html">ISO 15066-1</a>
+@@ 356
+ISO 13482:2014 (personal care robots) is to be replaced by ISO/FDIS 13482, "service robots", a final draft in approval. <a class="src" href="https://www.iso.org/standard/53820.html">ISO 13482:2014</a>
+@@ 357
+ISO/CD 25785-1 covers dynamically stable industrial mobile robots, humanoids included. It is still a committee draft, at stage 30.60. <a class="src" href="https://www.iso.org/standard/91469.html">ISO 25785-1</a>
+@@ 358
+Why does balance need its own standard? An arm on a pedestal or a wheeled base can make itself safe by braking and cutting power. A walking robot balances actively (<a href="#d12">Day 12</a>), so cutting its power makes it fall, and a falling humanoid is a 30–90 kg object.
+@@ 359
+Safety
+@@ 360
+A learned policy comes with no proof of what it will do in a situation it has not seen. Keep the protective stops, speed and force limits and the emergency stop in separate, simple, verified layers outside the model. ConvexOpt School's <a href="https://benmsk.github.io/convexopt-school/#d20">safety-filter day</a> shows one such layer: a filter that minimally corrects any command that would leave a safe set.
+@@ 361
+Makers say the same. Agility's Digit 5 page states that "certain safety features are still in development", and the IFR lists safety standards among the barriers for humanoids and warns that AI autonomy makes validation harder. <a class="src" href="https://www.agilityrobotics.com/solutions/digit-5">Agility 2026</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/global-sales-of-professional-service-robots-surge-24-percent">IFR 2026b</a> <a class="src" href="https://ifr.org/ifr-press-releases/news/top-5-global-robotics-trends-2026">IFR 2026d</a>
+@@ 362
+Try new policies on a gantry or tether, with speed capped and people out of reach. A robot that worked in yesterday's demo has not been validated.
+@@ 363
+8. Open problems, and how to read a robot demo
+@@ 364 attr
+Error bars of 95% Wilson intervals: 6 of 10 gives 31.3 to 83.2 percent; 7 of 10 gives 39.7 to 89.2; 35 of 50 gives 56.2 to 80.9; 70 of 100 gives 60.4 to 78.1; 226 of 323 gives about 65 to 75. The 6 of 10 and 7 of 10 intervals overlap from 39.7 to 83.2 percent.
+@@ 365
+overlap 39.7–83.2%
+@@ 366
+6 of 10 (60%)
+@@ 367
+7 of 10 (70%)
+@@ 368
+35 of 50
+@@ 369
+70 of 100
+@@ 370
+226 of 323
+@@ 371
+One success rate, many trial counts: 95% Wilson intervals for 70% measured over 10, 50, 100 and 323 trials, and for 6 of 10. A "70% vs 60%" claim from 10 trials each is two heavily overlapping intervals.
+@@ 372
+Real trials are slow, so evaluations are small: RT-1 used about 3,000 trials and RT-2 about 6,000, π0 scores 10 episodes per task, and 1X runs 30. <a class="src" href="https://arxiv.org/abs/2212.06817">Brohan 2022</a> <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a> <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a> <a class="src" href="https://www.1x.tech/discover/world-model-self-learning">1X 2026a</a> With k successes in n trials, p̂ = k / n and z = 1.96, the <strong>Wilson interval</strong> gives a 95% range for the true success rate:
+@@ 373
+centre = (p̂ + z²/2n) / (1 + z²/n)
+@@ 374
+half-width = z · √( p̂(1 − p̂)/n + z²/4n² ) / (1 + z²/n)
+@@ 375
+Worked number: 7 of 10 gives centre 0.645 and half-width 0.248, so the true rate could plausibly be anywhere from 39.7% to 89.2%. Pinning 70% down to ±5 points takes about z² · 0.7 · 0.3 / 0.05² ≈ 323 trials.
+@@ 376
+Simulated benchmarks are cheaper, but they are proxies. SIMPLER's simulated rankings of six real policies correlated with the real ones at 0.924 on average (validation loss: 0.308), yet one drawer setup fell to 0.486 under another protocol. LIBERO's 130 tasks are nearly saturated (π0.5: 96.85%), and scores depend on who runs them: π0 gets 86.0% in the SmolVLA authors' table. <a class="src" href="https://arxiv.org/abs/2405.05941">Li 2024</a> <a class="src" href="https://arxiv.org/abs/2306.03310">Liu 2023</a> <a class="src" href="https://github.com/Physical-Intelligence/openpi/blob/main/examples/libero/README.md">openpi 2026</a> <a class="src" href="https://arxiv.org/abs/2506.01844">Shukor 2025</a>
+@@ 377
+Open problem
+@@ 378
+What the sources say (as of Oct 2026)
+@@ 379
+Data scale
+@@ 380
+π0's robot data is about 10,000 h; Cosmos was trained on 20 million hours of video (2,000× more) and Llama 3 on over 15T text tokens. <a class="src" href="https://blogs.nvidia.com/blog/cosmos-world-foundation-models/">NVIDIA 2025b</a> <a class="src" href="https://ai.meta.com/blog/meta-llama-3/">Meta 2024</a>
+@@ 381
+New motor skills
+@@ 382
+Web knowledge creates no new motions (RT-2). Which data to add and how to weight it is "an open problem" (π0); OXE gives no rule for when transfer helps. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 383
+Long horizons
+@@ 384
+π0: "not all tasks in our evaluation work reliably". π0.5 still fails on unfamiliar drawer handles, occlusion and planning slips. <a class="src" href="https://arxiv.org/abs/2504.16054">π0.5 2025</a>
+@@ 385
+Learning from experience
+@@ 386
+Imitation compounds small errors (<a href="#d13">Day 13</a>). π*0.6 (Nov 2025) adds reinforcement learning from the robot's own runs, with a policy conditioned on a learned advantage (<a href="https://benmsk.github.io/rl-school/#d10">RL School, Day 10</a>); Physical Intelligence says throughput "more than doubles" on hard tasks (self-reported). <a class="src" href="https://www.pi.website/blog/pistar06">PI 2025d</a>
+@@ 387
+World models
+@@ 388
+A <strong>world model</strong> predicts future observations from actions, for synthetic data (Cosmos: 4–14B parameters), policy evaluation, or even acting. But Genie 3 stays consistent for "a few minutes", and 1X's model shows objects that change shape or vanish and needs about 11 s to generate 5 s of video. <a class="src" href="https://deepmind.google/discover/blog/genie-3-a-new-frontier-for-world-models/">DeepMind 2025</a> <a class="src" href="https://www.1x.tech/discover/1x-world-model">1X 2024</a> <a class="src" href="https://www.1x.tech/discover/world-model-self-learning">1X 2026a</a>
+@@ 389
+Speed and cost
+@@ 390
+RT-2-55B: 1–3 Hz; π0-FAST: ~750 ms per chunk. OpenVLA took 21,500 A100-hours to train, GR00T N1 about 50,000 H100-hours. <a class="src" href="https://arxiv.org/abs/2406.09246">Kim 2024</a> <a class="src" href="https://arxiv.org/abs/2503.14734">GR00T 2025</a>
+@@ 391
+Six questions to ask of any robot video or announcement:
+@@ 392
+Autonomous or teleoperated, and at what playback speed? (1X sells remote "Expert" guidance for NEO.) <a class="src" href="https://www.1x.tech/discover/neo-home-robot">1X 2025</a>
+@@ 393
+How many trials, and how many succeeded? Turn the claim into an interval.
+@@ 394
+Were the task, objects, scene and robot in the training data?
+@@ 395
+Is it the best of several tries? 1X reports 30% on one task, and 45% when the best of 8 attempts counts. <a class="src" href="https://www.1x.tech/discover/world-model-self-learning">1X 2026a</a>
+@@ 396
+Who measured it, and with what protocol? Gemini Robotics 2's success rates and Figure's "9% → 56%" come without one.
+@@ 397
+Simulation or real? LIBERO and SIMPLER scores are not real-world performance.
+@@ 398
+Try it: filter the timeline by era or kind; every item links to its source.
+@@ 399
+Notice: all 50 milestones are listed by default. The first 54 years (1961–2014) hold 6 of them; the 22 months from January 2025 hold 26. That is the pace of announcements, not of deployment: the IFR counts about 7,000 humanoids sold in 2025.
+@@ 400
+<em>"VLAs learn new physical skills from internet data."</em> → Web data improves understanding and recombines known skills; RT-2 says it adds no new motions. Those need robot data, or human video treated as an embodiment.
+@@ 401
+<em>"Discrete action tokens work at any control rate."</em> → At 14-D and 50 Hz that is 700 near-identical tokens a second, and models learn to copy the last one. Compress them (FAST) or generate continuous chunks.
+@@ 402
+<em>"Flow heads are slow because they need hundreds of steps."</em> → π0 takes 10 steps over a cached prefix, 27 of its 73 ms; the slow one was autoregressive π0-FAST (~750 ms). And one step is too few: it gives the mean.
+@@ 403
+<em>"Pooling data from many robots always helps."</em> → The small RT-1-X fell from 92% to 73%; transfer appeared with the 55B RT-2-X, and nobody has a rule for when.
+@@ 404
+<em>"A success rate is a precise, comparable number."</em> → 7 of 10 means 40–89%, benchmarks saturate, and evaluators disagree.
+@@ 405
+<em>"Humanoid demos show autonomy at scale."</em> → About 7,000 were sold in 2025, often teleoperated, with self-reported success rates.
+@@ 406 attr
+Cheat sheet. Pipeline: image and text, tokens, transformer, action head, controller. Six cards: VLA anatomy; RT-2 action tokens with 256 bins and their errors; flow matching with 10 Euler steps and 73 millisecond chunks; cross-embodiment data and the n to the 0.43 weighting; humanoid DOF, sales and the draft safety standard; and how to read success-rate claims.
+@@ 407
+image + text
+@@ 408
+tokens
+@@ 409
+action head
+@@ 410
+controller
+@@ 411
+1 · VLA = VLM + action head
+@@ 412
+224 px / 14 px patches → 256 tokens
+@@ 413
++ text tokens → transformer backbone
+@@ 414
+→ action head → PD control at 50 Hz
+@@ 415
+web data: what · robot data: how
+@@ 416
+2 · Actions as tokens (RT-2)
+@@ 417
+256 bins on [−1, 1]: w = 0.0078125
+@@ 418
+0.3 → bin 166 → 0.30078 (+0.00078)
+@@ 419
+max error w/2 = 0.0039, RMS w/√12
+@@ 420
+tokens/s = dims × Hz: 700 → FAST 53
+@@ 421
+0.3 → bin 166
+@@ 422
+3 · Flow matching (π0)
+@@ 423
+10 Euler steps; 1 step = the mean
+@@ 424
+50 × 18 chunk = 1 s; run 25, re-plan
+@@ 425
+73 ms = 14 + 32 + 27 (RTX 4090)
+@@ 426
+4 · Data across bodies
+@@ 427
+OXE: 1M+ trajectories, 22 robots
+@@ 428
+DROID 350 h · π0 ~10,000 h
+@@ 429
+mixture weight n^0.43: 100:1 → 7.2:1
+@@ 430
+capacity: RT-1-X 73% vs RT-2-X 91%
+@@ 431
+DROID 350 h
+@@ 432
+Cosmos video 20M h
+@@ 433
+5 · Humanoids (as of Oct 2026)
+@@ 434
+leg 6 + arm 7 + waist + neck + hands
+@@ 435
+G1 23 · H2 31 · Atlas 56 · NEO 75
+@@ 436
+sold 2025: ~7,000 (industrial 603,000)
+@@ 437
+ISO 25785-1: still a committee draft
+@@ 438
+Atlas
+@@ 439
+NEO
+@@ 440
+75 (hands 44)
+@@ 441
+6 · Reading claims
+@@ 442
+7 of 10 → 95% interval 40–89%
+@@ 443
+±5 points at 70% needs ~323 trials
+@@ 444
+teleoperated? in training? best of N?
+@@ 445
+vendor numbers are self-reported
+@@ 446
+The whole day in one figure. Fast-moving numbers are as of Oct 2026.
+@@ 447
+Q1. In RT-2, how does the vision-language model output "move 0.3 along z"?
+@@ 448
+It writes the decimal digits "0.3007" as text tokens
+@@ 449
+It puts 0.3 into one of 256 equal bins and emits that bin's index, 166, as one token
+@@ 450
+A regression head added on top of the VLM outputs the float
+@@ 451
+A diffusion head denoises the value from Gaussian noise
+@@ 452
+RT-2 adds no new parameters: each action dimension becomes one token, an integer token in PaLI-X or an overwritten rare token in PaLM-E. Writing digits would cost several tokens per number, and a continuous flow-matching head is what π0 added later.
+@@ 453
+Q2. 256 equal bins over [−1, 1], decoded to bin centres. What is the worst-case round-trip error?
+@@ 454
+A value is at most half a bin from its centre: w / 2 = (2 / 256) / 2 = 0.0039. 0.0078 is the whole bin width, 0.0023 is the RMS error w / √12, and 0.0156 is the worst case for 64 bins.
+@@ 455
+Q3. Half the demonstrations pass an obstacle on the left (−0.6), half on the right (+0.6). What does a flow-matching head give with 1 Euler step, and with 10?
+@@ 456
+1 step lands every sample on the mean, 0.0, in the obstacle; 10 steps put samples near −0.6 or +0.6
+@@ 457
+Both give the two modes; more steps only add decimal places
+@@ 458
+1 step picks a side at random; 10 steps average the sides to 0.0
+@@ 459
+Both give 0.0, because the velocity is trained with squared error
+@@ 460
+At τ = 0 the input says nothing about the side, so the best velocity points at E[A] − ε and one full step lands on the mean (100% stuck in the toy). With 10 steps each sample commits as τ grows (0.3% stuck). The squared error is on the velocity at every τ, not on the final action, so it does not force the mean.
+@@ 461
+Q4. Open X-Embodiment trained the 35M RT-1-X and the 55B RT-2-X on pooled data from many robots. What happened on the large Google Robot dataset?
+@@ 462
+Both beat RT-1 trained on that dataset alone
+@@ 463
+RT-1-X improved and RT-2-X dropped
+@@ 464
+Pooling hurt both models equally
+@@ 465
+RT-1-X fell to 73% (RT-1 alone: 92%), while RT-2-X held 91%
+@@ 466
+The small model underfit once it also had to fit everyone else's data; the large one kept its score and gained skills from the other robot's data (27.3% → 75.8%). Transfer needs capacity, which is why "pooling always helps" is wrong.
+@@ 467
+Q5. A new policy succeeds in 7 of 10 real trials. What is a fair statement?
+@@ 468
+Its success rate is 70% ± 1%
+@@ 469
+The true rate could plausibly be anywhere from about 40% to 89%; ±5 points would take about 320 trials
+@@ 470
+It is clearly better than a policy that scored 6 of 10
+@@ 471
+It will succeed exactly 7 times in the next 10 trials
+@@ 472
+The 95% Wilson interval for 7/10 is [39.7%, 89.2%]. For 6/10 it is [31.3%, 83.2%], almost the same range, so "7 beats 6" is not evidence. ±5 points at 70% needs z² · 0.21 / 0.05² ≈ 323 trials.
+@@ 473
+Q6. Why are dynamically stable robots, such as walking humanoids, getting their own ISO safety standard (ISO 25785-1)?
+@@ 474
+Because they weigh more than industrial arms
+@@ 475
+Because they run learned policies
+@@ 476
+Because they balance actively: an arm or wheeled base can brake and cut power to stop safely, but a walking robot falls when its power is cut
+@@ 477
+Because ISO 13482 already certifies them for homes, so factories need a stricter copy
+@@ 478
+The defining property is dynamic stability: the usual "stop and cut power" response is itself a hazard for a robot that must balance. Weight and learning are not what the standard is named for, and ISO 13482 covers personal care and service robots. As of Oct 2026, ISO 25785-1 is still a committee draft.
+@@ 479
+A VLA is a pretrained VLM plus an action head: image patches (256 tokens per 224-pixel image) and words become tokens, a transformer reads them, and the head writes motor commands. Web data teaches what to do; robot data teaches how.
+@@ 480
+RT-2 writes each action dimension as one of 256 bins: worst-case error w / 2 = 0.0039 on [−1, 1], RMS w / √12. Tokens per second = dims × Hz, so 50 Hz bimanual control needs 700 a second; FAST compresses with a DCT and BPE (700 → 53).
+@@ 481
+π0's action expert samples a 50-action chunk by flow matching: A<sup>τ</sup> = τA + (1 − τ)ε, target u = A − ε, 10 Euler steps. One step gives the mean and ten recover both modes, which is why generative heads handle multimodal demonstrations. 73 ms per chunk; run 25 actions, re-plan.
+@@ 482
+Cross-embodiment data (OXE 1M+ trajectories, DROID 350 h, π0 ~10,000 h) helps only with enough capacity (RT-1-X 73% vs RT-2-X 91%), and mixtures are re-weighted (n<sup>0.43</sup>).
+@@ 483
+As of Oct 2026, humanoids have 23–75 DOF with hands dominating, about 7,000 were sold in 2025 against 603,000 industrial robots, and the humanoid safety standard ISO 25785-1 is still a committee draft.
+@@ 484
+Read every claim as an interval: 7 of 10 means 40–89%. Ask whether it was teleoperated, seen in training, the best of several tries, and who measured it.
+@@ 485
+<a href="https://arxiv.org/abs/2212.06817">RT-1: Robotics Transformer for Real-World Control at Scale</a>, A. Brohan et al. (Google), arXiv 2212.06817, 2022 (accessed 2026-10-26).
+@@ 486
+<a href="https://arxiv.org/abs/2307.15818">RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control</a>, A. Brohan et al. (Google DeepMind), arXiv 2307.15818, 2023 (accessed 2026-10-26).
+@@ 487
+<a href="https://arxiv.org/abs/2310.08864">Open X-Embodiment: Robotic Learning Datasets and RT-X Models</a>, Open X-Embodiment Collaboration, arXiv 2310.08864, 2023 (v9 2025); <a href="https://robotics-transformer-x.github.io/">project page</a> (accessed 2026-10-26).
+@@ 488
+<a href="https://arxiv.org/abs/2405.12213">Octo: An Open-Source Generalist Robot Policy</a>, Octo Model Team, arXiv 2405.12213, 2024 (accessed 2026-10-26).
+@@ 489
+<a href="https://arxiv.org/abs/2406.09246">OpenVLA: An Open-Source Vision-Language-Action Model</a>, M. J. Kim et al., arXiv 2406.09246, 2024 (accessed 2026-10-26).
+@@ 490
+<a href="https://arxiv.org/abs/2403.12945">DROID: A Large-Scale In-The-Wild Robot Manipulation Dataset</a>, A. Khazatsky et al., arXiv 2403.12945, 2024 (accessed 2026-10-26).
+@@ 491
+<a href="https://arxiv.org/abs/2410.24164">π0: A Vision-Language-Action Flow Model for General Robot Control</a>, K. Black et al. (Physical Intelligence), arXiv 2410.24164, 2024 (v4 2026); <a href="https://www.pi.website/blog/pi0">blog post</a>, 2024 (accessed 2026-10-26).
+@@ 492
+<a href="https://arxiv.org/abs/2501.09747">FAST: Efficient Action Tokenization for Vision-Language-Action Models</a>, K. Pertsch et al., arXiv 2501.09747, 2025 (accessed 2026-10-26).
+@@ 493
+<a href="https://arxiv.org/abs/2504.16054">π0.5: a Vision-Language-Action Model with Open-World Generalization</a>, Physical Intelligence, arXiv 2504.16054, 2025 (accessed 2026-10-26).
+@@ 494
+Physical Intelligence research posts: <a href="https://www.pi.website/research/real_time_chunking">Real-Time Action Chunking with Large Models</a> (Jun 2025), <a href="https://www.pi.website/research/knowledge_insulation">VLAs that Train Fast, Run Fast, and Generalize Better</a> (May 2025), <a href="https://www.pi.website/research/human_to_robot">Emergence of Human to Robot Transfer in VLAs</a> (Dec 2025), <a href="https://www.pi.website/blog/pistar06">π*0.6: a VLA that Learns from Experience</a> (Nov 2025), <a href="https://www.pi.website/blog/pi07">π0.7</a> (Apr 2026), <a href="https://www.pi.website/blog/api-beta">Pi API beta</a> (Oct 2026), <a href="https://www.pi.website/blog">blog index</a> (accessed 2026-10-26).
+@@ 495
+<a href="https://github.com/Physical-Intelligence/openpi">openpi repository</a> and its <a href="https://github.com/Physical-Intelligence/openpi/blob/main/examples/libero/README.md">LIBERO example</a>, Physical Intelligence, 2026 (accessed 2026-10-26).
+@@ 496
+<a href="https://arxiv.org/abs/2407.07726">PaliGemma: A versatile 3B VLM for transfer</a>, L. Beyer et al. (Google), arXiv 2407.07726, 2024 (accessed 2026-10-26).
+@@ 497
+<a href="https://arxiv.org/abs/2303.04137">Diffusion Policy: Visuomotor Policy Learning via Action Diffusion</a>, C. Chi et al., arXiv 2303.04137, 2023 (accessed 2026-10-26).
+@@ 498
+<a href="https://arxiv.org/abs/2304.13705">Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware (ACT / ALOHA)</a>, T. Zhao et al., arXiv 2304.13705, 2023 (accessed 2026-10-26).
+@@ 499
+<a href="https://arxiv.org/abs/2503.20020">Gemini Robotics: Bringing AI into the Physical World</a>, Gemini Robotics Team (Google DeepMind), arXiv 2503.20020, 2025; Google DeepMind blog posts on <a href="https://deepmind.google/blog/gemini-robotics-brings-ai-into-the-physical-world/">Gemini Robotics</a> (Mar 2025), <a href="https://deepmind.google/blog/gemini-robotics-on-device-brings-ai-to-local-robotic-devices/">On-Device</a> (Jun 2025), <a href="https://deepmind.google/blog/gemini-robotics-15-brings-ai-agents-into-the-physical-world/">Gemini Robotics 1.5</a> (Sep 2025) and <a href="https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/">Gemini Robotics 2</a> (Jul 2026) (accessed 2026-10-26).
+@@ 500
+<a href="https://arxiv.org/abs/2503.14734">GR00T N1: An Open Foundation Model for Generalist Humanoid Robots</a>, NVIDIA, arXiv 2503.14734, 2025; <a href="https://nvidianews.nvidia.com/news/nvidia-isaac-gr00t-n1-open-humanoid-robot-foundation-model-simulation-frameworks">NVIDIA newsroom</a> (Mar 2025); <a href="https://research.nvidia.com/labs/gear/gr00t-n1_6/">GR00T N1.6</a> (Dec 2025); <a href="https://github.com/NVIDIA/Isaac-GR00T">Isaac-GR00T repository</a> (accessed 2026-10-26).
+@@ 501
+NVIDIA Cosmos: <a href="https://nvidianews.nvidia.com/news/nvidia-launches-cosmos-world-foundation-model-platform-to-accelerate-physical-ai-development">launch</a> and <a href="https://blogs.nvidia.com/blog/cosmos-world-foundation-models/">NVIDIA blog</a>, 6 Jan 2025 (accessed 2026-10-26).
+@@ 502
+<a href="https://huggingface.co/blog/smolvla">SmolVLA</a>, Hugging Face blog, Jun 2025, and <a href="https://arxiv.org/abs/2506.01844">SmolVLA paper</a>, M. Shukor et al., arXiv 2506.01844, 2025 (accessed 2026-10-26).
+@@ 503
+Figure: <a href="https://www.figure.ai/news/helix">Helix</a> (Feb 2025), <a href="https://www.figure.ai/news/introducing-figure-03">Introducing Figure 03</a> (Oct 2025), <a href="https://www.figure.ai/news/helix-02">Helix 02</a> (Jan 2026), <a href="https://www.figure.ai/news/helix-2-5-zero-shot-30-home-generalization">Helix 2.5</a> (Sep 2026) (accessed 2026-10-26).
+@@ 504
+1X Technologies: <a href="https://www.1x.tech/discover/1x-world-model">1X World Model</a> (Sep 2024), <a href="https://www.1x.tech/discover/world-model-self-learning">1X World Model as a policy</a> (Jan 2026), <a href="https://www.1x.tech/neo">NEO product page</a>, <a href="https://www.1x.tech/discover/neo-home-robot">NEO launch</a> (Oct 2025), <a href="https://www.1x.tech/discover/neo-factory">NEO Factory</a> (Apr 2026) (accessed 2026-10-26).
+@@ 505
+<a href="https://deepmind.google/discover/blog/genie-3-a-new-frontier-for-world-models/">Genie 3: A new frontier for world models</a>, Google DeepMind, Aug 2025 (accessed 2026-10-26).
+@@ 506
+Unitree product pages: <a href="https://www.unitree.com/g1">G1</a>, <a href="https://www.unitree.com/h1">H1</a>, <a href="https://www.unitree.com/H2/">H2</a>, 2026 (accessed 2026-10-26).
+@@ 507
+Boston Dynamics: <a href="https://www.bostondynamics.com/atlas">Atlas product page</a>, <a href="https://bostondynamics.com/blog/boston-dynamics-unveils-new-atlas-robot-to-revolutionize-industry/">CES unveiling</a> (5 Jan 2026), <a href="https://bostondynamics.com/blog/atlas-evolution-from-research-robot-to-industrial-humanoid/">Atlas' evolution</a> (accessed 2026-10-26).
+@@ 508
+<a href="https://www.agilityrobotics.com/solutions/digit-5">Digit 5</a>, Agility Robotics, 2026 (accessed 2026-10-26).
+@@ 509
+<a href="https://arxiv.org/abs/2405.05941">Evaluating Real-World Robot Manipulation Policies in Simulation (SIMPLER)</a>, X. Li et al., arXiv 2405.05941, 2024; <a href="https://arxiv.org/abs/2306.03310">LIBERO</a>, B. Liu et al., arXiv 2306.03310, 2023 (accessed 2026-10-26).
+@@ 510
+ISO entries, seen via search results (direct fetch blocked): <a href="https://www.iso.org/standard/73933.html">ISO 10218-1:2025</a>, <a href="https://www.iso.org/standard/73934.html">ISO 10218-2:2025</a>, <a href="https://www.iso.org/standard/62996.html">ISO/TS 15066:2016</a>, <a href="https://www.iso.org/standard/91522.html">ISO/AWI 15066-1</a>, <a href="https://www.iso.org/standard/53820.html">ISO 13482:2014</a>, <a href="https://www.iso.org/standard/83498.html">ISO/FDIS 13482</a>, <a href="https://www.iso.org/standard/91469.html">ISO/CD 25785-1</a> (accessed 2026-10-26).
+@@ 511
+International Federation of Robotics: <a href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally">Five Million Robots now Operate in Factories Globally</a> (24 Sep 2026), <a href="https://ifr.org/ifr-press-releases/news/presidents-report-by-jane-heffner-3-2026">President's Report</a> (24 Sep 2026), <a href="https://ifr.org/ifr-press-releases/news/global-sales-of-professional-service-robots-surge-24-percent">Global Sales of Professional Service Robots Surge 24%</a> (30 Sep 2026), <a href="https://ifr.org/ifr-press-releases/news/top-5-global-robotics-trends-2026">Top 5 Global Robotics Trends 2026</a> (Jan 2026), <a href="https://ifr.org/robot-history">Robot History</a> (accessed 2026-10-26).
+@@ 512
+<a href="https://ai.meta.com/blog/meta-llama-3/">Introducing Meta Llama 3</a>, Meta AI, Apr 2024 (accessed 2026-10-26).
+@@ 513
+Timeline sources not listed above: <a href="https://arxiv.org/abs/1504.00702">Levine et al. 2015</a>, <a href="https://arxiv.org/abs/1603.02199">Levine et al. 2016</a>, <a href="https://arxiv.org/abs/1806.10293">QT-Opt 2018</a>, <a href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a>, <a href="https://arxiv.org/abs/2204.01691">SayCan 2022</a>, <a href="https://arxiv.org/abs/2303.03378">PaLM-E 2023</a> (accessed 2026-10-26).

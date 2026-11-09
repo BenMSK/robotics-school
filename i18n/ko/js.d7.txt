@@ -1,0 +1,472 @@
+@@ d6derive
+[["to pregrasp",0.4/v,0],["approach",T,1],["close",T,2],["lift",T,1],["transport",0.5/v,0],["place",T,1],["open",T,2],["retreat",T,1]]
+==
+[["pregrasp로",0.4/v,0],["approach",T,1],["닫기",T,2],["들기",T,1],["운반",0.5/v,0],["place",T,1],["열기",T,2],["retreat",T,1]]
+@@ cone
+"Stick or slip: one finger and its friction cone"
+==
+"붙음 또는 미끄러짐: 손가락 하나와 friction cone"
+@@ cone
+"A fingertip presses on a block resting on a table. Drag the finger (or use the sliders) to tilt the push; the green wedge is the friction cone."
+==
+"손가락 끝이 테이블 위의 블록을 누릅니다. 손가락을 드래그하거나 슬라이더를 움직여 미는 방향을 기울여 보세요. 초록색 쐐기가 friction cone입니다."
+@@ cone
+"A fingertip pushing on the top face of a block, with the friction cone drawn into the block, the push split into normal and tangential parts, and a chart of cone half-angle against the friction coefficient"
+==
+"블록 윗면을 미는 손가락 끝. 블록 안쪽으로 friction cone을 그렸고, 미는 힘을 법선 성분과 접선 성분으로 나눴으며, 마찰 계수에 따른 cone 반각 차트가 함께 있습니다"
+@@ cone
+"Friction μ"
+==
+"마찰 μ"
+@@ cone
+"Push angle φ from the normal"
+==
+"법선에서 잰 미는 각도 φ"
+@@ cone
+"Push size |f|"
+==
+"미는 힘의 크기 |f|"
+@@ cone
+lose?"LOSES CONTACT":stick?"STICKS":"SLIPS"
+==
+lose?"contact 끊김":stick?"붙음":"미끄러짐"
+@@ cone
+lose?"LOSES CONTACT":stick?"STICK":"SLIP"
+==
+lose?"contact 끊김":stick?"붙음":"미끄러짐"
+@@ cone
+"slides"
+==
+"미끄러짐"
+@@ cone
+"cone half-angle α vs μ"
+==
+"cone 반각 α 대 μ"
+@@ cone
+"your μ"
+==
+"현재 μ"
+@@ cone
+"μ needed"
+==
+"필요한 μ"
+@@ cone
+"Cone half-angle"
+==
+"cone 반각"
+@@ cone
+"α = tan⁻¹ μ at μ = "+mu.toFixed(2)
+==
+"μ = "+mu.toFixed(2)+"에서 α = tan⁻¹ μ"
+@@ cone
+"Normal part"
+==
+"법선 성분"
+@@ cone
+"Tangential part"
+==
+"접선 성분"
+@@ cone
+"Friction limit"
+==
+"마찰 한도"
+@@ cone
+"μfₙ, the most sideways force friction can supply"
+==
+"μfₙ, 마찰이 낼 수 있는 옆 방향 힘의 최대치"
+@@ cone
+"Verdict"
+==
+"판정"
+@@ cone
+"no normal force at φ = ±90°"
+==
+"φ = ±90°에서는 법선력 없음"
+@@ cone
+"margin "+d7_f(lim-Math.abs(ft),2)+" N"
+==
+"여유 "+d7_f(lim-Math.abs(ft),2)+" N"
+@@ cone
+"short by "+d7_f(Math.abs(ft)-lim,2)+" N"
+==
+d7_f(Math.abs(ft)-lim,2)+" N 부족"
+@@ cone
+"; needs μ ≥ tan "
+==
+"; 필요 조건 μ ≥ tan "
+@@ antipodal
+"Two fingertips: Nguyen's antipodal test"
+==
+"손가락 끝 두 개: Nguyen의 antipodal 테스트"
+@@ antipodal
+"Drag a fingertip along the outline, or use the sliders. The line between the fingertips turns green when it lies inside both friction cones."
+==
+"손가락 끝을 윤곽선을 따라 드래그하거나 슬라이더를 쓰세요. 손가락 끝을 잇는 선이 두 friction cone 안에 모두 들어가면 초록색으로 바뀝니다."
+@@ antipodal
+"A box or triangle outline with two fingertips, their friction cones and the line between them"
+==
+"손가락 끝 두 개와 각각의 friction cone, 둘을 잇는 선을 그린 상자 또는 삼각형 윤곽선"
+@@ antipodal
+"Finger "+(i+1)+(i?" (violet)":" (blue)")+" at"
+==
+"손가락 "+(i+1)+(i?" (보라)":" (파랑)")+" 위치"
+@@ antipodal
+"Friction μ"
+==
+"마찰 μ"
+@@ antipodal
+"Object"
+==
+"물체"
+@@ antipodal
+"Box, 10 × 6 cm"
+==
+"상자, 10 × 6 cm"
+@@ antipodal
+"Equilateral triangle, side 10 cm"
+==
+"정삼각형, 한 변 10 cm"
+@@ antipodal
+"NO FORCE CLOSURE"
+==
+"FORCE CLOSURE 아님"
+@@ antipodal
+"no μ is enough here"
+==
+"어떤 μ로도 부족"
+@@ antipodal
+"needs μ > "+d7_f(R.mumin,3)+"; here μ = "+mu.toFixed(2)
+==
+"필요: μ > "+d7_f(R.mumin,3)+", 현재 μ = "+mu.toFixed(2)
+@@ antipodal
+"Angles at the fingers"
+==
+"손가락에서의 각도"
+@@ antipodal
+"θ₁ / θ₂: each normal vs the line to the other finger"
+==
+"θ₁ / θ₂: 각 법선과 상대 손가락으로 향하는 선 사이의 각도"
+@@ antipodal
+"Cone half-angle"
+==
+"cone 반각"
+@@ antipodal
+"Friction needed"
+==
+"필요한 마찰"
+@@ antipodal
+"none is enough"
+==
+"어떤 값도 부족"
+@@ antipodal
+"Verdict"
+==
+"판정"
+@@ antipodal
+"NO CLOSURE"
+==
+"CLOSURE 아님"
+@@ antipodal
+"the line is inside both cones"
+==
+"선이 두 cone 안에 있음"
+@@ antipodal
+"the line leaves a cone"
+==
+"선이 cone을 벗어남"
+@@ antipodal
+"Grasp quality"
+==
+"grasp 품질"
+@@ antipodal
+"a 2 N worst-case push needs "+d7_f(2/R.eps,1)+" N of squeeze"
+==
+"최악의 2 N 밀기에 쥐는 힘 "+d7_f(2/R.eps,1)+" N 필요"
+@@ antipodal
+"no squeeze resists every push"
+==
+"어떤 쥐는 힘으로도 모든 밀기를 버티지 못함"
+@@ d7derive
+aria="Box grasp"
+==
+aria="상자 grasp"
+@@ d7derive
+"Two cones"
+==
+"두 cone"
+@@ d7derive
+"each finger: any push inside its own cone, nothing else"
+==
+"손가락마다: 자기 cone 안의 힘만 가능"
+@@ d7derive
+"Box with the two friction cones highlighted"
+==
+"두 friction cone을 강조한 상자"
+@@ d7derive
+"Finger i can push with any force inside its cone, of any size, and with nothing else: it cannot pull, and a push outside the cone makes it slip. The whole derivation uses only these two cones."
+==
+"손가락 i는 자기 cone 안의 힘이라면 크기에 상관없이 낼 수 있지만, 그 밖의 힘은 낼 수 없습니다. 당길 수 없고, cone 밖으로 밀면 미끄러집니다. 유도 전체에 이 두 cone만 씁니다."
+@@ d7derive
+"Free squeeze"
+==
+"쥐는 힘은 공짜"
+@@ d7derive
+"net force λd − λd = 0;  net torque (p<sub>1</sub> − p<sub>2</sub>) × λd = 0"
+==
+"합력 λd − λd = 0;  합 torque (p<sub>1</sub> − p<sub>2</sub>) × λd = 0"
+@@ d7derive
+"° < α = 26.57°: the squeeze is allowed"
+==
+"° < α = 26.57°: 쥐는 힘 허용"
+@@ d7derive
+"The squeeze: equal and opposite forces along the line between the fingertips"
+==
+"쥐는 힘: 손가락 끝을 잇는 선을 따라 크기가 같고 방향이 반대인 두 힘"
+@@ d7derive
+"Equal and opposite forces on one line cancel: this <em>internal force</em> moves nothing. It is available only if d lies inside FC<sub>1</sub> and −d inside FC<sub>2</sub>, that is θ<sub>1</sub> &lt; α and θ<sub>2</sub> &lt; α. Here both angles are "+d7_f(R0.th[0]/D2R,2)+"°."
+==
+"한 선 위에서 크기가 같고 방향이 반대인 두 힘은 서로 상쇄됩니다. 이 <em>internal force</em>는 아무것도 움직이지 않습니다. d가 FC<sub>1</sub> 안에, −d가 FC<sub>2</sub> 안에 있을 때만, 곧 θ<sub>1</sub> &lt; α이고 θ<sub>2</sub> &lt; α일 때만 쓸 수 있습니다. 여기서는 두 각도가 모두 "+d7_f(R0.th[0]/D2R,2)+"°입니다."
+@@ d7derive
+"A load needs an answer"
+==
+"하중에는 답이 필요"
+@@ d7derive
+" N load"
+==
+" N 하중"
+@@ d7derive
+"smallest answer: f₁ᵖ = f₂ᵖ = ("+d7_f(f1[0],2)+", "+d7_f(f1[1],2)+") N, pure friction: outside both cones"
+==
+"최소 해: f₁ᵖ = f₂ᵖ = ("+d7_f(f1[0],2)+", "+d7_f(f1[1],2)+") N, 순수 마찰: 두 cone 밖"
+@@ d7derive
+"A downward load on the box and the smallest pair of finger forces that balances it"
+==
+"상자에 걸린 아래 방향 하중과, 이를 상쇄하는 가장 작은 손가락 힘 한 쌍"
+@@ d7derive
+"A load on the object (here "+W+" N straight down at the centre) must be balanced by the two finger forces: 3 equations, 4 unknowns. The smallest solution is f<sub>1</sub><sup>p</sup> = f<sub>2</sub><sup>p</sup> = ("+d7_f(f1[0],2)+", "+d7_f(f1[1],2)+") N, straight up along both faces. That is pure friction with no push behind it, outside both cones: on its own the box would slip."
+==
+"물체에 걸린 하중(여기서는 중심에 곧장 아래로 "+W+" N)은 두 손가락 힘으로 균형을 맞춰야 합니다. 식은 3개, 미지수는 4개입니다. 최소 해는 f<sub>1</sub><sup>p</sup> = f<sub>2</sub><sup>p</sup> = ("+d7_f(f1[0],2)+", "+d7_f(f1[1],2)+") N으로, 두 면을 따라 곧장 위로 향합니다. 미는 힘 없이 마찰만으로 내는 힘이라 두 cone 밖에 있습니다. 이대로라면 상자는 미끄러집니다."
+@@ d7derive
+"Add squeeze"
+==
+"쥐는 힘 더하기"
+@@ d7derive
+" N puts both inside (finger 2 is tighter); drawn at λ = "
+==
+" N이면 둘 다 안으로 들어옴(손가락 2가 더 빠듯함). 그림은 λ = "
+@@ d7derive
+"The same load balanced after adding squeeze: both finger forces now inside their cones"
+==
+"쥐는 힘을 더해 같은 하중의 균형을 맞춘 모습. 두 손가락 힘이 이제 각자의 cone 안에 있음"
+@@ d7derive
+"Adding the squeeze of step 2 keeps the balance of step 3, because the squeeze cancels itself. But it tilts both forces toward the line, and as λ grows they point along ±d, inside the cones. Here λ ≥ "+d7_f(lam,2)+" N is enough (finger 1 alone would need "+d7_f(l1,2)+" N). Any load can be handled this way, so the grasp is in force closure."
+==
+"2단계의 쥐는 힘을 더해도 3단계의 균형은 유지됩니다. 쥐는 힘끼리 서로 상쇄되기 때문입니다. 그러면서 두 힘은 선 쪽으로 기울고, λ가 커질수록 ±d 방향, 곧 cone 안쪽을 향합니다. 여기서는 λ ≥ "+d7_f(lam,2)+" N이면 충분합니다(손가락 1만 따지면 "+d7_f(l1,2)+" N). 어떤 하중이든 이렇게 처리할 수 있으므로 이 grasp는 force closure입니다."
+@@ d7derive
+"If the line leaves a cone"
+==
+"선이 cone을 벗어나면"
+@@ d7derive
+"θ<sub>1</sub> ≥ α  ⇒  all of FC<sub>1</sub> lies on one side of the line p<sub>1</sub>p<sub>2</sub>"
+==
+"θ<sub>1</sub> ≥ α  ⇒  FC<sub>1</sub> 전체가 선 p<sub>1</sub>p<sub>2</sub>의 한쪽에 놓임"
+@@ d7derive
+"moment about p<sub>2</sub>: (p<sub>1</sub> − p<sub>2</sub>) × f<sub>1</sub> has one sign for every f<sub>1</sub> ∈ FC<sub>1</sub>; f<sub>2</sub> adds none"
+==
+"p<sub>2</sub>에 대한 moment: 모든 f<sub>1</sub> ∈ FC<sub>1</sub>에 대해 (p<sub>1</sub> − p<sub>2</sub>) × f<sub>1</sub>의 부호가 같음. f<sub>2</sub>는 기여 없음"
+@@ d7derive
+"fingers can only turn it this way about p₂"
+==
+"손가락은 p₂ 둘레로 이 방향만 가능"
+@@ d7derive
+"μ = 0.5: both cones point below the line (shaded); nothing pushes up"
+==
+"μ = 0.5: 두 cone 모두 선 아래(음영)를 향함. 위로 미는 힘 없음"
+@@ d7derive
+"The triangle grasp at mu 0.5: both cones lie below the line between the fingertips"
+==
+"mu 0.5에서의 삼각형 grasp. 두 cone 모두 손가락 끝을 잇는 선 아래에 있음"
+@@ d7derive
+"On the triangle at μ = 0.5 the line makes 30° with each normal, more than α = 26.57°. Every force finger 1 can push points below the line, so its moment about p<sub>2</sub> is always counter-clockwise, and finger 2 has no lever arm about its own contact. A load that needs a clockwise moment about p<sub>2</sub> cannot be balanced, however hard the hand squeezes. So the condition is also necessary."
+==
+"μ = 0.5의 삼각형에서는 선이 각 법선과 30°를 이루어 α = 26.57°보다 큽니다. 손가락 1이 낼 수 있는 모든 힘이 선 아래를 향하므로 p<sub>2</sub>에 대한 moment는 항상 반시계 방향이고, 손가락 2는 자기 contact에 대해 lever arm이 없습니다. p<sub>2</sub>에 대해 시계 방향 moment가 필요한 하중은 아무리 세게 쥐어도 균형을 맞출 수 없습니다. 그래서 이 조건은 필요조건이기도 합니다."
+@@ d7derive
+"One number"
+==
+"숫자 하나"
+@@ d7derive
+"box: tan 8.53° = 0.150     triangle: tan 30° = 0.577"
+==
+"상자: tan 8.53° = 0.150     삼각형: tan 30° = 0.577"
+@@ d7derive
+"The friction needed, tan of the larger angle, plotted against the angle, with the box and triangle grasps marked"
+==
+"필요한 마찰, 곧 더 큰 각도의 tan을 각도에 대해 그린 그래프. 상자와 삼각형 grasp를 표시함"
+@@ d7derive
+"μ needed = tan max(θ₁, θ₂)"
+==
+"필요한 μ = tan max(θ₁, θ₂)"
+@@ d7derive
+"holds at μ = 0.5"
+==
+"μ = 0.5에서 버팀"
+@@ d7derive
+"box 8.53° → 0.150"
+==
+"상자 8.53° → 0.150"
+@@ d7derive
+"triangle 30° → 0.577"
+==
+"삼각형 30° → 0.577"
+@@ d7derive
+"The whole test needs two angles and a friction coefficient. At μ = 0.5 (the dashed line) the box clears it easily; the triangle misses by 3.4°, which is why Lynch and Park's Fig. 12.22 needs μ ≥ tan 30° ≈ 0.577."
+==
+"테스트 전체에 필요한 것은 각도 두 개와 마찰 계수 하나입니다. μ = 0.5(점선)에서 상자는 넉넉히 통과하고 삼각형은 3.4° 모자랍니다. 그래서 Lynch와 Park의 Fig. 12.22는 μ ≥ tan 30° ≈ 0.577을 요구합니다."
+@@ d7derive
+"Derivation: the two-finger test from two friction cones"
+==
+"유도: 두 friction cone에서 얻는 손가락 두 개 테스트"
+@@ d7derive
+"The box grasp from the figure above at μ = 0.5 (and the triangle in step 5). Each step highlights the part it uses."
+==
+"위 그림의 상자 grasp를 μ = 0.5로 씁니다(5단계에서는 삼각형). 단계마다 그 단계가 쓰는 부분이 강조됩니다."
+@@ pickplace3d
+["Perceive","Grasp candidates","Pregrasp","Approach","Close","Lift","Transport","Place","Release"]
+==
+["인식","grasp 후보","Pregrasp","Approach","닫기","들기","운반","Place","놓기"]
+@@ pickplace3d
+"depth camera"
+==
+"depth 카메라"
+@@ pickplace3d
+"start"
+==
+"시작"
+@@ pickplace3d
+"Pick and place in nine steps (3-D)"
+==
+"아홉 단계로 보는 pick and place (3-D)"
+@@ pickplace3d
+"A parallel-jaw gripper moves a 5 × 7.5 × 5 cm brick 0.5 m with Tedrake's timing rules. Step through, press Play, or drag the timeline. Red, green and blue arrows are the gripper frame: closing axis, approach, and their cross product."
+==
+"parallel-jaw gripper가 5 × 7.5 × 5 cm 벽돌을 Tedrake의 타이밍 규칙에 따라 0.5 m 옮깁니다. 단계를 넘기거나, 재생을 누르거나, 타임라인을 드래그해 보세요. 빨강, 초록, 파랑 화살표는 gripper frame으로, 각각 닫는 축, approach, 둘의 외적입니다."
+@@ pickplace3d
+"A table with a brick, a place target and a parallel-jaw gripper that moves through the pick-and-place cycle; drag to turn"
+==
+"벽돌, place 목표, pick-and-place cycle을 따라 움직이는 parallel-jaw gripper가 있는 테이블. 드래그해서 돌리기"
+@@ pickplace3d
+"Timeline of one pick-and-place cycle; drag to move in time"
+==
+"pick-and-place 한 cycle의 타임라인. 드래그해서 시간 이동"
+@@ pickplace3d
+"t = "+d7_f(t,1)+" of "+d7_f(CYC,1)+" s · gripper at ("+A.p.map(q=>d7_f(q,2)).join(", ")+") m · fingers "+d7_f(A.w*100,1)+" cm apart"
+==
+"t = "+d7_f(t,1)+" / "+d7_f(CYC,1)+" s · gripper 위치 ("+A.p.map(q=>d7_f(q,2)).join(", ")+") m · 손가락 간격 "+d7_f(A.w*100,1)+" cm"
+@@ pickplace3d
+"Top view of the brick with the sampled grasp candidates; green pass the cone test, red fail, the thick line is the best"
+==
+"sampling한 grasp 후보를 표시한 벽돌의 윗모습. 초록은 cone 테스트 통과, 빨강은 실패, 굵은 선이 최고"
+@@ pickplace3d
+"7.5 cm (y) × 5 cm (x), seen from above"
+==
+"7.5 cm (y) × 5 cm (x), 위에서 본 모습"
+@@ pickplace3d
+CA.length+" sampled grasps (seeded)"
+==
+"sampling한 grasp "+CA.length+"개 (seed 고정)"
+@@ pickplace3d
+"pass θ < "
+==
+"통과 θ < "
+@@ pickplace3d
+"fail: "
+==
+"실패: "
+@@ pickplace3d
+"best: ε = "
+==
+"최고: ε = "
+@@ pickplace3d
+d7_f(B.w,2)+" cm across, tilted "+d7_f(B.tilt/D2R,1)+"°"
+==
+"폭 "+d7_f(B.w,2)+" cm, 기울기 "+d7_f(B.tilt/D2R,1)+"°"
+@@ pickplace3d
+"the arm will use this one"
+==
+"팔은 이것을 씁니다"
+@@ pickplace3d
+"A depth camera turns the scene into a point cloud: "+PC.length+" points here (synthetic, seeded). Perception and planning take extra time, outside the "+f1(CYC)+" s cycle: Dex-Net 2.0 planned a grasp in 0.8 s, and AnyGrasp predicts grasps in about 0.1 s."
+==
+"depth 카메라가 장면을 point cloud로 바꿉니다. 여기서는 point "+PC.length+"개입니다(합성 데이터, seed 고정). 인식과 계획에는 "+f1(CYC)+" s cycle과 별도로 시간이 더 듭니다. Dex-Net 2.0은 grasp 하나를 0.8 s에 계획했고, AnyGrasp는 약 0.1 s에 grasp를 예측합니다."
+@@ pickplace3d
+CA.length+" antipodal pairs sampled on the brick's outline; "+npass+" pass the cone test θ < tan⁻¹μ = "+d7_f(Math.atan(mu)/D2R,2)+"°. The best, "+d7_f(B.w,2)+" cm across and tilted "+f1(B.tilt/D2R)+"°, has ε = "+d7_sg(B.eps)+"."
+==
+"벽돌 윤곽선에서 antipodal 쌍 "+CA.length+"개를 sampling했습니다. 이 중 "+npass+"개가 cone 테스트 θ < tan⁻¹μ = "+d7_f(Math.atan(mu)/D2R,2)+"°를 통과합니다. 가장 좋은 쌍은 폭 "+d7_f(B.w,2)+" cm, 기울기 "+f1(B.tilt/D2R)+"°이고 ε = "+d7_sg(B.eps)+"입니다."
+@@ pickplace3d
+"Free move of 0.40 m at "+v+" cm/s: "+f1(s[0].d)+" s. It ends at the pregrasp, 9 cm above the grasp on the approach axis."
+==
+v+" cm/s로 0.40 m 자유 이동: "+f1(s[0].d)+" s. approach 축에서 grasp보다 9 cm 위인 pregrasp에서 끝납니다."
+@@ pickplace3d
+"Straight down 9 cm in "+f1(T)+" s ("+f1(9/T)+" cm/s). The fingers stand 10.7 cm apart around the "+d7_f(B.w,2)+" cm grasp width: "+f1((10.7-B.w)/2)+" cm of clearance on each side."
+==
+f1(T)+" s 동안 곧장 9 cm 내려갑니다("+f1(9/T)+" cm/s). 손가락은 10.7 cm 벌어져 "+d7_f(B.w,2)+" cm grasp 폭을 둘러싸므로, 양쪽에 "+f1((10.7-B.w)/2)+" cm의 여유가 있습니다."
+@@ pickplace3d
+"The fingers close in "+f1(T)+" s. Holding 0.2 kg against gravity needs Fₙ ≥ m g / (2μ) = 0.2 × 9.81 / (2 × "+mu.toFixed(2)+") = "+d7_f(sq,2)+" N per finger."
+==
+"손가락이 "+f1(T)+" s 동안 닫힙니다. 0.2 kg을 중력에 맞서 들고 있으려면 Fₙ ≥ m g / (2μ) = 0.2 × 9.81 / (2 × "+mu.toFixed(2)+") = 손가락당 "+d7_f(sq,2)+" N이 필요합니다."
+@@ pickplace3d
+"Up 9 cm in "+f1(T)+" s: the approach in reverse, now carrying the brick."
+==
+f1(T)+" s 동안 9 cm 올라갑니다. approach의 역방향이며, 이제 벽돌을 들고 있습니다."
+@@ pickplace3d
+"Carry 0.50 m at "+v+" cm/s: "+f1(s[4].d)+" s, at the pregrasp height."
+==
+"pregrasp 높이에서 "+v+" cm/s로 0.50 m 운반: "+f1(s[4].d)+" s."
+@@ pickplace3d
+"Down 9 cm in "+f1(T)+" s onto the target."
+==
+f1(T)+" s 동안 목표 위로 9 cm 내려갑니다."
+@@ pickplace3d
+"Open in "+f1(T)+" s and retreat 9 cm in "+f1(T)+" s. Cycle: "+f1(s[0].d+s[4].d)+" s of free moves + "+f1(6*T)+" s of short moves and gripper actions = "+f1(CYC)+" s, about "+Math.round(3600/CYC)+" picks per hour."
+==
+f1(T)+" s 동안 열고 "+f1(T)+" s 동안 9 cm retreat합니다. Cycle: 자유 이동 "+f1(s[0].d+s[4].d)+" s + 짧은 이동과 gripper 동작 "+f1(6*T)+" s = "+f1(CYC)+" s, 시간당 약 "+Math.round(3600/CYC)+"회 pick."
+@@ pickplace3d
+"Step "+(k+1)+" of 9 · "+NM[k]
+==
+"9단계 중 "+(k+1)+"단계 · "+NM[k]
+@@ pickplace3d
+"Cycle time"
+==
+"Cycle 시간"
+@@ pickplace3d
+d7_f(SEG[0].d+SEG[4].d,1)+" s free moves + "+d7_f(6*T,1)+" s short moves and gripper"
+==
+"자유 이동 "+d7_f(SEG[0].d+SEG[4].d,1)+" s + 짧은 이동·gripper "+d7_f(6*T,1)+" s"
+@@ pickplace3d
+"Picks per hour"
+==
+"시간당 pick"
+@@ pickplace3d
+"Squeeze per finger"
+==
+"손가락당 쥐는 힘"
+@@ pickplace3d
+"Chosen grasp"
+==
+"선택한 grasp"
+@@ pickplace3d
+d7_f(B.w,2)+" cm across, "+npass+" of "+CA.length+" candidates pass"
+==
+"폭 "+d7_f(B.w,2)+" cm, 후보 "+CA.length+"개 중 "+npass+"개 통과"
+@@ pickplace3d
+"Free-move speed"
+==
+"자유 이동 속도"
+@@ pickplace3d
+"Short move / gripper time"
+==
+"짧은 이동 / gripper 시간"
+@@ pickplace3d
+"Friction μ"
+==
+"마찰 μ"

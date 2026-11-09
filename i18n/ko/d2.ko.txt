@@ -1,0 +1,716 @@
+@@ 1
+<span class="eyebrow">1주차 · Day 2</span>
+@@ 2
+모든 것은 어디에 있을까? Frame과 회전
+@@ 3
+오늘 레슨을 마치면 4×4 transform을 만들고, 이어 붙이고, 역을 구할 수 있습니다. 회전 순서가 왜 중요한지 말할 수 있고, yaw-pitch-roll, axis–angle, quaternion 사이를 오갈 수 있으며, gimbal lock과 slerp를 설명할 수 있습니다.
+@@ 4
+약 90분 · Day 1 필요
+@@ 5
+로보틱스에서 "어디"는 모두 pose입니다. pose는 회전 R과 위치 p이고, 이 둘을 4×4 행렬 T 하나에 담으면 한 frame의 좌표를 다른 frame의 좌표로 바꿔 줍니다. frame을 이어 붙이는 것은 행렬을 곱하는 것이고, 그 사이에 낀 frame 이름은 상쇄됩니다. orientation의 degrees of freedom은 3뿐입니다. 하지만 yaw-pitch-roll을 포함해 숫자 3개로 orientation을 나타내는 방법에는 모두 singular한 지점이 있습니다. 그래서 로봇 소프트웨어는 unit quaternion을 저장하고 slerp로 보간합니다.
+@@ 6
+1. Frame: 원점 하나와 화살표 세 개
+@@ 7 attr
+패널 세 개. 왼쪽: x, y, z축이 있는 right-handed frame. z축 둘레로 x에서 y로 감기는 화살표가 있습니다. 가운데: 그 거울상인 left-handed frame. x 곱하기 y가 마이너스 z입니다. 오른쪽: z가 지면 밖으로 나오는 위에서 본 그림. 반시계 방향 화살표에 플러스 세타라고 적혀 있습니다.
+@@ 8
+=
+@@ 9
+거울상
+@@ 10
+각도의 부호
+@@ 11
+엄지
+@@ 12
+손가락을
+@@ 13
+x에서 y로 감기
+@@ 14
+=
+@@ 15
+=
+@@ 16
+=
+@@ 17
+det = −1, 쓰지 않음
+@@ 18
+z가 지면 밖을 향할 때:
+@@ 19
++θ는 반시계 방향
+@@ 20
+왼쪽: right-handed frame. 오른손 손가락을 x에서 y 쪽으로 감으면 엄지가 z 방향을 가리킵니다. 가운데: 거울상은 x × y = −z이고, 절대 쓰지 않습니다. 오른쪽: 축이 나를 향할 때, 그 축 둘레의 양의 회전은 반시계 방향입니다. <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>
+@@ 21
+컵은 어디에 있을까요? "2미터 앞"이라는 말은 무엇의 앞인지 말하기 전에는 아무 뜻이 없습니다. <strong>frame</strong>(좌표계, coordinate frame의 줄임말)은 원점 하나와 서로 수직인 단위 화살표 x̂, ŷ, ẑ 세 개입니다. 위치는 원점에서 그 화살표들을 따라 잰 숫자 세 개입니다. 그래서 좌표는 frame을 밝히기 전에는 아무 뜻이 없습니다.
+@@ 22
+로보틱스는 <strong>right-handed</strong> frame(오른손 좌표계)만 씁니다. 그림처럼 x̂ × ŷ = ẑ이고, 같은 규칙이 각도의 부호도 정합니다. ROS는 right-handed frame과 SI 단위를 요구하므로 길이는 미터, 각도는 라디안입니다 <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>. <a href="#d1">Day 1</a>에서 공간 속 rigid body의 degrees of freedom이 6이라는 것을 보았습니다. 오늘은 그 숫자 6개, 곧 위치 3개와 orientation 3개를 적고 frame 사이에서 변환하는 법을 다룹니다.
+@@ 23 attr
+위에서 본 그림. world frame W가 원점에 있습니다. 로봇 frame B는 (2, 0)에 있고 90도 돌아가 있어서 x축이 위를 향합니다. 컵은 W에서 (2, 1)에 있고, B에서는 (1, 0)입니다. 컵의 속도 화살표는 왼쪽을 가리킵니다.
+@@ 24
+컵
+@@ 25
+=
+@@ 26
+(2, 0)에서 90° 회전
+@@ 27
+같은 컵, 두 가지 표현
+@@ 28
+점 p, 위치 (m):
+@@ 29
+벡터 v, 속도 (m/s):
+@@ 30
+점: 원점 + 축 필요,
+@@ 31
+벡터: 축만 필요
+@@ 32
+컵 하나에 숫자 목록이 둘입니다. 컵은 world frame W에서는 (2, 1)에 있지만, (2, 0)에 90° 돌아선 채 서 있는 로봇 frame B에서는 (1, 0)에 있습니다. 컵의 속도 숫자가 달라지는 이유는 B의 축이 돌아가 있기 때문일 뿐입니다. 원점을 옮겨도 벡터는 절대 바뀌지 않습니다.
+@@ 33
+<strong>점</strong>은 위치이고, 그 좌표는 원점과 축 모두에 따라 달라집니다. <strong>벡터</strong>는 변위, 속도, 힘 같은 것입니다. 길이와 방향은 있지만 정해진 시작점이 없는 화살표이므로 좌표가 축에만 따라 달라집니다. 이 코스 내내, 앞에 붙은 위첨자가 frame을 나타냅니다. <sup>A</sup>p는 "frame A의 좌표로 적은 p"라는 뜻입니다. 같은 컵이 world에서는 <sup>W</sup>p = (2, 1, 0) m이고 로봇에게는 <sup>B</sup>p = (1, 0, 0) m입니다. 로봇이 컵을 지도에 표시하려면 먼저 두 번째 목록을 첫 번째 목록으로 바꿔야 합니다. 섹션 4에서 그 변환을 해 주는 장치를 만듭니다.
+@@ 34 attr
+왼쪽: 바퀴 달린 로봇과 그 base_link frame. x는 앞, y는 로봇의 왼쪽, z는 위입니다. 오른쪽: 카메라와 그 optical frame. z는 렌즈 밖 앞쪽, x는 오른쪽, y는 아래입니다.
+@@ 35
+로봇 몸체: base_link
+@@ 36
+카메라: optical frame
+@@ 37
+x 앞
+@@ 38
+y 왼쪽
+@@ 39
+z 위
+@@ 40
+z 앞
+@@ 41
+x 오른쪽
+@@ 42
+y 아래
+@@ 43
+REP 103: right-handed frame, SI 단위. 지도는 x 동, y 북, z 위
+@@ 44
+REP 103의 두 가지 규약입니다. 로봇 몸체는 x가 앞, y가 왼쪽, z가 위입니다. 카메라의 optical frame은 z가 렌즈 밖 앞쪽, x가 오른쪽, y가 아래입니다. 행 번호가 아래로 갈수록 커지는 이미지 픽셀과 맞춘 것입니다. 두 frame 모두 right-handed입니다. <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>
+@@ 45
+2. Rotation matrix: 열이 곧 새 축
+@@ 46 attr
+왼쪽: 단위원. 원래의 x, y축은 점선이고, 세타만큼 돌아간 새 축 x 프라임과 y 프라임이 있으며, 성분 cos 세타와 sin 세타가 표시되어 있습니다. 오른쪽: 행렬 Rz(세타)를 색이 다른 세 열로 그린 것. 각 열은 새 x, y, z축입니다.
+@@ 47
+=
+@@ 48
+=
+@@ 49
+=
+@@ 50
+=
+@@ 51
+ẑ′ = ẑ = (0, 0, 1), 지면 밖
+@@ 52
+=
+@@ 53
+=
+@@ 54
+θ = 90°일 때 열은
+@@ 55
+새 x가 원래 y 방향
+@@ 56
+새 축 하나하나를 원래 frame의 좌표로 적으면 R<sub>z</sub>(θ)의 열 하나가 됩니다. θ = 90°에서는 새 x축이 원래 y 방향을 가리킵니다.
+@@ 57
+frame을 z축 둘레로 θ만큼 돌립니다. 원래 frame에서 재면 새 x축은 x̂′ = (cos θ, sin θ, 0), 새 y축은 ŷ′ = (−sin θ, cos θ, 0)이고, z는 그대로입니다. 새 축 세 개를 열로 나란히 세우면 <strong>rotation matrix</strong>(회전 행렬)가 됩니다:
+@@ 58
+=
+@@ 59
+예: R<sub>z</sub>(90°)의 열은 (0, 1, 0), (−1, 0, 0), (0, 0, 1)입니다. 이 방법은 어떤 orientation에도 통합니다. R의 i번째 열은 돌아간 frame의 i번째 축을 고정된 frame의 좌표로 적은 것입니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.2</a>.
+@@ 60 attr
+세 가지 elementary rotation. 패널마다 회전축이 지면 밖을 향하는 좌표 평면, 반시계 방향 화살표, 그리고 돌아가는 평면의 원소 네 개를 강조한 행렬이 있습니다. Rx는 y를 z 쪽으로, Ry는 z를 x 쪽으로, Rz는 x를 y 쪽으로 돌립니다.
+@@ 61
+Rx(θ): y가 z 쪽으로
+@@ 62
+Ry(θ): z가 x 쪽으로
+@@ 63
+Rz(θ): x가 y 쪽으로
+@@ 64
+c = cos θ, s = sin θ. 돌아가는 평면의 원소 네 개에 음영
+@@ 65
+세 가지 elementary rotation입니다. 각각 좌표 평면 하나를 돌리고 자기 축은 그대로 둡니다. 순서는 언제나 x → y → z → x의 순환입니다. Ry의 마이너스 부호가 아래 행에 있는 이유가 이 순서입니다.
+@@ 66
+좌표축 둘레의 세 가지 <strong>elementary rotation</strong>(기본 회전)도 같은 방법에서 나옵니다. R<sub>z</sub>는 위와 같습니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.2</a>:
+@@ 67
+=
+@@ 68
+=
+@@ 69
+열에서 두 가지 사실이 나옵니다. 첫째, 열은 단위 길이이고 서로 수직이므로 RᵀR = I이고, 역행렬을 공짜로 얻습니다: R⁻¹ = Rᵀ. 둘째, right-handed 축이면 det R = +1입니다. −1이라면 이 레슨 맨 위에 나온 거울상입니다. 이런 행렬들이 <strong>SO(3)</strong>, 곧 special orthogonal group(특수 직교군)을 이룹니다. 회전은 길이를 보존하고, 회전끼리 곱해도 다시 회전입니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Def 3.1</a>. rotation matrix는 숫자가 9개지만 degrees of freedom은 3뿐입니다. RᵀR = I가 조건 6개를 걸기 때문입니다.
+@@ 70 attr
+왼쪽, active view: frame은 그대로이고 (1, 0)에 있던 점 p가 30도 돌아 (0.87, 0.50)으로 갑니다. 오른쪽, passive view: 점은 그대로이고 frame이 30도 돕니다. 돌아간 frame에서 이 점은 (0.87, 마이너스 0.50)으로 읽힙니다.
+@@ 71
+active: R이 점을 옮김
+@@ 72
+passive: R이 frame을 돌림
+@@ 73
+frame은 그대로
+@@ 74
+x′에서 0.87
+@@ 75
+y′에서 −0.50
+@@ 76
+같은 점
+@@ 77
+돌아간 frame에서: Rᵀp = (0.87, −0.50)
+@@ 78
+점은 그대로
+@@ 79
+행렬 하나에 해석이 둘입니다. Active: R<sub>z</sub>(30°)가 점을 (1, 0)에서 (0.87, 0.50)으로 옮깁니다. Passive: 점은 그대로이고 frame이 30° 돕니다. 돌아간 frame에서 같은 점은 (0.87, −0.50)으로 읽혀서, 마치 점이 반대쪽으로 움직인 것처럼 보입니다.
+@@ 80
+rotation matrix는 세 가지 일을 할 수 있습니다. orientation을 나타내고, 벡터를 한 frame의 좌표에서 다른 frame의 좌표로 바꾸고, 벡터를 회전시킵니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.2.1</a>. 뒤의 두 가지는 한 행렬의 <strong>active view</strong>(능동적 관점)와 <strong>passive view</strong>(수동적 관점)입니다. Active: R이 점을 옮깁니다. 그래서 R<sub>z</sub>(30°)는 (1, 0, 0)을 (0.866, 0.5, 0)으로 보냅니다. Passive: 점은 그대로 두고, 돌아간 frame에서 그 점을 기술합니다. frame B가 frame A에 대해 R만큼 돌아가 있다면:
+@@ 81
+<sup>A</sup>p = R·<sup>B</sup>p, &nbsp;따라서&nbsp; <sup>B</sup>p = Rᵀ·<sup>A</sup>p
+@@ 82
+그러므로 같은 점이 B에서는 <sup>B</sup>p = (0.866, −0.5, 0)으로 읽힙니다. 부호가 틀려 보이면 지금 어느 해석을 쓰고 있는지 따져 보세요.
+@@ 83
+3. 순서의 중요성: 고정 축 vs 움직이는 축
+@@ 84 attr
+처음의 frame, z축 둘레로 90도 돈 뒤의 frame, 그리고 두 가지 결과. 위: frame 자신의 새 x축 둘레로 90도 더 돌리면 R = Rz 곱하기 Rx이고, x 프라임은 y 방향에서 끝납니다. 아래: 고정된 world x축 둘레로 90도 더 돌리면 R = Rx 곱하기 Rz이고, x 프라임은 z 방향에서 끝납니다. 흐린 점선은 world 축입니다.
+@@ 85
+=
+@@ 86
+Rz(90°) 후
+@@ 87
+이어서 90°,
+@@ 88
+움직이는 x′ 둘레:
+@@ 89
+=
+@@ 90
+=
+@@ 91
+x′ → y 방향
+@@ 92
+고정된 x 둘레:
+@@ 93
+=
+@@ 94
+=
+@@ 95
+x′ → z 방향
+@@ 96
+똑같은 90° 회전 두 번을 서로 다른 두 x축 둘레로 한 것입니다. 몸체 자신의 새 x′ 둘레로 돌리면 오른쪽에 곱하고, world의 고정된 x 둘레로 돌리면 왼쪽에 곱합니다. 몸체의 x축은 한 경우에는 y 방향에서, 다른 경우에는 z 방향에서 끝납니다.
+@@ 97
+똑같은 90° 회전 두 번을 순서만 바꿔서 하면 결과가 달라집니다. 3-D에서 회전은 교환법칙이 성립하지 않습니다:
+@@ 98
+첫 번째는 x̂을 (0, 1, 0)으로, 두 번째는 (0, 0, 1)로 보냅니다. 평면 회전은 교환법칙이 성립합니다. 각도가 그냥 더해지기 때문입니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Props 3.3–3.5</a>.
+@@ 99
+어느 곱이 어느 움직임을 뜻할까요? 어떤 몸체의 orientation이 space frame에서 R이고, 이 몸체를 R′ = Rot(ω̂, θ), 곧 단위 축 ω̂ 둘레로 각도 θ만큼 돌린다고 합시다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eqs 3.23–3.24</a>:
+@@ 100
+공간에 고정된 축 둘레라면 <strong>premultiply</strong>(앞에 곱하기): R<sub>new</sub> = R′·R.
+@@ 101
+몸체 자신의 축 둘레라면 <strong>postmultiply</strong>(뒤에 곱하기): R<sub>new</sub> = R·R′.
+@@ 102
+그래서 R<sub>z</sub>(90°)·R<sub>x</sub>(90°)는 참인 이야기 두 가지를 들려줍니다. 왼쪽에서 오른쪽으로 읽으면 "z, 그다음 움직이는 x′ 둘레로 x"이고, 그림의 위쪽 가지입니다. 오른쪽에서 왼쪽으로 읽으면 "x, 그다음 고정된 z 둘레로 z"입니다. 행렬은 같고 설명만 둘입니다.
+@@ 103
+옷을 입을 때는 양말 먼저, 그다음 신발입니다. 벗을 때는 순서가 뒤집힙니다. 신발 먼저, 그다음 양말입니다. 회전도 똑같습니다. 하는 순서가 중요하고, 되돌릴 때는 순서가 뒤집힙니다: (AB)⁻¹ = B⁻¹A⁻¹. 다음 섹션은 이를 이용해 pose를 되돌리고, 섹션 5는 frame chain 전체를 되돌립니다.
+@@ 104
+4. Homogeneous transform: 회전과 이동을 행렬 하나로
+@@ 105 attr
+z축 둘레로 90도 돌린 다음 (2, 0, 0)만큼 이동하는 4×4 transform. 회전 블록 R은 보라색, 위치 열 p는 호박색이고, 맨 아래 행은 0 0 0 1입니다. 여기에 점 (1, 0, 0, 1)을 곱하면 (2, 1, 0, 1)이 됩니다.
+@@ 106
+R: 회전, 3×3
+@@ 107
+p: 이동
+@@ 108
+[0 0 0 1]이 마지막 1을 유지
+@@ 109
+x′ 맨 아래의 1이
+@@ 110
+p를 켜는 스위치
+@@ 111
+점  (1, 0, 0, 1) → (2, 1, 0, 1): 회전하고 이동
+@@ 112
+벡터 (1, 0, 0, 0) → (0, 1, 0, 0): 회전만, p는 빠짐
+@@ 113
+역: T⁻¹ = [Rᵀ, −Rᵀp; 0, 1], Tᵀ가 아님 (아래 위젯에서 유도)
+@@ 114
+4×4 transform의 해부도이며, 예제의 값을 채워 넣었습니다. z축 둘레로 90° 돌린 다음 (2, 0, 0)만큼 이동합니다. 점은 네 번째 칸에 1을 달고 있어서 회전과 이동을 모두 받습니다. 벡터는 0을 달고 있어서 이동이 빠집니다.
+@@ 115
+<strong>pose</strong>는 frame A에서 볼 때 frame B가 어디에 놓여 있는지를 말합니다. B의 축은 회전 R로, 원점은 위치 p로 나타냅니다. B 좌표가 x′인 점의 A 좌표는 x = R·x′ + p입니다. 돌리고, 그다음 옮깁니다. 4×4 행렬 하나가 두 단계를 다 합니다:
+@@ 116
+이것이 <strong>homogeneous transform</strong>(동차 변환)이고, (x, y, z, 1)이 <strong>homogeneous coordinates</strong>(동차 좌표)입니다. 맨 아래 행 [0 0 0 1]이 끝에 붙은 1을 어떤 곱에서도 살려 두므로, transform은 평범한 행렬 곱으로 이어 붙일 수 있습니다. 이런 행렬들이 <strong>SE(3)</strong>, 곧 special Euclidean group을 이룹니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.3</a>. 벡터에는 1 대신 0이 붙으므로 p가 빠집니다. 방향은 돌기만 하고 절대 이동하지 않습니다.
+@@ 117
+예(그림과 같음): (1, 0, 0)을 z축 둘레로 90° 돌린 다음 (2, 0, 0)만큼 이동하면 T·(1, 0, 0, 1) = (2, 1, 0, 1)이 됩니다. 먼저 이동하고 나중에 돌리면 점은 R<sub>z</sub>(90°)·(3, 0, 0) = (0, 3, 0)에 떨어집니다.
+@@ 118
+직접 해 보기: 위젯이 이 예제를 평면에서 실행합니다. θ와 t를 바꾸면서 두 순서의 결과가 벌어지는 것을 지켜보고, 그다음 두 번째 동작을 회전으로 바꿔 보세요.
+@@ 119
+눈여겨볼 점: 기본값(θ = 90°, t = (2, 0), p = (1, 0))에서 회전 후 평행이동은 p′ = (2.00, 1.00)에, 평행이동 후 회전은 p″ = (0.00, 3.00)에 도착합니다. 차이 (2.00, −2.00)의 길이는 2.83 = 2|t|·sin(θ/2)입니다.
+@@ 120
+차이는 (I − R)t이므로 그 길이는 2|t|·sin(θ/2)입니다. 회전이 없거나 이동이 없을 때만 0입니다. 평면에서 같은 점 둘레의 회전 두 번은 순서를 바꿔도 같지만, 회전과 이동은 그렇지 않습니다. 위젯의 3×3 행렬은 4×4의 평면 버전으로, 2×2 R이 들어간 [R t; 0 1]입니다.
+@@ 121
+반대 방향, 곧 A의 좌표에서 B의 좌표로 돌아가려면 T를 되돌려야 합니다. 수치적으로 역행렬을 구할 필요는 없습니다. 대신 x = R·x′ + p를 x′에 대해 풉니다.
+@@ 122
+직접 해 보기: 유도 과정을 한 단계씩 넘겨 보세요. 단계마다 그 단계에서 쓰는 화살표가 밝아지고 나머지는 흐려집니다.
+@@ 123
+눈여겨볼 점: 1단계는 B의 (1, 0)을 A의 (0, 1) + (2, 0) = (2, 1)로 바꾸고, 6단계가 이를 되돌립니다: T⁻¹·(2, 1, 0, 1) = (1, 0, 0, 1). 역을 구하는 데 행렬 역산은 필요 없고, 전치 한 번과 행렬-벡터 곱 한 번이면 됩니다.
+@@ 124
+이동 부분은 −p가 아니라 −Rᵀp입니다. B에서 본 A의 원점이므로 B의 축으로 적어야 합니다. 그리고 T⁻¹은 Tᵀ가 아닙니다. Tedrake의 manipulation 교과서가 바로 이 점을 경고합니다: "transform에서는 일반적으로 X⁻¹이 Xᵀ가 되지 않는다" <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake 2026</a>. 아래 Python 코드가 예제를 양쪽 방향으로 확인합니다.
+@@ 125
+"−0." 항목은 부동소수점의 부호 있는 0입니다. 마지막 행렬은 다음 위젯의 기본 chain입니다.
+@@ 126
+5. Frame chain과 TF tree
+@@ 127
+직접 해 보기: 위젯은 world → base → tool을 이어 붙입니다. x, y, yaw로 base를 몰고 다니고, offset과 yaw, pitch, roll로 tool을 움직여 보세요. 그다음 tool yaw를 90°로 맞추고 "Tool 회전의 기준 축"을 움직이는 축과 고정 축 사이에서 바꿔 보세요.
+@@ 128
+눈여겨볼 점: 기본값에서 <sup>W</sup>T<sub>T</sub> = <sup>W</sup>T<sub>B</sub>·<sup>B</sup>T<sub>T</sub>는 tool을 (2.00, 1.60, 0.80) m에 놓고, tool의 z축은 아래쪽 (0.00, 0.00, −1.00)을 가리킵니다. <sup>W</sup>p = (2.50, 1.60, 0.00) m에 있는 컵은 base에서 <sup>B</sup>p = (0.60, −0.50, 0.00) m, tool에서 <sup>T</sup>p = (0.00, 0.50, 0.80) m로 읽힙니다.
+@@ 129
+양쪽에 frame 이름을 적어 두면 chain이 스스로 검산됩니다. km/m · m/cm = km/cm처럼 안쪽 이름이 상쇄되고, 역을 취하면 이름의 자리가 서로 바뀝니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq 3.22</a> <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake 2026</a>:
+@@ 130
+마지막 줄은 다시 양말과 신발입니다. chain을 되돌리면 순서가 뒤집힙니다. 그래서 tool에서 본 컵은 <sup>T</sup>p = (<sup>W</sup>T<sub>T</sub>)⁻¹·<sup>W</sup>p입니다. tool의 z축을 따라 똑바로 앞으로 0.8 m, y축을 따라 0.5 m이고, gripper에 필요한 숫자가 바로 이것입니다. tool yaw가 90°일 때 고정 축 해석과 움직이는 축 해석은 둘 다 tool의 z축을 아래로 향하게 하지만, x축은 서로 반대 방향, 곧 180° 차이가 납니다. <a href="#d3">Day 3</a>의 forward kinematics는 이 chain을 joint 하나씩 이어 가는 것이며, <a href="#p-dh">Denavit &amp; Hartenberg 1955</a>의 표기법을 씁니다.
+@@ 131 attr
+frame tree: earth, 그다음 map, odom, base_link 순서입니다. base_link에서는 팔의 joint를 거쳐 tool0으로, 그리고 laser와 camera_link로 갈라집니다. camera_link는 camera_optical로 이어지고, camera_optical이 컵을 봅니다. 실선 edge는 시간에 따라 변하고 점선 edge는 고정이며, map에서 컵까지의 lookup 경로가 강조되어 있습니다.
+@@ 132
+=
+@@ 133
+=
+@@ 134
+=
+@@ 135
+=
+@@ 136
+=
+@@ 137
+=
+@@ 138
+=
+@@ 139
+고정: 지구 위 map의 위치
+@@ 140
+localization (Day 10): drift를
+@@ 141
+보정하므로 이 edge는 튈 수 있음
+@@ 142
+odometry (Day 8): 매끄럽지만
+@@ 143
+drift가 한없이 쌓임
+@@ 144
+팔의 joint 경유 (Day 3)
+@@ 145
+봄
+@@ 146
+/tf: 시간에 따라 변함
+@@ 147
+/tf_static: 고정 부착
+@@ 148
+lookup: 컵 → map
+@@ 149
+REP 105 방식으로 그린 mobile manipulator의 frame tree입니다. 실선 edge는 시간에 따라 변하고, 점선 edge는 볼트로 고정된(static) transform입니다. 카메라가 본 컵을 지도에 올리려면 tf2가 호박색 경로를 따라 transform을 곱합니다. <a class="src" href="https://reps.openrobotics.org/rep-0105/">REP 105</a> <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">ROS 2 docs: tf2</a>
+@@ 150
+실제 로봇에는 센서, joint, tool마다 하나씩, frame이 수십 개 있습니다. ROS 2는 이를 tf2에 보관합니다. tf2는 "시간에 따른 여러 coordinate frame"을 "시간 축으로 버퍼링된 tree 구조"로 추적합니다 <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">ROS 2 docs: tf2</a>. REP 105는 mobile base의 frame에 이름을 붙입니다 <a class="src" href="https://reps.openrobotics.org/rep-0105/">REP 105</a>:
+@@ 151
+<code>base_link</code>는 로봇의 base에 단단히 고정되어 있습니다.
+@@ 152
+<code>odom</code>은 world에 고정되어 있습니다. 그 안에서 로봇의 pose는 매끄럽지만 "시간이 지나면서 한계 없이 drift할 수 있습니다". Odometry가 odom → base_link를 publish합니다.
+@@ 153
+<code>map</code>은 world에 고정되어 있고 크게 drift해서는 안 되지만, 그 안에서 로봇의 pose는 "불연속적으로 튀며 바뀔 수 있습니다". Localization이 map → odom을 publish해서, 매끄러운 odom → base_link를 건드리지 않고 drift를 바로잡습니다.
+@@ 154
+tree에서는 어느 두 frame 사이에도 경로가 정확히 하나뿐이므로, 모든 lookup은 chain 곱 한 번입니다. <a href="#d8">Day 8</a>에서 odometry 뒤에 있는 filter를, <a href="#d10">Day 10</a>에서 map → odom 뒤에 있는 SLAM을 만듭니다.
+@@ 155
+6. Yaw, pitch, roll과 gimbal lock
+@@ 156 attr
+세 겹 고리 gimbal 그림 두 개. 왼쪽은 pitch 0도이며 yaw, pitch, roll 축이 세 방향을 가리킵니다. 오른쪽은 pitch 90도이며 가운데 고리가 바깥 고리의 평면에 놓이고 roll 축이 yaw 축과 겹칩니다.
+@@ 157
+=
+@@ 158
+=
+@@ 159
+=
+@@ 160
+=
+@@ 161
+=
+@@ 162
+세 축, 세 방향
+@@ 163
+yaw 축 = roll 축: 방향 하나 소실
+@@ 164
+gimbal 3개짜리 마운트입니다. 파란 고리가 yaw, 초록 고리가 pitch, 빨간 고리가 roll을 맡고, 호박색 몸체는 그 안에 실려 있습니다. 왼쪽은 pitch 0°로, 세 회전축이 서로 다른 세 방향을 가리킵니다. 오른쪽은 pitch 90°로, 초록 고리가 파란 고리의 평면으로 돌아 들어왔고 roll 축이 yaw 축과 나란히 놓입니다. 이제 두 gimbal이 같은 움직임을 만듭니다.
+@@ 165
+물체가 어떻게 돌아가 있는지 말하는 가장 자연스러운 방법은 숫자 세 개입니다. <strong>ZYX Euler angles</strong>는 먼저 z축 둘레로 yaw α만큼, 그다음 새 y축 둘레로 pitch β만큼, 마지막으로 가장 새로운 x축 둘레로 roll γ만큼 돌립니다:
+@@ 166
+같은 곱을 오른쪽에서 왼쪽으로, 고정된 축 둘레의 회전으로 읽으면 x축 둘레로 roll, y축 둘레로 pitch, z축 둘레로 yaw입니다. 이것이 REP 103의 fixed-axis roll/pitch/yaw입니다. 행렬은 같고 설명만 다릅니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a> <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>.
+@@ 167 attr
+ZYX Euler angles를 세 번의 회전으로 나타낸 그림. 시작 frame에서 z축 둘레로 yaw 30도, 새 y축 둘레로 pitch 20도, 가장 새로운 x축 둘레로 roll 10도 돌립니다. 단계마다 이전 frame이 점선으로, 회전축이 강조되어 표시됩니다. 아래에는 결과 rotation matrix가 있습니다.
+@@ 168
+world 축
+@@ 169
+=
+@@ 170
+z축 둘레
+@@ 171
+=
+@@ 172
+새 y축 둘레
+@@ 173
+=
+@@ 174
+가장 새로운 x축 둘레
+@@ 175
+=
+@@ 176
+ZYX Euler angles를 세 번의 회전으로 나타냈습니다. 매번 직전 회전이 남긴 frame의 축 둘레로 돕니다. 점선 frame은 직전 단계이고, 강조된 화살표는 회전축입니다. 예제(yaw 30°, pitch 20°, roll 10°)는 아래 행렬로 끝납니다.
+@@ 177
+곱을 전개하고 c와 s를 cos과 sin의 줄임으로 쓰면 R의 행은 다음과 같습니다:
+@@ 178
+각도를 다시 읽어 내는 식은 β = atan2(−r<sub>31</sub>, √(r<sub>11</sub>² + r<sub>21</sub>²)), α = atan2(r<sub>21</sub>, r<sub>11</sub>), γ = atan2(r<sub>32</sub>, r<sub>33</sub>)입니다. 다만 이 식은 r<sub>31</sub> ≠ ±1일 때만 성립합니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a>. 문제의 첫 징후입니다.
+@@ 179
+직접 해 보기: 세 고리를 움직여 보세요. 그다음 "잠그기"와 "같은 R? 다른 (α, γ) 시도"를 몇 번 눌러 보고 판독값을 지켜보세요.
+@@ 180
+눈여겨볼 점: 기본값(α = 30°, β = 60°, γ = 10°)에서 lock meter |cos β|는 0.500이고, yaw 축과 roll 축은 150.0° 떨어져 있으며, "yaw +10°"와 "roll −10°"의 결과는 5.17° 차이가 납니다. β = 90°에서는 meter가 0.000이 되고, 두 축이 한 직선 위에 놓이며, (30°, 10°), (40°, 20°), (0°, −20°)가 모두 같은 R을 줍니다.
+@@ 181
+meter는 왜 0이 될까요? 곱에 β = 90°를 넣어 봅시다:
+@@ 182
+=
+@@ 183
+차이 α − γ만 살아남습니다. yaw와 roll이 같은 움직임이 되었고, 돌 수 있던 세 방향 중 하나가 사라졌습니다. 이것이 <strong>gimbal lock</strong>입니다. β = −90°에서는 α + γ만 살아남습니다.
+@@ 184 attr
+lock meter, 곧 cos beta의 절댓값을 가운데 gimbal 각도 0도에서 90도까지 그린 그래프. Apollo lunar module의 70도 경고(0.342)와 85도 플랫폼 동결(0.087)이 표시되어 있습니다. 상자 안에 Michael Collins의 말이 인용되어 있습니다: 크리스마스 선물로 네 번째 gimbal 하나 보내 주시죠.
+@@ 185
+70°에서 LM 경고: 0.342
+@@ 186
+85°에서 IMU 동결: 0.087
+@@ 187
+=
+@@ 188
+가운데 gimbal 각도 β
+@@ 189
+“크리스마스 선물로
+@@ 190
+네 번째 gimbal 하나
+@@ 191
+보내 주시죠.”
+@@ 192
+=
+@@ 193
+=
+@@ 194
+경과 시간 105:00:30
+@@ 195
+NASA 교신 기록, 1969
+@@ 196
+lock meter를 가운데 gimbal 각도에 대해 그리고 Apollo lunar module의 한계를 표시했습니다. 70°에서 gimbal lock 경고가, 85°에서 IMU 동결이 일어납니다. 경고 시점에 meter는 이미 0.342까지 내려가 있습니다. <a class="src" href="https://www.apollojournals.org/alsj/gimbals.html">Jones &amp; Fjeld 2011</a> <a class="src" href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA 1969</a>
+@@ 197
+meter는 world에서 본 세 gimbal 축 a<sub>yaw</sub> = (0, 0, 1), a<sub>pitch</sub> = (−sin α, cos α, 0), a<sub>roll</sub> = (cos α cos β, sin α cos β, −sin β)의 determinant이고, 계산하면 −cos β가 됩니다. 이 축들의 가장 작은 singular value도 같은 이야기를 합니다: β = 0°에서 1.0, 70°에서 0.2456, 85°에서 0.0617, 90°에서 0입니다.
+@@ 198
+Apollo의 유도 플랫폼인 inertial measurement unit(IMU)은 gimbal 세 개에 매달려 있었습니다. 가운데 gimbal이 90°에 이르면 안쪽 축과 바깥쪽 축이 일직선이 되므로, lunar module의 컴퓨터는 70°에서 "gimbal lock" 경고를 깜빡이고 85°에서 IMU를 동결했습니다. MIT의 David Hoag가 1963년에 네 번째 gimbal을 제안했지만, 실제로 비행한 것은 더 단순한 gimbal 3개짜리 장치였습니다 <a class="src" href="https://www.apollojournals.org/alsj/gimbals.html">Jones &amp; Fjeld 2011</a>. Apollo 11 착륙 약 두 시간 뒤, Houston이 Columbia에 있던 Michael Collins에게 말했습니다: "gimbal lock에 아주 가깝게 기동하고 있는 것으로 보입니다." <a class="src" href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA 1969</a> Collins는 그것을 피해 가며 조종하고 있다고 답한 뒤 <a class="src" href="https://www.apollojournals.org/alsj/gimbals.html">Jones &amp; Fjeld 2011</a>, 이렇게 덧붙였습니다: "크리스마스 선물로 네 번째 gimbal 하나 보내 주시죠." <a class="src" href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA 1969</a>
+@@ 199
+팔을 앞으로 곧게 뻗어 보세요. 왼쪽 오른쪽으로 휘두를 수 있고(yaw), 위아래로 올렸다 내렸다 할 수 있고(pitch), 문손잡이를 돌리듯 비틀 수도 있어요(roll). 이제 팔을 천장을 똑바로 가리킬 때까지 올린 다음 왼쪽 오른쪽으로 휘둘러 보세요. 팔이 그냥 비틀리기만 해요. 문손잡이를 돌리는 동작과 똑같아요. 세 가지 동작 중 두 가지가 같은 동작이 된 거예요. 그게 바로 gimbal lock이에요.
+@@ 200
+Gimbal lock은 고장 난 부품이 아닙니다. orientation을 숫자 3개로 나타내는 방법에는 모두 이런 지점이 있습니다. 세 각도를 어떻게 고르든, 어딘가에 singularity 없이 SO(3) 전체를 덮을 수는 없습니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §2.3</a>. LaValle은 yaw-pitch-roll에서 "연속체를 이루는 값들이 ... 같은 rotation matrix를 낸다"고 지적하고, 직설적으로 말합니다: "이 문제들은 topology를 파괴한다." <a class="src" href="http://lavalle.pl/planning/node149.html">LaValle 2006</a> 엔지니어들은 β를 ±90°에서 멀리 둡니다. 대부분의 이동체는 똑바로 위를 향할 일이 없기 때문입니다. 아니면 숫자 네 개로 바꿉니다.
+@@ 201
+7. Axis–angle, quaternion, slerp
+@@ 202 attr
+x, y, z축이 세 모서리를 따라 놓인 단위 정육면체와 원점에서 반대쪽 꼭짓점까지의 대각선. 대각선 둘레의 원이 x, y, z의 끝을 지나고, 화살표가 x를 y로, y를 z로, z를 x로 옮깁니다. 대각선 둘레의 120도 회전입니다.
+@@ 203
+축
+@@ 204
+=
+@@ 205
+trace = 0이므로
+@@ 206
+=
+@@ 207
+=
+@@ 208
+90° 회전 둘 = 120° 회전 하나
+@@ 209
+섹션 3의 R<sub>z</sub>(90°)·R<sub>x</sub>(90°)는 정육면체 대각선 둘레의 120° 회전 한 번입니다. x를 y로, y를 z로, z를 x로 옮깁니다. 어떤 회전이든, 어떻게 만들었든, 한 축 둘레의 회전 한 번입니다.
+@@ 210
+회전을 아무리 여러 번 이어 붙여도 결과는 어떤 단위 축 û 둘레로 어떤 각도 θ만큼 한 번 돈 것입니다. 쌍 (û, θ)가 <strong>axis–angle</strong> 표현이고, <strong>Rodrigues' formula</strong>가 이를 행렬로 바꿉니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Prop 3.11</a>:
+@@ 211
+=
+@@ 212
+여기서 [û]는 [û]v = û × v를 만족하는 skew-symmetric 행렬입니다. 아래 그림이 이 식이 어디서 나오는지 보여 줍니다.
+@@ 213 attr
+그림으로 보는 Rodrigues' formula. 수직 단위 축 u와 벡터 v. v의 축 방향 성분은 그대로이고, 축에 수직인 성분 v-perp는 축 둘레의 원을 따라 theta만큼 돌아서 cos theta 곱하기 v-perp 더하기 sin theta 곱하기 u cross v에서 끝납니다.
+@@ 214
+회전 후
+@@ 215
+원점
+@@ 216
+v = v∥ + v⊥로 분해:
+@@ 217
+v∥ = (û·v)û는 그대로
+@@ 218
+v⊥는 자기 평면에서 θ만큼 회전
+@@ 219
+돌아간 v⊥ = cos θ·v⊥ + sin θ·(û × v)
+@@ 220
+[û]v = û × v, [û]²v = −v⊥를 쓰면:
+@@ 221
+=
+@@ 222
+그림으로 보는 Rodrigues' formula. v의 축 방향 성분은 그대로입니다. 축에 수직인 성분은 축 둘레의 원을 따라 θ만큼 돌아서 cos θ·v⊥ + sin θ·(û × v)에서 끝납니다. û × v가 v⊥를 90° 돌린 벡터이기 때문입니다.
+@@ 223
+v를 축 방향 성분 v∥ = (û·v)û와 축에 수직인 성분 v⊥ = v − v∥로 나눕니다. v∥는 움직이지 않고, v⊥는 û에 수직인 평면에서 θ만큼 돕니다. 돌아간 부분은 cos θ·v⊥ + sin θ·(û × v)이고, û × v = [û]v와 −v⊥ = [û]²v로 쓰면 식이 나옵니다. 예: û = (0, 0.866, 0.5)와 θ = 30°는 행 (0.8660, −0.2500, 0.4330), (0.2500, 0.9665, 0.0580), (−0.4330, 0.0580, 0.8995)를 줍니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Ex 3.12</a>. 거꾸로 가려면 θ = arccos((tr R − 1)/2)이고, tr R은 대각 성분의 합입니다. R<sub>z</sub>(90°)·R<sub>x</sub>(90°)는 trace가 0이므로 θ = 120°입니다.
+@@ 224
+<strong>unit quaternion</strong>(단위 사원수)은 같은 축과 각도를, 제곱의 합이 1인 숫자 네 개로 저장합니다:
+@@ 225
+=
+@@ 226 attr
+unit quaternion은 회전 각도의 절반을 담습니다. 반원 위에서 w축으로부터 theta/2 떨어진 점은 w가 cos(theta/2)이고 벡터 부분의 크기가 sin(theta/2)입니다. 0, 90, 120, 180, 360도 회전이 표시되어 있고, 360도 회전은 w가 마이너스 1인 곳에 떨어집니다.
+@@ 227
+=
+@@ 228
+v의 크기 = sin(θ/2)
+@@ 229
+quaternion은 각도의 절반을 담음
+@@ 230
+=
+@@ 231
+0°: (1, 0, 0, 0), 회전 없음
+@@ 232
+z축 둘레 90°: (0.7071, 0, 0, 0.7071)
+@@ 233
+정육면체 대각선 둘레 120°:
+@@ 234
+z축 둘레 180°: (0, 0, 0, 1)
+@@ 235
+임의 축 둘레 360°: (−1, 0, 0, 0)
+@@ 236
+회전 없음과 같은 회전
+@@ 237
+그래서 q와 −q는 같은 회전
+@@ 238
+unit quaternion은 회전 각도의 절반을 담습니다. 회전이 0°에서 360°로 커지는 동안 quaternion은 원을 절반만 돌아 (1, 0, 0, 0)에서 (−1, 0, 0, 0)까지 갑니다. 한 바퀴 회전은 아무것도 바꾸지 않으므로, q와 −q는 같은 회전이어야 합니다.
+@@ 239
+z축 둘레의 90° 회전은 q = (cos 45°, 0, 0, sin 45°) = (0.7071, 0, 0, 0.7071)입니다. 두 quaternion은 <strong>Hamilton product</strong>로 합성합니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a>:
+@@ 240
+예: q<sub>z90</sub> ⊗ q<sub>x90</sub> = (0.5, 0.5, 0.5, 0.5)입니다. 이것은 R<sub>z</sub>(90°)·R<sub>x</sub>(90°), 곧 정육면체 그림의 120° 회전입니다. cos 60° = 0.5이고 sin 60°/√3 = 0.5이기 때문입니다. 반대 순서는 (0.5, 0.5, −0.5, 0.5)를 주므로, 순서 규칙은 행렬과 같습니다. 벡터 v를 돌리려면 (0, v)로 적고 q v q*를 계산합니다. 여기서 q* = (w, −x, −y, −z)입니다. 예를 들어 q<sub>z90</sub>은 (0, 1, 0, 0)을 (0, 0, 1, 0)으로 돌립니다. x̂이 ŷ으로 갑니다.
+@@ 241 attr
+unit quaternion이 이루는 4차원 구의 great circle 하나. 점 q0와 q1은 90도 넘게 떨어져 있고, q1의 반대편 점 minus q1은 q0에 가깝습니다. q0에서 q1까지의 긴 호는 빨간 점선, q0에서 minus q1까지의 짧은 호는 초록색입니다. 점선 지름이 같은 회전인 q1과 minus q1을 잇습니다.
+@@ 242
+unit quaternion의 great circle
+@@ 243
+flip 없음: 긴 길
+@@ 244
+flip: 짧은 길
+@@ 245
+같은 회전
+@@ 246
+=
+@@ 247
+=
+@@ 248
+=
+@@ 249
+단, cos Ω = q₀·q₁
+@@ 250
+q₀·q₁ &lt; 0이면 −q₁ 사용
+@@ 251
+몸체는 2Ω만큼 회전:
+@@ 252
+quaternion은 절반 각도를 담음
+@@ 253
+아래 프리셋 C: q₀·q₁ = −0.985
+@@ 254
+flip 없음: 340° 회전, flip: 20° 회전
+@@ 255
+unit quaternion은 4-D 구 위에 있습니다. 여기서는 great circle 하나를 축척 없이 그렸습니다. q와 −q는 서로 반대편 점이지만 같은 회전입니다. quaternion이 회전 각도의 절반을 담기 때문입니다. Slerp는 짧은 호를 타야 하므로, q₀·q₁ &lt; 0이면 먼저 q₁의 부호를 뒤집습니다.
+@@ 256
+반각 때문에 모든 회전에는 unit quaternion이 정확히 두 개, q와 −q가 있습니다. 이를 <strong>double cover</strong>(이중 피복)라고 합니다 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a> <a class="src" href="http://lavalle.pl/planning/node149.html">LaValle 2006</a>. 제약 조건이 하나 붙은 숫자 네 개에는 singularity가 어디에도 없고, REP 103은 권장하는 회전 표현 중 quaternion을 맨 먼저 꼽습니다 <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>. <a href="#d8">Day 8</a>에서는 quaternion으로 IMU의 orientation을 추적합니다.
+@@ 257
+q<sub>0</sub>에서 q<sub>1</sub>로 매끄럽게 옮겨 가는 방법이 <strong>slerp</strong>(spherical linear interpolation, Shoemake의 1985년 회전 애니메이션 논문에서 나옴)입니다. 둘 사이의 great circle을 일정한 속도로 따라갑니다 <a class="src" href="https://api.crossref.org/works/10.1145/325165.325242">Shoemake 1985</a>:
+@@ 258
+=
+@@ 259
+=
+@@ 260
+결과는 고정된 축 하나 둘레로 일정한 속도로 돕니다. 두 orientation 사이의 가장 짧은 경로이며, 이를 <strong>geodesic</strong>(측지선)이라고 합니다. q<sub>0</sub>·q<sub>1</sub> &lt; 0이면 먼저 q<sub>1</sub>을 −q<sub>1</sub>로 바꿔야 합니다. 그러지 않으면 먼 길로 돌아갑니다.
+@@ 261
+직접 해 보기: 재생을 누르거나 t를 드래그한 다음, 프리셋 B와 C를 시도해 보세요. 프리셋 C에서는 부호 확인을 꺼 보세요.
+@@ 262
+눈여겨볼 점: 프리셋 A는 (0°, 0°, 0°)에서 yaw 90°, roll 90°로 돌아갑니다. Slerp는 참 각도인 총 120.00°를 일정한 120.0 °/unit t로 돕니다. Euler-linear 혼합은 127.28°를 돌고, t = 0.50에서 두 orientation은 19.47° 떨어져 있습니다. slerp는 시작에서 60.00°, Euler-linear는 62.80°입니다.
+@@ 263
+yaw, pitch, roll을 선형으로 섞으면 양 끝에서는 맞고 그 사이에서는 틀립니다. 프리셋 A에서는 120° 대신 127.28°(90√2°)를 돌고, 중간점에서 geodesic으로부터 19.47° 벗어납니다. 프리셋 B에서는 속도가 81.6과 150.1 °/unit t 사이를 오가므로, 이를 따라가는 로봇은 아무 이유 없이 빨라졌다 느려졌다 합니다. 프리셋 C, 곧 yaw 170° → −170°에서는 먼 길로 340°를 돌지만, slerp는 참 각도인 20°를 돕니다. 부호 확인을 끄면 slerp도 먼 길로 갑니다. q<sub>0</sub>·q<sub>1</sub> = −0.985이기 때문입니다.
+@@ 264
+표현
+@@ 265
+숫자 개수
+@@ 266
+쓰임
+@@ 267
+주의할 점
+@@ 268
+=
+@@ 269
+9 (자유 3)
+@@ 270
+회전 합성, 점 회전, 중간 계산
+@@ 271
+반올림 오차가 RᵀR = I를 서서히 깨뜨림. 가끔 re-orthonormalize 필요
+@@ 272
+=
+@@ 273
+16 (자유 6)
+@@ 274
+pose, frame chain, TF lookup
+@@ 275
+T⁻¹은 Tᵀ가 아님
+@@ 276
+=
+@@ 277
+각도를 읽고 입력할 때, 대체로 수평을 유지하는 이동체
+@@ 278
+pitch ±90°에서 gimbal lock, 가능한 convention 24가지, ±180°에서 wrap-around, interpolation에 부적합
+@@ 279
+=
+@@ 280
+3 또는 4
+@@ 281
+회전 하나 기술, 작은 orientation 오차
+@@ 282
+θ = 0에서 축이 정의되지 않음
+@@ 283
+=
+@@ 284
+4 (자유 3)
+@@ 285
+orientation 저장과 전송, slerp, IMU filter
+@@ 286
+q와 −q는 같은 회전. renormalize 필요. w가 앞인지 뒤인지 확인
+@@ 287
+언제 무엇을 쓸까. REP 103은 quaternion을 1순위로, 그다음 rotation matrix, 그다음 fixed-axis roll/pitch/yaw, 그다음 Euler angles 순으로 꼽습니다. Euler angles는 "'유효한' convention이 24가지나 있어서 일반적으로 권장하지 않는다"고 합니다. <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>
+@@ 288
+<em>"회전 순서는 상관없다."</em> 3-D에서는 상관있습니다. R<sub>z</sub>(90°)·R<sub>x</sub>(90°)는 x̂을 ŷ으로 보내지만, R<sub>x</sub>(90°)·R<sub>z</sub>(90°)는 ẑ로 보냅니다. 평면 회전만 교환법칙이 성립합니다.
+@@ 289
+<em>"transform의 역은 전치다."</em> 이는 R에만 성립합니다. pose에서는 T⁻¹ = [Rᵀ, −Rᵀp; 0, 1]입니다.
+@@ 290
+<em>"gimbal lock은 quaternion이 고쳐 주는 하드웨어 고장이다."</em> gimbal lock은 Euler angles를 포함해 숫자 3개로 나타내는 모든 표현의 singularity입니다. quaternion은 제약 조건 하나가 붙은 숫자 4개를 써서 이를 피합니다.
+@@ 291
+<em>"q와 −q는 반대 orientation이다."</em> 둘은 같은 회전입니다. q₀·q₁ &lt; 0일 때 slerp는 부호를 뒤집어야 합니다. 그러지 않으면 20° 대신 340°를 돕니다.
+@@ 292
+<em>"yaw, pitch, roll을 interpolation해도 괜찮다."</em> 그러면 최단 경로를 벗어납니다. 120° 대신 127.28°를 돌고, 중간점에서 19.47° 벗어나며, 속도도 고르지 않습니다.
+@@ 293
+<em>"odom frame이 로봇의 진짜 위치다."</em> odometry는 매끄럽지만 한없이 drift합니다. map → odom transform이 이를 보정하며, 때로는 튀면서 보정합니다.
+@@ 294 attr
+카드 여덟 장으로 된 치트 시트: frame, rotation matrix, 회전 순서, transform, yaw-pitch-roll과 gimbal lock, axis-angle, unit quaternion, slerp.
+@@ 295
+=
+@@ 296
+=
+@@ 297
+3 · 회전 순서
+@@ 298
+=
+@@ 299
+=
+@@ 300
+=
+@@ 301
+=
+@@ 302
+=
+@@ 303
+=
+@@ 304
+ROS body: x 앞, y 왼쪽, z 위
+@@ 305
+optical: z 앞, x 오른쪽, y 아래
+@@ 306
+열 = 돌아간 축
+@@ 307
+=
+@@ 308
+=
+@@ 309
+고정 축: premultiply, R′·R
+@@ 310
+움직이는 축: postmultiply, R·R′
+@@ 311
+3-D 회전은 교환 안 됨
+@@ 312
+T⁻¹ = [Rᵀ −Rᵀp; 0 1], Tᵀ 아님
+@@ 313
+=
+@@ 314
+=
+@@ 315
+β = ±90°에서 lock: α ∓ γ만 유효
+@@ 316
+숫자 3개 표현엔 늘 이런 점 있음
+@@ 317
+=
+@@ 318
+Rz90·Rx90 = (1,1,1)/√3 둘레 120°
+@@ 319
+q와 −q: 같은 회전
+@@ 320
+고정 축 하나, 일정 속도
+@@ 321
+q₀·q₁ &lt; 0이면 −q₁ (짧은 길)
+@@ 322
+=
+@@ 323
+하루치 내용을 카드 한 장에.
+@@ 324
+Q1. 점 (1, 0, 0)을 z축 둘레로 90° 돌린 다음 (2, 0, 0)만큼 이동합니다. 어디에 도착할까요?
+@@ 325
+R<sub>z</sub>(90°)·(1, 0, 0) = (0, 1, 0)이고, 여기에 (2, 0, 0)을 더하면 (2, 1, 0)입니다. (0, 3, 0)은 먼저 이동하고 나중에 돌렸을 때의 결과입니다: R<sub>z</sub>(90°)·(3, 0, 0).
+@@ 326
+Q2. 드론의 orientation이 world frame에서 R입니다. 드론이 자신의 body z축 둘레로 30° yaw합니다. 새 orientation은 무엇일까요?
+@@ 327
+몸체 자신의 (움직이는) 축 둘레 회전은 오른쪽에 곱합니다. R<sub>z</sub>(30°)·R은 world의 고정된 z축 둘레로 돌립니다. 둘은 몸체의 z축이 똑바로 위를 향할 때, 곧 드론이 수평 비행할 때만 일치합니다.
+@@ 328
+Q3. ZYX Euler angles에서 pitch β = +90°이면, rotation matrix는 다음 중 무엇에만 의존할까요?
+@@ 329
+yaw에서 roll을 뺀 값, α − γ
+@@ 330
+yaw와 roll을 더한 값, α + γ
+@@ 331
+yaw α 하나만
+@@ 332
+roll γ 하나만
+@@ 333
+R<sub>z</sub>(α)·R<sub>y</sub>(90°)·R<sub>x</sub>(γ)에는 α − γ만 들어 있으므로, (30°, 10°)와 (40°, 20°)는 같은 행렬을 줍니다. α + γ는 β = −90°일 때의 답입니다.
+@@ 334
+Q4. z축 둘레 90° 회전인 unit quaternion (w, x, y, z)는 어느 것일까요?
+@@ 335
+q = (cos 45°, ẑ·sin 45°) = (0.7071, 0, 0, 0.7071)입니다. (0, 0, 0, 1)은 z축 둘레 180° 회전이고, (1, 0, 0, 0.7071)은 단위 길이조차 아니며, (0.5, 0.5, 0.5, 0.5)는 정육면체 대각선 둘레의 120° 회전입니다.
+@@ 336
+Q5. transform T = [R p; 0 1]의 역은 무엇일까요?
+@@ 337
+x = R·x′ + p를 x′에 대해 풀면 x′ = Rᵀx − Rᵀp입니다. 이동 −p는 상대 frame의 축으로 다시 적어야 합니다. 예제에서 [Rᵀ, −p]는 (2, 1, 0)을 (1, 0, 0)으로 되돌리지 못하고 (−1, −2, 0)으로 보냅니다.
+@@ 338
+Q6. yaw 170°에서 yaw −170°로 가는 slerp는 q₀·q₁ = −0.985입니다. 부호 확인을 건너뛰면 어떻게 될까요?
+@@ 339
+아무것도 바뀌지 않습니다. 여전히 짧은 쪽으로 20° 돕니다
+@@ 340
+긴 쪽으로 yaw 0°를 지나 340° 돕니다
+@@ 341
+실패합니다. slerp에는 q₀·q₁ &gt; 0이 필요하기 때문입니다
+@@ 342
+두 값의 중간인 180°를 돕니다
+@@ 343
+flip이 없으면 slerp는 quaternion 구 위의 긴 호를 따라 q₁으로 가고, 이는 yaw 0°를 지나는 340° 회전입니다. q₁을 같은 회전인 −q₁로 뒤집으면 yaw 180°를 지나는 20° 회전이 됩니다.
+@@ 344
+frame은 원점과 right-handed 축 세 개입니다. 점의 숫자는 frame 전체에 달려 있고, 벡터의 숫자는 축에만 달려 있습니다.
+@@ 345
+R의 열은 돌아간 축입니다: RᵀR = I, det R = +1, R⁻¹ = Rᵀ. 고정 축 둘레의 회전은 premultiply하고, 움직이는 축 둘레의 회전은 postmultiply합니다.
+@@ 346
+T = [R p; 0 1]은 곱 한 번으로 돌리고 옮기며, T⁻¹ = [Rᵀ, −Rᵀp; 0, 1]입니다. chain에서는 안쪽 이름이 상쇄됩니다: <sup>A</sup>T<sub>B</sub>·<sup>B</sup>T<sub>C</sub> = <sup>A</sup>T<sub>C</sub>.
+@@ 347
+ROS는 frame을 tf2 tree에 보관합니다. map → odom → base_link에서 odom은 매끄럽지만 drift하고, map이 이를 튀면서 보정합니다.
+@@ 348
+yaw-pitch-roll은 pitch ±90°에서 lock되며, 그때는 α ∓ γ만 중요합니다. 숫자 3개로 나타내는 모든 orientation 표현에 이런 지점이 있습니다.
+@@ 349
+unit quaternion (cos θ/2, û sin θ/2)에는 singularity가 없습니다. q와 −q는 같은 회전이고, slerp는 일정한 속도로 짧은 great circle 경로를 따라갑니다.
+@@ 350
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch, F. C. Park, Cambridge University Press, 2017 (2017년 5월 3일 preprint), Ch. 2–3, App. B (2026-10-26 접속).
+@@ 351
+<a href="https://manipulation.csail.mit.edu/pick.html">Robotic Manipulation, Ch. 3 "Basic Pick and Place"</a>, R. Tedrake, MIT, 2020–2026 (2026-10-26 접속).
+@@ 352
+<a href="http://lavalle.pl/planning/node149.html">Planning Algorithms, §4.2.2 "3D Rigid Bodies: SE(3)"</a>, S. M. LaValle, Cambridge University Press, 2006 (2026-10-26 접속).
+@@ 353
+<a href="https://reps.openrobotics.org/rep-0103/">REP 103: Standard Units of Measure and Coordinate Conventions</a>, T. Foote, M. Purvis, Open Robotics, 2010, 2026 개정 (2026-10-26 접속).
+@@ 354
+<a href="https://reps.openrobotics.org/rep-0105/">REP 105: Coordinate Frames for Mobile Platforms</a>, W. Meeussen, Open Robotics, 2010, 2025 개정 (2026-10-26 접속).
+@@ 355
+<a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">tf2 concept page</a>, ROS 2 문서 (rolling), Open Robotics, 2026 (2026-10-26 접속).
+@@ 356
+<a href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">Apollo 11 Technical Air-to-Ground Voice Transcription</a>, NASA, 1969 (2026-10-26 접속).
+@@ 357
+<a href="https://www.apollojournals.org/alsj/gimbals.html">Gimbal Angles, Gimbal Lock, and a Fourth Gimbal for Christmas</a>, E. M. Jones, P. Fjeld, Apollo Lunar Surface Journal, 2000, 2011 개정 (2026-10-26 접속).
+@@ 358
+<a href="https://api.crossref.org/works/10.1145/325165.325242">Animating rotation with quaternion curves</a>, K. Shoemake, ACM SIGGRAPH Computer Graphics 19(3):245–254, 1985, Crossref 레코드 (2026-10-26 접속).

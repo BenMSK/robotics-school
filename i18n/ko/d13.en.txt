@@ -1,0 +1,830 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 13</span>
+@@ 2
+Robot learning: imitation, RL, sim-to-real
+@@ 3
+After today you can explain why a robot that copies demonstrations drifts off course, how DAgger, action chunking and diffusion policies fight that drift, and how randomized simulation trains policies that survive real hardware.
+@@ 4
+About 90 min · Needs Days 6 and 12, plus <a href="https://benmsk.github.io/rl-school/">RL School</a> basics
+@@ 5
+A robot can learn a skill by copying a person (imitation) or by trial and error (reinforcement learning). Copying is plain supervised learning, but every small mistake carries the robot into states nobody demonstrated, so errors snowball; the cures are data from the learner's own mistakes (DAgger), fewer decisions (action chunking) and models that keep several good answers apart (diffusion). Trial and error needs years of experience, so it happens in simulation, and randomizing that simulator is what lets a policy survive the real world.
+@@ 6
+1. Copying the expert: behaviour cloning
+@@ 7 attr
+Behaviour cloning as supervised learning. Top: one demonstration is a sequence of observations o1, o2, … oT, each paired with the action a1, a2, … aT the expert commanded. Bottom: the pairs form a dataset, a network is fitted to it with a supervised loss, and the trained policy maps each new observation to an action 50 times a second.
+@@ 8
+one demonstration,
+@@ 9
+T steps at 50 Hz
+@@ 10
+<tspan fill="var(--c5)" font-weight="700">o</tspan> observation: camera images, joint angles
+@@ 11
+<tspan fill="var(--c2)" font-weight="700">a</tspan> action: the joint targets the expert commanded
+@@ 12
+dataset D
+@@ 13
+N pairs (oᵢ, aᵢ), shuffled
+@@ 14
+fit a network π
+@@ 15
+supervised loss
+@@ 16
+deploy π
+@@ 17
+o → a, 50 Hz
+@@ 18
+minimize (1/N) Σᵢ ℓ(π(oᵢ), aᵢ),   for example ℓ = ‖π(o) − a‖²
+@@ 19
+Behaviour cloning turns a log of demonstrations into an ordinary supervised dataset. Notice what the dataset never contains: a state the expert did not visit. Section 2 is about that gap.
+@@ 20
+The simplest way to teach a robot is to show it. Learning from demonstrations is called <strong>imitation learning</strong>, and its simplest form, <strong>behaviour cloning (BC)</strong>, is ordinary supervised learning. A person drives the robot through the task several times; each run is a <strong>demonstration</strong>. Every 20 ms the log stores the <strong>observation</strong> o (camera images, joint angles) and the <strong>action</strong> a the person commanded (the next joint targets, tracked by a position controller from <a href="#d6">Day 6</a>). BC fits a <strong>policy</strong> π<sub>θ</sub>, a network with weights θ that maps observations to actions, to the N recorded pairs:
+@@ 21
+θ* = argmin<sub>θ</sub> (1/N) Σ<sub>i</sub> ℓ(π<sub>θ</sub>(o<sub>i</sub>), a<sub>i</sub>)
+@@ 22
+With the squared-error loss ℓ = ‖π<sub>θ</sub>(o) − a‖², the best output for a given o is the average demonstrated action, E[a | o]: the derivative of E‖c − a‖² with respect to c is 2(c − E[a]), zero only at c = E[a]. In section 4 this fact drives a robot into an obstacle.
+@@ 23 attr
+Four ways to record demonstrations: kinesthetic teaching (a person moves the arm by hand), leader–follower teleoperation (a follower arm copies a hand-held leader arm joint by joint), a SpaceMouse or VR controller that steers the tool, and a hand-held gripper with a camera (UMI). Below, demonstrations per hour: bare human hand 231, UMI gripper 111, SpaceMouse teleoperation 35.
+@@ 24
+Kinesthetic
+@@ 25
+Leader–follower
+@@ 26
+SpaceMouse / VR
+@@ 27
+Hand-held (UMI)
+@@ 28
+move the arm
+@@ 29
+by hand; the joint
+@@ 30
+encoders record it
+@@ 31
+the follower
+@@ 32
+copies the leader,
+@@ 33
+joint by joint
+@@ 34
+a 6-DoF puck or
+@@ 35
+VR controller
+@@ 36
+steers the tool
+@@ 37
+no robot needed:
+@@ 38
+camera + SLAM
+@@ 39
+track the gripper
+@@ 40
+demonstrations per hour (UMI's comparison)
+@@ 41
+bare human hand
+@@ 42
+UMI hand-held gripper
+@@ 43
+SpaceMouse teleop
+@@ 44
+Four ways to record demonstrations, from most to least robot. The bars are the throughput comparison on UMI's project page: a hand-held gripper records three times as many demonstrations per hour as teleoperation with a SpaceMouse. <a class="src" href="https://umi-gripper.github.io/">UMI 2024</a>
+@@ 45
+In <strong>kinesthetic teaching</strong> a person pushes a backdrivable arm (<a href="#d5">Day 5</a>) through the motion while its joint encoders record. In <strong>teleoperation</strong> the person drives the robot from a distance. ALOHA uses leader–follower teleoperation: the operator moves two small "leader" arms by hand, and two "follower" arms copy them joint by joint at 50 Hz, which avoids inverse-kinematics failures and latency. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a> Diffusion Policy's Push-T data came from a SpaceMouse at 10 Hz, and its Franka station also accepts a VR controller. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> UMI drops the robot entirely: a hand-held gripper carries a fisheye GoPro, and visual-inertial SLAM recovers the gripper's 6-DoF pose to about 6 mm and 3.5°, so demonstrations can be recorded anywhere. <a class="src" href="https://arxiv.org/abs/2402.10329">Chi 2024</a>
+@@ 46
+2. Why copies drift: compounding error
+@@ 47 attr
+A winding expert path inside a band of states the demonstrations cover. Behaviour cloning makes one small slip, lands in a state outside the band, makes bigger mistakes and leaves the picture. DAgger makes the same slip but steers back into the band.
+@@ 48
+<tspan font-weight="700" fill="var(--c3)">1</tspan>  a small slip
+@@ 49
+<tspan font-weight="700" fill="var(--c3)">2</tspan>  a state no demo covers
+@@ 50
+<tspan font-weight="700" fill="var(--c3)">3</tspan>  a bigger mistake
+@@ 51
+<tspan font-weight="700" fill="var(--c3)">4</tspan>  lost: nothing to copy
+@@ 52
+DAgger: trained on states
+@@ 53
+like this, so it steers back
+@@ 54
+expert's path
+@@ 55
+states the demos cover
+@@ 56
+behaviour cloning
+@@ 57
+Both learners make the same small slip. Behaviour cloning has never seen the state it lands in, so its next action is worse, and each mistake takes it further from anything it was trained on. DAgger was trained on states like that one and steers back.
+@@ 58
+A copy is never perfect. Say the cloned policy picks a wrong action with probability ε on the states it was trained on, the expert's states. One slip carries the robot to a state no demonstration covered, where it errs more often and drifts further. Training states come from the expert's distribution and test states from the learner's own: this mismatch is <strong>covariate shift</strong>, and the snowball it starts is <strong>compounding error</strong>. Ross and Bagnell showed how bad it can get. If the per-step loss on the expert's states is ε, each step costs between 0 and 1 and an episode lasts T steps, the cloned policy's total cost J obeys <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a> <a class="src" href="https://proceedings.mlr.press/v9/ross10a.html">Ross 2010</a>
+@@ 59
+Some tasks reach this bound, and it says nothing once ε ≥ 1/T, since a T-step episode cannot cost more than T. But why the square of T?
+@@ 60
+Try it: press Next to walk through the argument in seven steps; each one highlights the part of the timeline it uses.
+@@ 61
+Notice: the triangle in step 4 is the whole story. Early slips have long tails of bad steps and there are T possible slip times, so the area grows like T²/2. DAgger's slips cost about one cell each, so its total grows like T.
+@@ 62
+A learner driver who has only ever watched a perfect driver from the passenger seat has never seen the car drift towards the kerb. The first time it happens they don't know the way back, and their unpractised correction makes things worse. A good instructor lets the student make small mistakes and then coaches the recovery. That is DAgger in one sentence.
+@@ 63
+A worst-case toy model makes the bound concrete. On familiar states the learner slips with probability ε per step. After its first slip a cloned policy is lost and every remaining step is bad; a learner trained on its own states (DAgger, section 3) recovers and pays only for the slip itself:
+@@ 64
+E<sub>BC</sub> = Σ<sub>t=1…T</sub> [1 − (1 − ε)<sup>t</sup>] ≈ T²ε/2   (when Tε ≪ 1)
+@@ 65
+E<sub>DAgger</sub> = Tε
+@@ 66
+With ε = 0.01 and T = 100, E<sub>BC</sub> = 37.2 bad steps against 1.0 for DAgger. At T = 200 it is 114.3 against 2.0: twice the task, three times the cost.
+@@ 67
+Try it: slide T and watch behaviour cloning's curve bend upwards while DAgger's stays straight. Press Play to watch one rollout, in which both learners get exactly the same slips. Then try ε = 0.001.
+@@ 68
+Notice: at ε = 0.01 and T = 100 the exact toy gives behaviour cloning 37.2 bad steps (37.2% of the episode) against 1.00 for DAgger, a 37× gap, and the seeded simulation of 20,000 runs prints 37.26 and 1.00. The bound T²ε = 100 equals T here, so it promises nothing better than "at most every step". In rollout 1 the slips come at steps 22 and 33: behaviour cloning spends the last 79 steps off the demonstrations, while DAgger pays 2 bad steps.
+@@ 69
+The same toy, simulated step by step with NumPy (20,000 runs per horizon) and checked against the closed form:
+@@ 70
+3. DAgger: collect data where the learner goes
+@@ 71 attr
+The DAgger loop: 1 run the current policy, a mix of expert and learner; 2 the expert labels every visited state; 3 add the labels to the dataset; 4 retrain on all the data. Repeat for N rounds and keep the best policy.
+@@ 72
+BC = round 1 only
+@@ 73
+1. Run the current policy
+@@ 74
+πᵢ = βᵢπ* + (1 − βᵢ)π̂ᵢ for T steps
+@@ 75
+2. Expert labels
+@@ 76
+every visited state:
+@@ 77
+3. Aggregate the data
+@@ 78
+D ← D ∪ Dᵢ (nothing is thrown away)
+@@ 79
+4. Retrain
+@@ 80
+fit π̂ᵢ₊₁ on all of D:
+@@ 81
+supervised, as in BC
+@@ 82
+round i = 1, 2, …, N
+@@ 83
+β₁ = 1: expert first
+@@ 84
+then keep the best π̂ᵢ
+@@ 85
+needs a live expert
+@@ 86
+in every round
+@@ 87
+DAgger's loop. Behaviour cloning is the first trip round, with the expert driving; DAgger keeps going, each time letting the learner drive and asking the expert what it should have done. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011, Alg. 3.1</a>
+@@ 88
+If the learner's own states are the problem, train on them. <strong>DAgger</strong> (Dataset Aggregation) runs the loop above. In round i the robot follows the mixture π<sub>i</sub> = β<sub>i</sub>π* + (1 − β<sub>i</sub>)π̂<sub>i</sub>: at each step the expert π* acts with probability β<sub>i</sub>, otherwise the current learner π̂<sub>i</sub>. With β<sub>1</sub> = 1 the first round is plain behaviour cloning. The expert labels every visited state, the labels join the dataset, and the learner is retrained on all of it; after N rounds the best policy on validation data is kept. Ross, Gordon and Bagnell (<a href="#p-dagger">Paper Bible</a>) proved that after Õ(uT) rounds some policy in the sequence satisfies <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 89
+J(π̂) ≤ J(π*) + uTε<sub>N</sub> + O(1)
+@@ 90
+Here ε<sub>N</sub> is the training loss of the best policy in hindsight on all the aggregated data, and u bounds how much one wrong action can raise the cost-to-go. The bound is linear in T.
+@@ 91
+Experiment
+@@ 92
+Supervised (behaviour cloning)
+@@ 93
+Super Tux Kart: a linear steering policy on 25×19-pixel images, about 1,000 samples per round
+@@ 94
+does not improve with more data
+@@ 95
+almost never falls off the track after 5 rounds, never after 15
+@@ 96
+Handwriting recognition (character accuracy)
+@@ 97
+The results come from the same paper. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a> DAgger's price is the expert. Someone must label the states the learner reaches, live and round after round. That is hard for a person who is not actually in control, and early rounds can be unsafe on hardware, which is why the expert drives first. Section 8 shows a way around it: a simulated "teacher" that can label any state for free.
+@@ 98
+4. When demonstrations disagree: multimodality
+@@ 99 attr
+Left: 10 demonstrations pass a round obstacle on the left and 10 on the right; the red average path goes straight through the obstacle. Right, top: the MSE loss of a constant prediction is a parabola whose minimum, at the mean of minus 0.07 metres, lies inside the collision band. Right, bottom: a fitted two-mode mixture has one peak at each gap and almost no probability in the band.
+@@ 100
+10 demos pass left
+@@ 101
+10 demos pass right
+@@ 102
+average (MSE) path: w = −0.07 m
+@@ 103
+collides
+@@ 104
+MSE loss of a constant prediction c
+@@ 105
+minimum: the mean, −0.07 m
+@@ 106
+fitted two-mode mixture p(c)
+@@ 107
+predicted waypoint c (m)
+@@ 108
+Left: 10 demonstrations pass the obstacle on the left and 10 on the right, the same waypoints as the widget and the Python box below. The red path is the MSE answer, the average. Right: the MSE loss of a constant prediction is a parabola with its bottom at the mean, inside the collision band; a two-mode mixture puts its probability on the two gaps and almost none in between.
+@@ 109
+Sometimes the expert has two good answers. Such data is <strong>multimodal</strong>: for one observation the demonstrated actions cluster around several separate values, the modes. An MSE-trained policy outputs the conditional mean (section 1), here a waypoint 0.07 m off centre, straight into the obstacle, and a bigger network cannot help, because the mean is the best answer that loss allows. A single Gaussian with a learned variance fails too: its one bell must cover both modes, so much of its probability lands in the gap.
+@@ 110
+The cure is a policy that can hold several modes and sample one: a Gaussian mixture, an energy-based "implicit" policy a = argmin<sub>a</sub> E<sub>θ</sub>(o, a) <a class="src" href="https://arxiv.org/abs/2109.00137">Florence 2021</a>, discretized action bins (BeT), or a diffusion model, which learns the gradient of the log action density. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 111
+Try it: compare the four panels. Then drag "Denoising steps done" to 0 and press Play to watch noisy paths straighten and peel off to one side. Try the 10-step DDIM sampler too.
+@@ 112
+Notice: the average path collides (w = −0.067 m, inside the ±1.021 m danger zone); 39.5% of the single Gaussian's 100,000 samples collide; the mixture's samples collide 0.001% of the time; and none of the diffusion sampler's 1,000 paths collide, 51% of them passing left. The dashed line in the chart is the denoiser's guess of the clean path for one sample: it starts at −0.07 m, the average again.
+@@ 113
+That last detail shows how diffusion escapes averaging. At the first step the noise is so large that the denoiser's best guess of the clean path is the mean of all the demonstrations, the same crashing path as MSE. A sampler never executes that guess. It moves a small step towards it, adds a little fresh noise and asks again. As the noise shrinks, the guess snaps to whichever side the sample has drifted to, and the two modes stay apart. Diffusion Policy's simulated Push-T task shows the same: the robot can push the T from either side and commits to one side per rollout, while LSTM-GMM and IBC lean towards one side and BeT jitters between the two. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 114
+The note's version of the obstacle test, with the waypoint w alone standing for the path (the widget uses the same 20 waypoints):
+@@ 115
+The mixture's rate differs from the widget's 0.001% only because the random draws differ; the exact value for this mixture is about 0.002%.
+@@ 116
+5. Action chunking: ACT on ALOHA
+@@ 117 attr
+Top: ALOHA, two leader arms moved by hand whose joint angles are copied at 50 Hz by two follower arms, watched by four cameras; the rig costs under 20,000 dollars. Bottom: ACT, four images and the joint angles go through ResNet18 and a transformer encoder and decoder to the next 100 joint targets; during training only, a CVAE encoder turns the demonstrated actions into a style variable z, set to zero at test time.
+@@ 118
+ALOHA: collecting the demonstrations
+@@ 119
+2 leader arms
+@@ 120
+WidowX, moved by hand
+@@ 121
+at 50 Hz
+@@ 122
+2 follower arms
+@@ 123
+ViperX, do the task
+@@ 124
+4 cameras
+@@ 125
+whole rig under $20k · 50 demonstrations per task, about 10–20 minutes
+@@ 126
+ACT: the policy network
+@@ 127
+transformer
+@@ 128
+4 images
+@@ 129
+ResNet18
+@@ 130
+encoder
+@@ 131
+decoder
+@@ 132
++ joints
+@@ 133
+features
+@@ 134
+4 layers
+@@ 135
+7 layers
+@@ 136
+targets
+@@ 137
+= 2 s at 50 Hz
+@@ 138
+CVAE encoder (training only)
+@@ 139
+demo actions → style z
+@@ 140
+at test time z = 0
+@@ 141
+L1 loss on the targets
+@@ 142
+KL weight β = 10
+@@ 143
+≈ 80M parameters
+@@ 144
+ALOHA collects the data (top). ACT turns four camera views and the joint angles into the next 100 joint targets for both arms (bottom); the CVAE encoder exists only during training. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 145
+ALOHA (<a href="#p-aloha">Paper Bible</a>) is a low-cost bimanual rig, under $20k, built for fine tasks such as slotting a battery or threading a zip tie. Its learning half, <strong>ACT</strong> (Action Chunking with Transformers), fights compounding error by making fewer decisions. With <strong>action chunking</strong> the policy predicts the next k actions a<sub>t</sub>, …, a<sub>t+k−1</sub> in one go. With k = 100 at 50 Hz one prediction covers 2 s of motion, and a T-step episode needs only T/k decisions: the effective horizon shrinks k-fold. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a> ALOHA's project page quotes a chunk size of 90; the paper's hyperparameter table says 100, the value used here. <a class="src" href="https://tonyzhaozh.github.io/aloha/">ALOHA page</a>
+@@ 146
+Try it: slide k from 1 to 400 and watch the two charts pull in opposite directions. Move the object, switch temporal ensembling on (explained below) and press Play.
+@@ 147
+Notice: at ACT's k = 100 the toy needs 4 decisions per 8 s episode and spends 9.9 of 400 steps (2.5%) off the demonstrations. The price is reaction time. Open-loop chunks notice a disturbance after 990 ms on average and 1,980 ms at worst, and the object moved at 3.30 s is seen only 700 ms later. This is a counting toy, so trust the trends, not the exact numbers.
+@@ 148
+Without chunking (k = 1) the same toy spends 75.7% of the steps off the demonstrations. But executing chunks blind makes the robot jerk at chunk boundaries and ignore new images for up to 2 s. <strong>Temporal ensembling</strong> fixes both: query the policy at every step and average all the predictions made for the current step, with weights w<sub>i</sub> = exp(−m·i), where w<sub>0</sub> belongs to the oldest prediction. The paper leaves m open; the released code uses m = 0.01. <a class="src" href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">ACT code</a> With ensembling on, the widget reacts at once but gradually: predictions made after the disturbance carry 6.1% of the executed action after 0.2 s, 16.5% after 0.5 s, 37.8% after 1 s, and all of it only after 2 s, because the oldest predictions weigh the most. Ensembling buys smoothness, not speed.
+@@ 149 attr
+Left: ACT's success on six real tasks: Slot Battery 96%, Put On Shoe 92%, Slide Ziploc 88%, Open Cup 84%, Prep Tape 64%, Thread Velcro 20%. Right: ablations, average success 1% with chunk size 1 and 44% with chunk size 100; with human data, 35.3% with the CVAE and 2% without.
+@@ 150
+ACT success on 6 real tasks (%)
+@@ 151
+Slot Battery
+@@ 152
+Put On Shoe
+@@ 153
+Slide Ziploc
+@@ 154
+Open Cup
+@@ 155
+Prep Tape
+@@ 156
+Thread Velcro
+@@ 157
+ablations (avg. success %)
+@@ 158
+chunk k = 1
+@@ 159
+chunk k = 100
+@@ 160
+with CVAE
+@@ 161
+without CVAE
+@@ 162
+CVAE rows: human demonstrations
+@@ 163
+baselines BC-ConvMLP, BeT, RT-1 and VINN: 0% on every task's final stage
+@@ 164
+ACT's success on its six real tasks (left) and two ablations (right). Chunking and the CVAE each make the difference between a policy that works and one that almost never does. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 165
+Human demonstrations also vary in style, so ACT is trained as a <strong>conditional variational autoencoder (CVAE)</strong>: during training an encoder compresses each demonstrated action sequence into a style variable z, and at test time z = 0, the average style. Without it, success with human data fell from 35.3% to 2%. Each real task used 50 demonstrations (100 for Thread Velcro), roughly 10–20 minutes of teleoperation, and the model, about 80M parameters, trained in about 5 hours on one RTX 2080 Ti. The abstract's "80–90% success" holds for four of the six tasks. Teleoperating at 5 Hz instead of 50 Hz made people 62% slower. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 166
+6. Diffusion Policy: actions by denoising
+@@ 167 attr
+Top: four snapshots of a 16-step action sequence during denoising, from pure noise at k = 100 through k = 70 and k = 40 to a smooth plan at k = 0. Middle: step counts, 100 noise levels in training, 100 DDPM steps in the simulation tables, 16 DDIM steps on the real robots, 10 DDIM steps taking 0.1 s on an RTX 3080. Bottom: the receding horizon, two observation frames, 16 predicted actions of which the first 8 are executed before planning again.
+@@ 168
+noise, k = 100
+@@ 169
+clean plan, k = 0
+@@ 170
+one denoising step: subtract the predicted noise, add a little fresh noise
+@@ 171
+trained on 100 noise levels · run with 100 DDPM steps in the sim tables,
+@@ 172
+16 DDIM steps on the real robots · 10 DDIM steps took 0.1 s on an RTX 3080
+@@ 173
+T<tspan font-size="11" dy="3">o</tspan><tspan dy="-3"> = 2 observations</tspan>
+@@ 174
+plan again here
+@@ 175
+frames
+@@ 176
+actions
+@@ 177
+T<tspan font-size="11" dy="3">a</tspan><tspan dy="-3"> = 8 executed</tspan>
+@@ 178
+T<tspan font-size="11" dy="3">p</tspan><tspan dy="-3"> = 16 predicted</tspan>
+@@ 179
+Top: Diffusion Policy starts from pure noise and removes it step by step, conditioned on the observations, until a smooth 16-step action sequence remains. Bottom: it observes 2 frames, predicts 16 actions, executes the first 8, then plans again. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 180
+<strong>Diffusion Policy</strong> (<a href="#p-diffpolicy">Paper Bible</a>) generates the whole action sequence the way image models generate pictures: it is a <strong>denoising diffusion probabilistic model (DDPM)</strong> over action sequences. Training takes a demonstrated sequence A<sup>0</sup>, adds Gaussian noise ε<sup>k</sup> at a random level k out of 100, and trains a network ε<sub>θ</sub> to predict that noise from the noisy sequence and the observations O<sub>t</sub>:
+@@ 181
+At run time it starts from pure noise A<sup>K</sup> and denoises K times (the paper's eq. 4):
+@@ 182
+The noise schedule sets α, γ and σ. Each step follows the learned score, the gradient of the log density of action sequences. The loss is still a squared error, but on noise and at every level, and the sampler takes only small steps towards each answer, which keeps the modes apart (section 4). <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 183
+ACT (ALOHA)
+@@ 184
+Diffusion Policy
+@@ 185
+Output per query
+@@ 186
+k = 100 joint targets (2 s at 50 Hz)
+@@ 187
+T<sub>p</sub> = 16 actions; the first T<sub>a</sub> = 8 are executed
+@@ 188
+Keeps modes apart by
+@@ 189
+a CVAE style variable z (z = 0 at test time)
+@@ 190
+denoising: each sample commits to one mode
+@@ 191
+Training loss
+@@ 192
+L1 on the actions, plus the KL term (β = 10)
+@@ 193
+MSE on the predicted noise, 100 noise levels
+@@ 194
+Cost per query
+@@ 195
+one forward pass, ≈ 0.01 s
+@@ 196
+16 DDIM steps on the real robots; 10 steps ≈ 0.1 s
+@@ 197
+Headline result
+@@ 198
+84–96% on four of six real tasks
+@@ 199
++46.9% on average over 12 tasks; 95% on the real Push-T
+@@ 200
+Diffusion Policy observes the last T<sub>o</sub> = 2 frames, predicts T<sub>p</sub> = 16 actions, executes T<sub>a</sub> = 8 and plans again (the real Push-T setup executed 6 at 10 Hz). Its default network is a 1-D temporal CNN with FiLM conditioning, fed by a ResNet-18 trained from scratch. Across 12 tasks from 4 benchmarks it beat the previous best methods by 46.9% on average, a figure that averages different metrics. On the real Push-T it succeeded 95% of the time, against 20% for LSTM-GMM and 0% for IBC. The price is latency. The simulation tables use 100 DDPM steps, the real robots ran 16 DDIM steps, and the paper reports 10 DDIM steps taking 0.1 s on an RTX 3080. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> Generative models also serve as policies in offline RL: see RL School <a href="https://benmsk.github.io/rl-school/#d10">Day 10</a>.
+@@ 201
+7. Reinforcement learning: practice, in simulation
+@@ 202 attr
+Horizontal bars on a logarithmic axis of days of simulated experience: ANYmal walking 9 days, trained in 4 hours on one PC; ANYmal fall recovery 79 days, about 11 hours; Dactyl block rotation about 100 years, about 50 hours on 6,144 CPU cores; Rubik's cube with ADR about 13,000 years, months of training on 64 V100 GPUs. A dashed line marks one robot-year.
+@@ 203
+simulated experience behind one trained policy (log scale)
+@@ 204
+ANYmal walking
+@@ 205
+ANYmal fall recovery
+@@ 206
+Dactyl block rotation
+@@ 207
+Rubik's cube (ADR)
+@@ 208
+4 h on one PC
+@@ 209
+≈ 11 h on one PC
+@@ 210
+≈ 50 h, 6,144 CPU cores
+@@ 211
+months, 64 V100 GPUs
+@@ 212
+1 robot-year
+@@ 213
+9 days
+@@ 214
+79 days
+@@ 215
+≈ 100 years
+@@ 216
+≈ 13,000 years
+@@ 217
+1 day
+@@ 218
+days of simulated experience (1 year = 365 days)
+@@ 219
+Simulated experience behind four well-known robot policies, on a log scale; the dashed line is one real robot running day and night for a year. Only the first two fit on one PC. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> <a class="src" href="https://arxiv.org/abs/1808.00177">OpenAI 2018</a> <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a>
+@@ 220
+Imitation needs an expert. <strong>Reinforcement learning (RL)</strong> needs only a <strong>reward</strong>, a number that scores each step, and finds behaviour by trial and error: it maximizes the expected discounted sum of rewards, usually with policy-gradient methods such as PPO (RL School <a href="https://benmsk.github.io/rl-school/#d7">Day 7</a> and <a href="https://benmsk.github.io/rl-school/#d8">Day 8</a>). It can find motions nobody could demonstrate, like ANYmal getting up after a fall (<a href="#d12">Day 12</a>). On real robots it is hard: a sparse reward ("1 when the part is in the bin") almost never fires by chance, a shaped one can reward the wrong behaviour, and resets and crashes are costly. Locomotion is easier because dense rewards and automatic resets are simple in simulation. <a class="src" href="https://manipulation.csail.mit.edu/rl.html">Tedrake 2026</a> And the experience needed is enormous.
+@@ 221
+So policies train in simulators that run thousands of copies of a robot in parallel on GPUs. ANYmal's took 4 hours on one PC and worked on the real robot zero-shot <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a>; MuJoCo Playground trains policies "in minutes on a single GPU". <a class="src" href="https://arxiv.org/abs/2502.08844">Zakka 2025</a> World models are RL School <a href="https://benmsk.github.io/rl-school/#d9">Day 9</a>; RL on real robots is its <a href="https://benmsk.github.io/rl-school/#d13">Day 13</a>.
+@@ 222
+Simulator
+@@ 223
+Latest release (as of Oct 2026)
+@@ 224
+Notes
+@@ 225
+MuJoCo
+@@ 226
+3.17.0, 22 Oct 2026 <a class="src" href="https://github.com/google-deepmind/mujoco/releases">GitHub</a>
+@@ 227
+DeepMind's physics engine; MJX (JAX) and MuJoCo Warp run it on GPUs and TPUs <a class="src" href="https://mujoco.readthedocs.io/en/latest/mjx.html">MJX docs</a>
+@@ 228
+Isaac Sim
+@@ 229
+6.2.0, 14 Oct 2026 <a class="src" href="https://github.com/isaac-sim/IsaacSim/releases">GitHub</a>
+@@ 230
+NVIDIA's simulator; a 7.0.0 alpha came out on 18 Sep 2026
+@@ 231
+Isaac Lab
+@@ 232
+3.0.0, 20 Oct 2026 <a class="src" href="https://github.com/isaac-sim/IsaacLab/releases">GitHub</a>
+@@ 233
+robot-learning framework on Isaac Sim 6.2; can also run the Newton physics engine without Isaac Sim
+@@ 234
+Genesis
+@@ 235
+1.4.5, 22 Oct 2026 <a class="src" href="https://github.com/Genesis-Embodied-AI/Genesis/releases">GitHub</a>
+@@ 236
+version 1.0.0 came out on 27 May 2026
+@@ 237
+8. Crossing the reality gap
+@@ 238 attr
+Left, five sources of the reality gap: contact and friction, actuator dynamics, latency and timing, sensor noise, appearance. Right, five remedies: system identification, dynamics randomization, visual randomization, automatic domain randomization, memory and teacher–student training. Lines connect each gap to the remedies that address it.
+@@ 239
+where simulation and reality differ
+@@ 240
+what helps
+@@ 241
+Contact and friction
+@@ 242
+Actuator dynamics
+@@ 243
+Latency and timing
+@@ 244
+Sensor noise
+@@ 245
+Appearance
+@@ 246
+System identification
+@@ 247
+Dynamics randomization
+@@ 248
+Visual randomization
+@@ 249
+Automatic DR (ADR)
+@@ 250
+Memory, teacher–student
+@@ 251
+soft, sticky or wet surfaces
+@@ 252
+motor lag, gears, springs
+@@ 253
+sensing and control delays
+@@ 254
+bias, dropouts, calibration
+@@ 255
+lighting, textures, cameras
+@@ 256
+measure; learn the actuator
+@@ 257
+vary masses, friction, gains
+@@ 258
+random textures and lights
+@@ 259
+ranges grow with skill
+@@ 260
+infer what you can't see
+@@ 261
+Where the reality gap comes from (left) and the tools that close it (right). Real projects combine several: ANYmal's controllers used a learned actuator model (system identification), and the later terrain controllers added teacher–student training.
+@@ 262
+A policy that is flawless in simulation can fail within seconds on hardware. The <strong>reality gap</strong> is every way the simulator differs from the world. One remedy makes the simulator more like reality: <strong>system identification</strong> measures the real parameters and models them. ANYmal's team (<a href="#p-anymal">Paper Bible</a>) even learned its actuators, with a network trained on over a million real samples whose torque error was 0.740 N·m, against 3.55 N·m for an ideal-motor model. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> The other remedy makes the policy indifferent to the difference: <strong>domain randomization</strong> randomizes what the simulator cannot get right, so that the real world looks like one more variation. Tobin et al. (<a href="#p-domrand">Paper Bible</a>) trained a detector only on renders with deliberately unrealistic textures, lighting, camera poses and distractors; on real images it found objects to about 1.5 cm. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 263
+Try it: widen the range step by step and watch the expected success (violet) rise, then sag. Press Reveal and find the narrowest range that covers the real friction.
+@@ 264
+Notice: the curve's shape and every number in this widget are invented; only the logic is real. With a single simulated friction (training range [0.60, 0.60]) the policy succeeds 0.95 of the time inside its range but only 0.187 on average over plausible real frictions, and the invented model does best at a width of about 1.07. The real friction stays hidden until you press Reveal.
+@@ 265
+Reveal shows a real friction of 0.90. It gets zero success at w = 0, 0.860 once the range just covers it (w = 0.6), and 0.770 at w = 1.2. Real evidence follows the same logic. <strong>Dynamics randomization</strong> randomizes the physics: Peng et al. varied 95 parameters, among them link masses (×0.25–4), joint damping (×0.2–20), friction, controller gains and the time step. Their LSTM policy pushed a puck to its goal in 89% of real trials, against 0% for a policy trained without randomization. <a class="src" href="https://arxiv.org/abs/1710.06537">Peng 2018</a> Randomization is not free. OpenAI's Dactyl hand needed about 100 years of simulated experience to learn block rotation with full randomization, against about 3 years without, but on the real hand it then managed a median of 13 consecutive rotations, against 0 without. <a class="src" href="https://arxiv.org/abs/1808.00177">OpenAI 2018</a>
+@@ 266 attr
+Automatic domain randomization: the range of one randomized parameter grows from a narrow band around the simulator default to a wide band as training goes on. The rule: test the policy at the edge of a range; widen the range if it does well there, narrow it if it does badly.
+@@ 267
+early
+@@ 268
+later
+@@ 269
+default
+@@ 270
+one randomized parameter, e.g. friction scale (illustrative ranges)
+@@ 271
+at a range's edge:
+@@ 272
+doing well →
+@@ 273
+<tspan fill="var(--c1)" font-weight="700">widen</tspan> by Δ
+@@ 274
+doing badly →
+@@ 275
+<tspan fill="var(--c3)" font-weight="700">narrow</tspan> by Δ
+@@ 276
+Automatic domain randomization grows each range only as fast as the policy can cope, so the curriculum builds itself. The ranges drawn are illustrative, not the paper's. <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a>
+@@ 277
+Choosing ranges by hand is guesswork, so <strong>automatic domain randomization (ADR)</strong> lets them grow. It tests the policy at the edge of each range, widens the range when performance there is good and narrows it when performance is poor. With ADR and about 13,000 years of simulated experience, a robot hand solved a Rubik's cube in 60% of half-scrambled and 20% of fully scrambled attempts, where manual randomization solved none. <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a> A policy with memory helps too: an LSTM can infer hidden parameters such as friction from how the world responds. In Peng's tests it succeeded 0.89 of the time, against 0.67 for a policy without memory. <a class="src" href="https://arxiv.org/abs/1710.06537">Peng 2018</a>
+@@ 278 attr
+Teacher–student training in three stages: 1 a teacher policy trained with RL in simulation sees privileged information such as terrain, friction and contacts; 2 a student that sees only the robot's own sensors over 2 seconds of history learns to imitate the teacher, with the student driving and the teacher labelling; 3 the student is deployed on the real robot.
+@@ 279
+1. Teacher: RL in simulation
+@@ 280
+sees privileged state:
+@@ 281
+terrain, friction, contacts
+@@ 282
++ the robot's own sensors
+@@ 283
+rewarded for walking well
+@@ 284
+2. Student: imitates the teacher
+@@ 285
+sees only joint and body sensors
+@@ 286
+2 s of history (100 steps)
+@@ 287
+temporal conv. network
+@@ 288
+copies the teacher's actions
+@@ 289
+student drives, teacher labels each state (DAgger-style)
+@@ 290
+3. Deploy the student on the real robot: no privileged inputs needed
+@@ 291
+Teacher–student training. The teacher cheats with information only a simulator has; the student learns to act like it from what a real robot can sense. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a>
+@@ 292
+The last trick uses <strong>privileged information</strong>: what the simulator knows but the robot cannot sense. In <strong>teacher–student training</strong>, a teacher policy that sees the true terrain, friction and contacts is trained with RL first. A student that sees only the robot's own joint and body sensors then learns to imitate it, DAgger-style: the student drives, the teacher labels. Lee et al. did this for ANYmal. The student, a temporal convolutional network over 2 s of history, completed four 60-minute DARPA SubT missions with no failures and walked on moss at 0.452 m/s, against 0.199 m/s for the previous controller. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a> A later version that also perceives the terrain finished a 2.2 km mountain hike in 78 minutes, close to a hiking planner's 76. <a class="src" href="https://arxiv.org/abs/2201.08117">Miki 2022</a> Policies trained on data from many robots at once are <a href="#d14">Day 14</a>.
+@@ 293
+You can teach a robot by showing it, but it only ever saw you doing things right. When it makes a tiny mistake, it ends up somewhere it has never been and gets confused, so the mistakes pile up. One fix is to watch it try and tell it what you would do. The other way to learn is practice: the robot plays a video game of the real world millions of times. The game is never exactly like real life, so we make it weird on purpose, slippery one day and sticky the next, and the robot learns to handle anything.
+@@ 294
+<strong>"With enough demonstrations, behaviour cloning is fine."</strong> More data from the expert's states never covers the learner's own mistakes. In Super Tux Kart, plain supervised learning did not improve with more data, while DAgger stopped falling after 15 rounds.
+@@ 295
+<strong>"DAgger only needs demonstrations up front."</strong> It needs an expert who can label the states the learner reaches, in every round. That interactive expert is its main cost.
+@@ 296
+<strong>"A bigger network fixes multimodal demonstrations."</strong> Under an MSE loss the best possible answer is still the average of the modes. The loss and the output distribution must change, not the size of the network.
+@@ 297
+<strong>"Action chunking just means a slower control rate."</strong> ALOHA still runs at 50 Hz. Chunking cuts the number of decisions, and ensembling queries the policy every step. Teleoperating at 5 Hz made people 62% slower.
+@@ 298
+<strong>"Domain randomization needs a photorealistic simulator."</strong> Tobin et al. used deliberately unrealistic textures; the variety did the work, and fewer than 1,000 distinct textures hurt.
+@@ 299
+<strong>"Randomize everything widely and transfer is guaranteed."</strong> Randomization costs data (100 years against 3 for Dactyl) and peak performance, and reality must still fall inside the training range. Removing only the time-step randomization dropped Peng's real success from 0.89 to 0.29.
+@@ 300 attr
+Cheat sheet in three columns. Imitation: behaviour cloning, compounding error with the T squared epsilon bound, DAgger with a linear bound, multimodal demos, ACT and Diffusion Policy. Reinforcement learning: trial and error, reward design, sample cost, simulators as of October 2026, RL School links. Sim-to-real: the reality gap, model it, randomize it, infer it, no guarantees.
+@@ 301
+Imitation
+@@ 302
+Reinforcement learning
+@@ 303
+Sim-to-real
+@@ 304
+Behaviour cloning
+@@ 305
+Compounding error
+@@ 306
+Multimodal demos
+@@ 307
+ACT · Diffusion Policy
+@@ 308
+Trial and error
+@@ 309
+Reward design
+@@ 310
+Sample cost
+@@ 311
+Simulators, Oct 2026
+@@ 312
+RL School
+@@ 313
+Reality gap
+@@ 314
+Model it
+@@ 315
+Randomize it
+@@ 316
+Infer it
+@@ 317
+No guarantees
+@@ 318
+fit π on (o, a) pairs
+@@ 319
+MSE predicts the average
+@@ 320
+a slip → unseen states
+@@ 321
+J ≤ J* + T²ε (tight)
+@@ 322
+toy, T = 100: 37 vs 1
+@@ 323
+expert labels the states
+@@ 324
+the learner visits
+@@ 325
+bound uTε: linear in T
+@@ 326
+mixtures, energy models,
+@@ 327
+diffusion keep modes
+@@ 328
+apart; MSE averages
+@@ 329
+chunks: 100 steps, 50 Hz
+@@ 330
+denoise 16, execute 8
+@@ 331
+maximize expected reward
+@@ 332
+policy gradients, PPO
+@@ 333
+sparse: rarely fires
+@@ 334
+dense: can be gamed
+@@ 335
+legs: easy dense rewards
+@@ 336
+ANYmal: 9 sim days
+@@ 337
+Dactyl: ≈ 100 years
+@@ 338
+Rubik's: ≈ 13,000 years
+@@ 339
+MuJoCo 3.17.0
+@@ 340
+Isaac Sim 6.2.0
+@@ 341
+Isaac Lab 3.0.0
+@@ 342
+Genesis 1.4.5
+@@ 343
+Days 7, 8, 9, 10, 13
+@@ 344
+contact, motors, delays,
+@@ 345
+sensors, appearance
+@@ 346
+system identification;
+@@ 347
+ANYmal's actuator net:
+@@ 348
+0.74 vs 3.55 N·m error
+@@ 349
+DR: vary what you can't
+@@ 350
+model; ADR grows the
+@@ 351
+ranges automatically
+@@ 352
+memory: LSTM, TCN
+@@ 353
+teacher sees the truth,
+@@ 354
+student copies, DAgger
+@@ 355
+reality must fall inside
+@@ 356
+the training range
+@@ 357
+The whole day in one figure: copy, correct, chunk and denoise on the left; practise in simulation in the middle; cross the gap on the right.
+@@ 358
+Q1. A cloned policy errs with probability ε = 0.01 per step on the expert's states, and the task lasts T = 50 steps. What extra cost does Ross and Bagnell's bound allow?
+@@ 359
+0.5, because errors add up linearly
+@@ 360
+0.01, the per-step error itself
+@@ 361
+T²ε = 50² × 0.01 = 25. The linear 0.5 = Tε is the kind of bound DAgger gets (with u = 1); behaviour cloning's bound is quadratic because one early slip can spoil every later step.
+@@ 362
+Q2. Which change turns behaviour cloning into DAgger?
+@@ 363
+Collect twice as many expert demonstrations before training
+@@ 364
+Add dropout so that the policy generalizes better
+@@ 365
+Let the learner drive, have the expert label the states it visits, add them to the data and retrain
+@@ 366
+Replace the MSE loss with an L1 loss
+@@ 367
+DAgger trains on the learner's own state distribution by aggregating expert labels for the states the learner reaches. More expert demonstrations still come only from the expert's states, which is exactly the covariate-shift problem.
+@@ 368
+Q3. Half the demonstrations pass an obstacle on the left and half on the right. What does a policy trained with an MSE loss do?
+@@ 369
+Drives into the obstacle, because it outputs the average of the two
+@@ 370
+Picks left or right at random on each run
+@@ 371
+Always takes the side with slightly more demonstrations
+@@ 372
+Stops, because its loss stays high
+@@ 373
+The MSE minimizer is the conditional mean, here a path almost through the centre (w = −0.07 m). Picking a side at random is what a mixture or a diffusion policy does.
+@@ 374
+Q4. ACT runs at 50 Hz with chunk size k = 100. If each chunk were executed open loop, how long would the robot take on average to react to a disturbance at a random moment?
+@@ 375
+About 20 ms
+@@ 376
+About 0.5 s
+@@ 377
+About 1 s
+@@ 378
+About 2 s
+@@ 379
+The disturbance is first seen at the next query, on average (k − 1)/2 = 49.5 steps later: 990 ms at 20 ms per step. 2 s is the worst case (1,980 ms) and the length of one chunk; temporal ensembling exists to soften this delay.
+@@ 380
+Q5. Diffusion Policy observes T<sub>o</sub> = 2 frames, predicts T<sub>p</sub> = 16 actions and executes T<sub>a</sub> = 8. After how many executed actions does it plan again?
+@@ 381
+It predicts 16, executes the first 8, then plans again from fresh observations: a receding horizon. Executing all 16 would react more slowly to changes; 2 is the number of observation frames, not of actions.
+@@ 382
+Q6. Tobin et al. trained an object detector only on simulated images and located real objects to about 1.5 cm. What made it work?
+@@ 383
+Wildly randomized, unrealistic textures, lighting, camera poses and distractors
+@@ 384
+Photorealistic, ray-traced rendering
+@@ 385
+Fine-tuning on a few hundred real images
+@@ 386
+A depth camera instead of colour images
+@@ 387
+With enough variety the real world becomes one more variation. The paper used no real training images at all, and fewer than 1,000 distinct textures hurt accuracy; realism was not the point.
+@@ 388
+Behaviour cloning is supervised learning on (observation, action) pairs. With an MSE loss it predicts the average demonstrated action.
+@@ 389
+Copies drift: a slip leads to unfamiliar states (covariate shift), so the cost can grow like T²ε. DAgger has the expert label the learner's own states and gets a bound that is linear in T.
+@@ 390
+Multimodal demonstrations need multimodal policies (mixtures, energy-based models, diffusion); MSE regression and single Gaussians land between the modes.
+@@ 391
+ACT predicts 100-step chunks at 50 Hz to cut the number of decisions and blends them by temporal ensembling; Diffusion Policy denoises 16-action sequences and executes 8 before planning again.
+@@ 392
+RL needs days to millennia of experience, so it trains in GPU simulators. Crossing the reality gap takes system identification, randomization (DR, ADR), memory and teacher–student training, and randomization buys robustness, not guarantees.
+@@ 393
+<a href="https://arxiv.org/abs/1011.0686">A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning</a>, S. Ross, G. J. Gordon, J. A. Bagnell, AISTATS 2011 (arXiv v3).
+@@ 394
+<a href="https://proceedings.mlr.press/v9/ross10a.html">Efficient Reductions for Imitation Learning</a>, S. Ross, J. A. Bagnell, AISTATS 2010, PMLR 9:661–668.
+@@ 395
+<a href="https://arxiv.org/abs/2109.00137">Implicit Behavioral Cloning</a>, P. Florence et al., arXiv 2109.00137, 2021.
+@@ 396
+<a href="https://arxiv.org/abs/2304.13705">Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware</a>, T. Z. Zhao, V. Kumar, S. Levine, C. Finn, RSS 2023.
+@@ 397
+<a href="https://tonyzhaozh.github.io/aloha/">ALOHA project page</a>, T. Z. Zhao et al. (accessed 2026-10-26).
+@@ 398
+<a href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">ACT reference code, imitate_episodes.py</a>, T. Z. Zhao (accessed 2026-10-26).
+@@ 399
+<a href="https://arxiv.org/abs/2303.04137">Diffusion Policy: Visuomotor Policy Learning via Action Diffusion</a>, C. Chi, Z. Xu, S. Feng, E. Cousineau, Y. Du, B. Burchfiel, R. Tedrake, S. Song, RSS 2023; extended journal version arXiv v5, 2024.
+@@ 400
+<a href="https://arxiv.org/abs/2402.10329">Universal Manipulation Interface: In-The-Wild Robot Teaching Without In-The-Wild Robots</a>, C. Chi et al., arXiv 2402.10329, 2024.
+@@ 401
+<a href="https://umi-gripper.github.io/">UMI project page</a>, C. Chi et al., RSS 2024 (accessed 2026-10-26).
+@@ 402
+<a href="https://arxiv.org/abs/1703.06907">Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World</a>, J. Tobin, R. Fong, A. Ray, J. Schneider, W. Zaremba, P. Abbeel, IROS 2017.
+@@ 403
+<a href="https://arxiv.org/abs/1710.06537">Sim-to-Real Transfer of Robotic Control with Dynamics Randomization</a>, X. B. Peng, M. Andrychowicz, W. Zaremba, P. Abbeel, ICRA 2018.
+@@ 404
+<a href="https://arxiv.org/abs/1808.00177">Learning Dexterous In-Hand Manipulation</a>, OpenAI et al., arXiv 1808.00177, 2018 (v5, 2019).
+@@ 405
+<a href="https://arxiv.org/abs/1910.07113">Solving Rubik's Cube with a Robot Hand</a>, OpenAI et al., arXiv 1910.07113, 2019.
+@@ 406
+<a href="https://arxiv.org/abs/1901.08652">Learning agile and dynamic motor skills for legged robots</a>, J. Hwangbo, J. Lee, A. Dosovitskiy, D. Bellicoso, V. Tsounis, V. Koltun, M. Hutter, Science Robotics 4(26), 2019.
+@@ 407
+<a href="https://arxiv.org/abs/2010.11251">Learning Quadrupedal Locomotion over Challenging Terrain</a>, J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter, Science Robotics 5(47), 2020.
+@@ 408
+<a href="https://arxiv.org/abs/2201.08117">Learning robust perceptive locomotion for quadrupedal robots in the wild</a>, T. Miki, J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, M. Hutter, Science Robotics 7(62), 2022.
+@@ 409
+<a href="https://manipulation.csail.mit.edu/rl.html">Robotic Manipulation, Ch. 11: Reinforcement Learning</a>, R. Tedrake, MIT course notes, Fall 2026 (accessed 2026-10-26).
+@@ 410
+<a href="https://arxiv.org/abs/2502.08844">MuJoCo Playground</a>, K. Zakka et al., arXiv 2502.08844, 2025.
+@@ 411
+<a href="https://github.com/google-deepmind/mujoco/releases">MuJoCo releases</a>, Google DeepMind, GitHub (accessed 2026-10-26).
+@@ 412
+<a href="https://mujoco.readthedocs.io/en/latest/mjx.html">MuJoCo XLA (MJX)</a>, MuJoCo documentation (accessed 2026-10-26).
+@@ 413
+<a href="https://github.com/isaac-sim/IsaacSim/releases">Isaac Sim releases</a>, NVIDIA, GitHub (accessed 2026-10-26).
+@@ 414
+<a href="https://github.com/isaac-sim/IsaacLab/releases">Isaac Lab releases</a>, NVIDIA, GitHub (accessed 2026-10-26).
+@@ 415
+<a href="https://github.com/Genesis-Embodied-AI/Genesis/releases">Genesis releases</a>, Genesis-Embodied-AI, GitHub (accessed 2026-10-26).

@@ -1,0 +1,164 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+로봇 action을 텍스트 token으로 적고, 웹으로 학습한 vision-language model을 fine-tuning해서 그 token을 "말하게" 합니다. 그러면 로봇은 모델이 세상에 대해 아는 것을 물려받습니다.
+@@ 4
+로봇 action 하나하나를 짧은 정수열로 적으면, 큰 vision-language model이 action을 단어처럼 출력하도록 fine-tuning할 수 있습니다. 그러면 모델의 웹 지식이 로봇에게 시킬 수 있는 일에 그대로 드러납니다.
+@@ 5
+세상의 그림책을 전부 봤지만 손은 한 번도 움직여 본 적 없는 사람을 떠올려 보세요. RT-2는 이 책벌레에게 아주 작은 새 언어를 가르쳐요. 이 언어에서는 낱말 하나하나가 "손을 이쪽으로 조금 움직여"라는 뜻이에요. 책벌레는 그림책을 여전히 기억하고 있어요. 그래서 "바나나를 2 더하기 1의 답으로 옮겨"라고 말하면 바나나를 숫자 3 위에 올려놓아요. 그런 걸 보여 준 사람은 아무도 없는데도요.
+@@ 6
+2022년 무렵 Google의 RT-1은 수백 가지 instruction을 따를 수 있었습니다. 로봇 13대로 17개월 동안 demonstration 약 130,000개를 모은 결과였습니다. <a class="src" href="https://arxiv.org/abs/2212.06817">Brohan 2022</a> 하지만 로봇 데이터로만 학습한 모델은 로봇이 본 것만 압니다. 새로운 물체, 배경, 방을 놓고 시험한 이 논문의 테스트에서 RT-1의 성공률은 32%였습니다. 한편 웹의 이미지와 텍스트로 학습한 <strong>vision-language model (VLM)</strong>은 사진 속 거의 모든 것의 이름을 대고 그에 대해 추론할 수 있었습니다. 다만 출력하는 것은 단어였지 모터 명령이 아니었습니다. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 7 attr
+왼쪽: 인터넷 질의응답 데이터와 로봇 action 데이터. 둘 다 질문과 답 텍스트로 적혀 있고, 로봇 쪽의 답은 숫자열입니다. 가운데: vision transformer와 large language model을 co-fine-tuning하면 숫자 token이 출력되고, 이를 de-tokenize하면 로봇 손의 이동과 회전이 됩니다. 오른쪽: 새로운 instruction을 수행하는 로봇
+@@ 8
+<a class="src" href="https://arxiv.org/abs/2307.15818">Figure 1, Brohan 2023</a> 한 장으로 보는 RT-2. 왼쪽: 웹 질의응답 데이터와 로봇 데이터가 하나의 형식을 함께 씁니다. 텍스트가 들어가고 텍스트가 나옵니다. 왼쪽 아래 예시를 보세요. 로봇 질문에 대한 "답"이 정수 한 줄입니다. 가운데: 그 정수들을 de-tokenize하면 손의 움직임이 됩니다.
+@@ 9
+action을 또 하나의 언어로 만듭니다. 모델에는 아무것도 추가하지 않습니다. 새 layer도 없고 action head도 없습니다. 로봇의 움직임은 정수로 적고, 그 정수는 모델이 이미 가진 token이며, 학습은 평범한 "다음 token 예측" 목적 함수 그대로입니다. 저자들은 이렇게 만든 모델을 <strong>vision-language-action model (VLA)</strong>이라고 불렀고, 이 이름이 분야에 그대로 남았습니다.
+@@ 10 attr
+열이 8개인 표: end flag, delta x, delta y, delta z, delta roll, delta pitch, delta yaw, gripper. 연속값 0, 0.02, 마이너스 0.15, 0.30, 0.00, 0.05, 마이너스 0.40, 1.00이 bin 0, 130, 108, 166, 128, 134, 76, 255가 되고, 모델은 이를 정수 8개짜리 문자열로 씁니다. 계산 예: 0.30은 bin 166에 들어가고 decoding하면 0.3008이 됩니다.
+@@ 11
+로봇 action 하나가 정수 8개로 (우리가 만든 예시)
+@@ 12
+의미
+@@ 13
+값
+@@ 14
+[−1, 1] 범위
+@@ 15
+=
+@@ 16
+종료
+@@ 17
+=
+@@ 18
+=
+@@ 19
+=
+@@ 20
+=
+@@ 21
+모델의 출력:  “0 130 108 166 128 134 76 255”
+@@ 22
+Δz = +0.30  →  (0.30 + 1) / 0.0078125 = 166.4  →  bin 166  →  decoding하면 +0.3008
+@@ 23
+bin 폭 2 / 256 = 0.0078125; 최대 반올림 오차 0.0039
+@@ 24
+RT-2 방식의 action tokenization. 연속인 숫자 하나하나를 같은 폭의 bin 256개 중 하나로 반올림해 정수로 적습니다. 그러면 이 문자열은 language model이 만들어 낼 텍스트가 조금 늘어난 것일 뿐입니다. 값은 정규화한 [−1, 1] 범위에서 우리가 만든 예시이고, decoding은 bin 중심으로 합니다. 논문에 실린 sample 문자열은 “1 128 91 241 5 101 127”입니다. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 25
+<strong>VLM에서 출발합니다.</strong> 두 가지를 시도합니다. PaLI-X(파라미터 5B와 55B)와 PaLM-E(12B)입니다.
+@@ 26
+<strong>action을 이산화합니다.</strong> action 하나는 "episode 종료" flag, 손의 위치와 회전 변화를 나타내는 숫자 여섯 개, 그리고 gripper가 벌어진 정도로 이루어집니다. 연속인 숫자 각각이 균일한 bin 256개 중 하나에 들어가므로 action 하나는 정수 8개입니다. 범위 [x<sub>min</sub>, x<sub>max</sub>]를 같은 폭의 bin으로 나눌 때 흔히 쓰는 규칙 하나는 다음과 같습니다
+@@ 27
+=
+@@ 28
+<strong>bin을 token에 대응시킵니다.</strong> PaLI-X에는 1000까지의 모든 정수에 해당하는 token이 이미 있습니다. PaLM-E에는 없으므로, 가장 적게 쓰이는 token 256개를 덮어씁니다.
+@@ 29
+<strong>질문을 던집니다.</strong> 로봇 데이터를 visual question answering 형식으로 만듭니다. "Q: what action should the robot take to [task]? A:"를 쓰고 그 뒤에 action 문자열을 붙입니다.
+@@ 30
+<strong>co-fine-tuning합니다.</strong> 로봇 데이터와 VLM의 원래 웹 데이터로 함께 학습합니다. 로봇 데이터의 비중은 약 50%(PaLI-X) 또는 66%(PaLM-E)입니다. 이렇게 웹 데이터를 계속 섞어 두는 것을 <strong>co-fine-tuning</strong>이라고 부릅니다.
+@@ 31
+<strong>출력을 제한합니다.</strong> prompt가 로봇 질문이면 decoding은 유효한 action token만 고를 수 있습니다. 그래서 답은 언제나 action으로 해석됩니다.
+@@ 32
+<strong>클라우드에서 돌립니다.</strong> 55B 모델은 로봇에 올라가지 않습니다. multi-TPU 클라우드 서비스에서 1–3 Hz로 돌고, 5B 모델은 약 5 Hz에 이릅니다.
+@@ 33
+숫자 하나를 계산해 둡시다. action당 token 8개를 3 Hz로 내면 초당 token 24개이고, language model에게는 쉬운 일입니다. 이 수치를 한계 절까지 기억해 두세요.
+@@ 34
+직접 해 보기: 다음 → 버튼으로 control cycle 하나를 한 step씩 따라가 보세요. step 5에서 위젯이 action head를 보여 줍니다. 이를 π0로 바꾸면 그다음에 나온 설계를 볼 수 있습니다.
+@@ 35
+눈여겨볼 점: 기본 상태(RT-2 head, step 1)에서 요약 행은 이렇게 나옵니다. 입력은 이미지 1장 + 텍스트, 모델은 PaLI-X 55B(또는 5B; PaLM-E 12B), 출력은 호출당 token 8개, 숫자마다 bin이 256개인 action 하나, 속도는 1–3 Hz입니다.
+@@ 36 attr
+R3M, VC-1, RT-1, MOO와 RT-2 변형 두 개의 성공률을 묶어 그린 막대 그래프. 학습 때 본 task, 처음 보는 물체, 처음 보는 배경, 처음 보는 환경, 처음 보는 조건의 평균을 비교합니다. 강한 모델은 모두 학습 때 본 task에서 90퍼센트 근처이지만, 처음 보는 조건의 평균에서는 RT-2 변형이 약 62퍼센트, RT-1은 32퍼센트입니다
+@@ 37
+<a class="src" href="https://arxiv.org/abs/2307.15818">Figure 4, Brohan 2023</a> 웹 지식이 도움이 되는 곳. 학습 때 본 task(왼쪽 묶음)에서는 빨간색 RT-1 막대와 초록색·파란색 RT-2 막대 두 개가 비슷합니다. 오른쪽으로 가서 처음 보는 물체, 배경, 환경이 되면 RT-2 막대는 높게 유지되고 나머지는 떨어집니다.
+@@ 38 attr
+VC-1, RT-1, PaLM-E 12B를 쓴 RT-2, PaLI-X 55B를 쓴 RT-2의 emergent skill 성공률을 그린 막대 그래프. 기호 이해, 추론, 사람 인식과 그 평균을 보여 줍니다. 55B 모델은 기호 이해에서 약 80퍼센트, 평균 약 60퍼센트에 이르고 RT-1은 20퍼센트 미만입니다
+@@ 39
+<a class="src" href="https://arxiv.org/abs/2307.15818">Figure 6a, Brohan 2023</a> "Emergent" skill: 웹 데이터에만 있는 지식이 필요한 instruction입니다. 기호, 간단한 추론, 사람 알아보기 등이 있습니다. 파란색 55B 모델은 평균 약 60%, RT-1은 약 17%입니다.
+@@ 40
+테스트
+@@ 41
+=
+@@ 42
+=
+@@ 43
+학습 때 본 task
+@@ 44
+처음 보는 물체, 배경, 환경 (평균)
+@@ 45
+Emergent skill (평균)
+@@ 46
+=
+@@ 47
+Language-Table 시뮬레이션
+@@ 48
+논문은 평가 시행을 모두 합쳐 약 6,000회 보고합니다. ablation이 이득의 출처를 설명해 줍니다. 같은 아키텍처를 로봇 데이터로 처음부터 학습하면 일반화 테스트 평균이 9%입니다. pretrained VLM을 fine-tuning하면 42–52%, co-fine-tuning하면 44–63%가 되고, 55B 모델이 5B 모델을 앞섭니다. <a class="src" href="https://arxiv.org/abs/2307.15818">Brohan 2023</a>
+@@ 49
+RT-2는 VLA 레시피에 이름을 붙이고 실제로 보여 주었습니다. pretrained VLM이 들어가고 action이 나오며, 로봇 데이터와 웹 데이터를 섞는다는 것입니다. <a href="#p-oxe">Open X-Embodiment</a>는 2023년 10월에 같은 모델을 여러 로봇의 데이터로 학습했고(RT-2-X), OpenVLA는 2024년에 공개 7B 버전을 만들었습니다. <a class="src" href="https://arxiv.org/abs/2406.09246">Kim 2024</a> <a href="#p-pi0">π0</a>는 VLM은 그대로 두고, token을 하나씩 내는 action 출력을 다른 방식으로 바꿨습니다. <a href="#d14">Day 14</a>에서 이 계열 전체를 차례로 살펴봅니다.
+@@ 50
+<strong>새로운 동작은 없습니다.</strong> 저자들은 분명히 밝힙니다. 로봇은 "새로운 동작을 수행하는 능력을 전혀 얻지 못한다"는 것입니다. 웹 데이터는 바나나가 무엇인지는 가르쳐 주지만 바나나 껍질을 벗기는 법은 가르쳐 주지 않습니다. skill은 로봇 데이터에 나온 범위 안에 머뭅니다.
+@@ 51
+<strong>느리고 비쌉니다.</strong> 클라우드 서비스에서 내는 1–3 Hz는 pick-and-place에는 충분하지만 정교한 손 작업에는 너무 느립니다.
+@@ 52
+<strong>숫자 하나, step 하나마다 token 하나를 쓰는 방식은 확장되지 않습니다.</strong> 숫자 14개를 50 Hz로 내야 하는 양팔 로봇은 초당 token이 14 × 50 = 700개 필요합니다. 여기서는 24개였습니다. 이후 연구는 token을 압축하거나(FAST), token을 버리고 연속 action head를 씁니다(π0). <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a>
+@@ 53
+<strong>출발점으로 삼을 모델이 적습니다.</strong> 저자들은 이런 식으로 fine-tuning할 수 있는 VLM이 소수뿐이었다고 적습니다.
+@@ 54
+Fig. 1을 읽은 다음 Section 3.2(action token, co-fine-tuning, 출력 제한)와 Section 3.3(실시간 추론)을 읽으세요. 이어서 일반화는 Fig. 4, emergent skill과 ablation은 Fig. 6, 한계는 Section 5에서 확인합니다. 부록의 instruction 목록을 훑어보면 "unseen"(처음 보는)이 실제로 무엇을 뜻하는지 알 수 있습니다.
+@@ 55
+본문은 action이 정수 8개라고 하지만, 본문에 실린 sample 문자열 "1 128 91 241 5 101 127"에는 7개뿐입니다.
+@@ 56
+여기서 RT-1은 학습 때 본 task에서 92%를 얻지만, RT-1 논문에서는 97%입니다. 평가가 서로 다르므로 두 수치를 섞지 마세요.
+@@ 57
+"Emergent"는 "로봇 데이터에 demonstration이 없었다"는 뜻이지 "새로운 동작"이라는 뜻이 아닙니다.
+@@ 58
+여기의 그림과 표 번호는 PDF를 따릅니다. arXiv HTML rendering은 일부 번호를 다르게 매깁니다.
+@@ 59
+Q1. [−1, 1] 범위의 값 x = 0.30을 같은 폭의 bin 256개에 넣습니다. 몇 번 bin입니까?
+@@ 60
+(0.30 + 1) / 2 × 256 = 166.4이므로 bin 166입니다. 76은 0.30 × 256에서 나온 값으로, 범위를 옮기는 것을 빠뜨린 계산입니다. 38은 0.30 / 2 × 256에서 나옵니다.
+@@ 61
+Q2. co-fine-tuning이란 무엇입니까?
+@@ 62
+로봇 두 대를 동시에 fine-tuning하는 것
+@@ 63
+로봇 데이터와 VLM의 원래 웹 데이터로 함께 학습하는 것
+@@ 64
+VLM을 고정하고 action head만 학습하는 것
+@@ 65
+로봇 데이터만으로 처음부터 학습하는 것
+@@ 66
+웹 데이터를 계속 섞어 두면 모델이 알던 것을 잊지 않습니다. RT-2에는 따로 학습할 action head가 없고, 처음부터 학습한 경우는 9%였습니다.
+@@ 67
+Q3. 다음 중 RT-2가 웹 pretraining에서 얻지 <em>못한</em> 것은 무엇입니까?
+@@ 68
+로봇 데이터에 없는 동작을 수행하는 능력
+@@ 69
+한 번도 다뤄 보지 않은 물체를 알아보는 것
+@@ 70
+instruction에 나오는 기호와 숫자를 이해하는 것
+@@ 71
+다른 언어로 된 instruction을 따르는 것
+@@ 72
+논문의 한계 절은 로봇이 새로운 동작을 얻지 못한다고 말합니다. 웹 지식은 로봇이 어떤 물체로 향하는지를 바꿀 뿐, 손이 어떻게 움직이는지는 바꾸지 않습니다.
+@@ 73
+Q4. RT-2가 RT-1을 가장 큰 차이로 앞서는 곳은 어디입니까?
+@@ 74
+학습 때 본 task: 93% 대 32%
+@@ 75
+속도: 50 Hz 대 3 Hz
+@@ 76
+처음 보는 물체, 배경, 환경: 62% 대 32%
+@@ 77
+없습니다. 둘은 어디서나 비슷합니다
+@@ 78
+학습 때 본 task에서는 둘이 비슷합니다(91–93% 대 92%). 이득은 일반화에서 나옵니다. RT-2는 더 빠르지 않습니다. 55B 모델은 1–3 Hz로 돕니다.
+@@ 79
+A. Brohan et al. (Google DeepMind). "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control." 2023. <a href="https://arxiv.org/abs/2307.15818">arXiv 2307.15818</a> (v1; 그림 출처: <a href="https://arxiv.org/html/2307.15818v1">HTML rendering</a>).
+@@ 80
+=
+@@ 81
+=
+@@ 82
+=

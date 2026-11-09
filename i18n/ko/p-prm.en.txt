@@ -1,0 +1,170 @@
+@@ 1
+<span class="eyebrow">1996 · Kavraki, Švestka, Latombe &amp; Overmars · IEEE Trans. Robotics and Automation 12(4)</span>
+@@ 2
+Probabilistic Roadmaps for Path Planning in High-Dimensional Configuration Spaces
+@@ 3
+Scatter random collision-free poses, join the neighbours that a simple planner can connect, and keep the graph: every later path request becomes a quick graph search.
+@@ 4
+Spend a learning phase sampling random collision-free configurations and linking nearby ones with a fast local planner into a graph, the <strong>roadmap</strong>; then answer any query by connecting the start and the goal to that graph and searching it. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki 1996</a>
+@@ 5
+You arrive in a city with no map. For one morning you drop friends at random spots. Each friend looks around, and wherever they can walk in a straight line to a nearby friend without hitting a wall, the two of them stretch a rope. In the afternoon, anyone who wants to get from A to B walks to the nearest rope and follows ropes all the way. Nobody ever drew the walls. You only found out where walking is possible, and that is all a traveller needs.
+@@ 6
+A robot arm is planned in its <strong>configuration space</strong>, with one axis per joint (<a href="#d11">Day 11</a>). For two joints the forbidden region can simply be computed: the widget below tests all 360 × 360 = 129,600 one-degree cells. The same grid for a seven-joint arm would have 360⁷ ≈ 7.8 × 10¹⁷ cells. The shape of the free space cannot be written down for a robot like that; all one can afford is to test single configurations for collision.
+@@ 7
+The practical planners for many-jointed robots before this paper were mostly potential-field methods, which slide the robot downhill toward the goal and can get stuck in local minima of the field, as the paper's review of earlier work discusses. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a> And every query started from nothing, even when the robot and its workspace had not changed since the last one.
+@@ 8 attr
+Two copies of a small world with three grey obstacles. Left, the learning phase: 60 random samples, of which 11 fall in obstacles and are marked with crosses, and 49 are kept as nodes joined by 48 collision-free edges into a single tree. Right, the query phase: a start and a goal are each joined to a nearby node and the path between them along the roadmap is highlighted; it winds around more than a direct route would.
+@@ 9
+Learning phase: once per scene
+@@ 10
+Query phase: for every request
+@@ 11
+× sample in collision, thrown away
+@@ 12
+start (green) and goal (amber) hook on
+@@ 13
+A real, tiny roadmap computed for this page with the paper's construction loop: 60 random samples, 11 rejected for collision, 49 kept as nodes, 48 edges, 558 collision checks in all. The query on the right cost 10 more checks and returned a 17-edge path of 21.9 m, where a direct route would be about 12 m. Nothing ever computed the shape of the grey boxes; they were only asked "is this point free?".
+@@ 14
+The paper splits planning into two phases. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">Kavraki 1996</a>
+@@ 15
+The <strong>learning phase</strong> runs once for a given robot and workspace. It builds a graph whose nodes are collision-free configurations and whose edges are short paths between them, found by a "simple and fast local planner".
+@@ 16
+The <strong>query phase</strong> runs for every request. It connects the start and the goal to two nodes of the graph and searches the graph for a route between them.
+@@ 17
+The graph stores what the grid was computed for, which places connect to which, without ever representing the obstacles. Its size depends on how tangled the free space is, not on the number of joints. "Learning" here means building the roadmap; nothing is trained.
+@@ 18
+The learning phase has two steps. The <strong>construction step</strong> is this loop, in the paper's own outline:
+@@ 19
+<strong>Sample.</strong> Draw each joint value at random within its range; keep the configuration only if the robot hits nothing there.
+@@ 20
+<strong>Pick neighbours.</strong> Candidates are existing nodes within a distance maxdist. The experiments use maxdist = 0.4 in a workspace one unit wide and at most 30 local-planner calls per node.
+@@ 21
+<strong>Try to connect.</strong> Δ(c, n) is the <strong>local planner</strong>: in the general version, the straight segment between the two configurations in joint space, checked for collision at closely spaced points.
+@@ 22
+<strong>Skip what is already joined.</strong> An edge is added only if it joins two separate pieces of the graph. The roadmap is therefore a set of trees with no loops, which keeps it small and its paths roundabout.
+@@ 23
+The second step is the <strong>expansion step</strong>. Where the free space squeezes through a narrow gap, uniform samples rarely land in it and the graph stays in pieces on either side. So the planner picks nodes that look as if they lie in difficult regions, for example nodes with few neighbours or with many failed connections, and adds new samples around them. In the tests, time was split two to one: T<sub>C</sub> for construction and T<sub>E</sub> = T<sub>C</sub>/2 for expansion. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 24 attr
+A planar robot of four links drawn in a dozen overlapping poses, from dark grey to white, threading between three black spikes that hang from the ceiling and rise from the floor of a box
+@@ 25
+<a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Figure 9, Kavraki 1996 (preprint)</a> One path found by the general planner for a four-joint robot (three revolute joints and one sliding joint), drawn as successive poses from the dark grey start to the white goal. Each pose is one configuration, a single point of the roadmap's space; straight segments in joint space connect them.
+@@ 26
+A query connects the start and the goal to the roadmap with the same local planner. If that fails, the customized planner tries short random walks from the configuration and connects their end points. Then it searches the graph; the paper uses plain breadth-first search, and <a href="#p-astar">A*</a> would serve as well. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 27
+Try it: this widget does what PRM avoids. It computes the whole configuration space of a two-joint arm, cell by cell, so you can see the space a roadmap has to capture. Drag a disc and watch the forbidden region change shape. Then switch the goal to (−150°, −30°).
+@@ 28
+Notice: 27.08% of the 129,600 cells are in collision (O1 5.26%, O2 11.72%, O3 10.09%), and the free cells fall into 2 separate components of 49,457 and 45,043 cells. The start (−30°, 60°) reaches the goal (90°, 0°) in 282 one-degree steps. A roadmap of this space would come out in two pieces as well, and a query to the goal (−150°, −30°), which is free but in the other piece, would simply fail to connect.
+@@ 29 attr
+Eight panels labelled C1 to C8. Each shows the same scene, with three T-shaped black obstacles in a row and a broken black wall below them, and a thin bent line, the seven-joint robot, anchored at a dot near the top and threaded through a different gap in each panel
+@@ 30
+<a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Figure 2, Kavraki 1996 (preprint)</a> The main test scene. The thin bent line is a robot with seven revolute joints, fixed at the dot. C<sub>1</sub> to C<sub>8</sub> are eight configurations chosen by hand because they sit in narrow gates, where random samples seldom land. The test asks how often a freshly built roadmap can be reached from each of them.
+@@ 31
+For each learning time the authors built 30 independent roadmaps and tried to connect each of the eight configurations to each roadmap within 2.5 seconds. With the expansion step, 20 seconds of learning gave success rates between 36.7% and 100%, depending on the configuration; after 60 seconds all eight connected to all 30 roadmaps. Those roadmaps had 3,284 nodes on average and cost about 1.6 million collision checks to build. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 32 attr
+Line chart of the success rate for configuration C4 against learning time from 20 to 80 seconds. With the expansion step: 36.7, 66.7, 90.0, 96.7, 100, 96.7 and 100 percent. With construction only: 10.0, 46.7, 80.0, 90.0, 90.0, 96.7 and 100 percent.
+@@ 33
+Configuration C₄: how often a query connects within 2.5 s
+@@ 34
+learning time (s)
+@@ 35
+after 20 s: 36.7% with expansion, 10.0% without
+@@ 36
+after 60 s: 100% against 90.0%
+@@ 37
+with the expansion step
+@@ 38
+construction only
+@@ 39
+Our plot of one column of the paper's result tables (Figures 3 and 4 of the preprint; 30 roadmaps per point, so one failure is 3.3%). Spending a third of the learning time on the hard regions helps most when time is short. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 40
+Learning time
+@@ 41
+Nodes
+@@ 42
+Collision checks
+@@ 43
+Worst success, with expansion
+@@ 44
+Without
+@@ 45
+"Worst success" is the lowest success rate among the eight configurations. The node counts are averages for the largest connected piece of each roadmap, and both counts are for the runs with expansion. The general planner, with no tuning for the robot, answered the four-joint query of Figure 9 in all 30 runs after 7.5 seconds of learning, but the authors report that it needed about 25 minutes to learn the seven-joint scene well. Once a roadmap exists, queries are cheap: connecting a configuration usually took "a few tens to a few hundreds" of collision checks. The abstract's summary is that planning "can be done in a fraction of a second on a contemporary workstation (≈ 150 MIPS), after learning for relatively short periods of time (a few dozen seconds)". <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 46
+PRM is the founding multi-query sampling planner, and its two ideas became the field's defaults: treat the collision checker as a black box, and settle for <strong>probabilistic completeness</strong>, meaning that if a path exists, the chance of finding it tends to 1 as sampling continues. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> Today it ships in OMPL, the default planning library of MoveIt. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt docs</a> Two years later <a href="#p-rrt">RRT</a> was defined against it, for robots that no simple local planner can connect, and in 2011 <a href="#p-rrtstar">Karaman and Frazzoli</a> showed how a roadmap's connection radius must shrink for its paths to approach the optimum (PRM*).
+@@ 47
+<a href="#d11">Day 11</a> places PRM among the planners: use it when the scene stays put and many queries will follow, as for an arm in a fixed cell.
+@@ 48
+<strong>Narrow passages.</strong> A gap that fills a tiny share of the space gets a tiny share of the samples. The expansion step is a patch, and the 20-second row above shows how much is left to chance.
+@@ 49
+<strong>Parameters depend on the scene.</strong> The abstract says so itself: the method "requires selecting certain parameters (e.g., the duration of the learning phase) whose values depend on the scene". <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 50
+<strong>Static workspaces only.</strong> Move an obstacle and stored edges may now collide; the roadmap has to be checked again or rebuilt.
+@@ 51
+<strong>Paths are feasible, not short.</strong> The loop-free roadmap gives roundabout routes that need smoothing, and the original PRM is not asymptotically optimal. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a>
+@@ 52
+<strong>It cannot say "impossible".</strong> A failed query means either that no path exists or that the roadmap has not found it yet.
+@@ 53
+<strong>It needs a local planner.</strong> Joining two configurations by a straight segment works for robots that can move in any direction (the paper says "holonomic"). For a car or a system with dynamics, connecting two given states exactly is itself a hard problem.
+@@ 54
+The journal version is paywalled; the authors' 40-page preprint is free on the Kavraki Lab site, and this page was written from it. Its text layer is not machine-readable, so searching and copying do not work; read it on screen. Figure numbers here are the preprint's. <a class="src" href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">Kavraki 1996</a>
+@@ 55
+Abstract and Section 1, for the two phases.
+@@ 56
+Section 3, "The general method" (about ten double-spaced pages): the construction loop, the expansion step, the query. This is the algorithm.
+@@ 57
+Figures 2 to 5 with the text around them: the test scene and the three tables.
+@@ 58
+Skip Section 4 on a first reading. It tunes the method for planar articulated robots, and Section 6 shows that the untuned version works too.
+@@ 59
+Notation traps. A "node" or "configuration" is a whole pose of the robot, not a point in the room; the bent lines in Figure 2 are single nodes. The "local planner" is a connector, not a planner in the usual sense. "Learning" is roadmap building. And T<sub>L</sub>, T<sub>C</sub> and T<sub>E</sub> in the tables are seconds of learning, construction and expansion on a 1990s workstation, so compare the trends, not the times.
+@@ 60
+Q1. What does the learning phase store?
+@@ 61
+A grid marking every cell of configuration space as free or blocked
+@@ 62
+A map of the obstacles in the workspace
+@@ 63
+A graph: collision-free configurations as nodes, and local paths that were checked collision-free as edges
+@@ 64
+The answers to the queries it expects
+@@ 65
+The roadmap records which free configurations connect to which. It never represents the obstacles or the full space; the grid is what the method exists to avoid.
+@@ 66
+Q2. The widget tests 360 × 360 = 129,600 cells for a two-joint arm. How many cells would the same one-degree grid have for the paper's seven-joint robot?
+@@ 67
+About 7.8 × 10¹⁷
+@@ 68
+About 4.7 × 10⁷
+@@ 69
+The cells multiply: 360⁷ ≈ 7.8 × 10¹⁷. Adding instead (360 × 7 = 2,520) or scaling the two-joint count by 7 (907,200) misses the exponential growth; 4.7 × 10⁷ is 360³. The paper's roadmaps for that robot had a few thousand nodes.
+@@ 70
+Q3. After 20 s of learning, configuration C₄ connects 36.7% of the time with the expansion step and 10.0% without. What does the expansion step do?
+@@ 71
+It checks every edge a second time for collisions
+@@ 72
+It makes the local planner take longer steps
+@@ 73
+It removes nodes that have too many neighbours
+@@ 74
+It adds samples around nodes that seem to lie in difficult regions, such as narrow gaps where the graph is in pieces
+@@ 75
+Uniform sampling starves narrow passages. The expansion step spends a third of the learning time resampling near nodes with few or failed connections, which is where the missing links are.
+@@ 76
+Q4. A query fails: the start cannot be linked to the goal through the roadmap. What can you conclude?
+@@ 77
+No collision-free path exists
+@@ 78
+Nothing certain: either no path exists or the roadmap has not captured it yet
+@@ 79
+The start or the goal is in collision
+@@ 80
+The local planner has a bug
+@@ 81
+Probabilistic completeness is a promise about success when a path exists, given enough samples. It gives no way to prove that none exists. In the widget, the goal (−150°, −30°) truly is unreachable, and the full grid can show that; a roadmap could not.
+@@ 82
+L. E. Kavraki, P. Švestka, J.-C. Latombe &amp; M. H. Overmars (1996). Probabilistic Roadmaps for Path Planning in High-Dimensional Configuration Spaces. <em>IEEE Transactions on Robotics and Automation</em> 12(4):566–580. <a href="https://doi.org/10.1109/70.508439">doi:10.1109/70.508439</a>. Read in the authors' <a href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.pdf">preprint</a> (accessed 2026-11-09); <a href="https://www.kavrakilab.org/publications/kavraki-svestka1996probabilistic-roadmaps-for.html">abstract page</a>.
+@@ 83
+S. M. LaValle (2006). <em>Planning Algorithms</em>, Chapter 5. <a href="https://lavalle.pl/planning/ch5.pdf">PDF</a>.
+@@ 84
+S. Karaman &amp; E. Frazzoli (2011). Sampling-based Algorithms for Optimal Motion Planning. <em>IJRR</em> 30(7):846–894. <a href="https://arxiv.org/abs/1105.1186">arXiv:1105.1186</a>.
+@@ 85
+MoveIt documentation. OMPL Planner. <a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">moveit.picknik.ai</a> (accessed 2026-10-26).

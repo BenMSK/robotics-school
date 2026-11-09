@@ -1,0 +1,214 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+위치도 힘도 명령하지 않습니다. 세상이 손을 밀 때 손이 어떻게 되밀어야 하는지를 명령합니다. 소프트웨어로 쓴 스프링과 댐퍼를 움직이는 목표에 묶어 두는 것입니다.
+@@ 4
+물체에 닿는 로봇은 위치나 힘 하나만이 아니라 둘 사이의 관계, 곧 기계적 <strong>impedance</strong>를 제어해야 합니다. 그러면 손은 공간을 움직이는 목표에 매달린, 우리가 고른 스프링·댐퍼·질량처럼 행동합니다. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 5
+연필로 글씨를 쓸 때 연필 끝이 정확히 몇 밀리미터 내려갈지 정하지 않아요. 얼마나 세게 누르는지 재지도 않고요. 손을 살짝 말랑하게 두고 종이가 밀어 올리게 둘 뿐이에요. 이제 시키는 자리로 정확히 가는, 쇠막대로 만든 손을 떠올려 보세요. 책상이 생각보다 1밀리미터만 높아도 연필이 뚝 부러져요. Hogan의 생각은 로봇 손을 일부러 말랑하게 만들고, 얼마나 말랑하게 할지는 프로그래머가 고르게 하자는 거예요.
+@@ 6
+Part I은 한 가지 관찰에서 출발합니다. manipulation은 "근본적으로 manipulator가 조작 대상 물체와 기계적으로 결합되어 있을 것을 요구한다"는 것입니다. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a> 손이 무언가에 닿고 나면 손의 운동과 contact force는 더 이상 따로 명령할 수 있는 별개의 것이 아닙니다. 쉽게 떠오르는 두 제어기는 이 결합의 한쪽에서 각각 실패합니다.
+@@ 7
+<strong>Position servo</strong>는 오차가 생기면 필요한 만큼 얼마든지 힘을 써서 맞섭니다. stiffness가 10,000 N/m인 벽 안쪽 5 cm 지점을 목표로 잡고 servo stiffness를 20,000 N/m로 두면, 손은 결국 333 N으로 벽을 누르게 됩니다. 34 kg짜리 짐의 무게쯤 되는 힘입니다(아래 위젯).
+@@ 8
+<strong>힘 제어기</strong>는 자유 공간에서 조절할 대상이 없습니다. 밀 표면이 없으니 손이 가속하며 달아납니다.
+@@ 9
+당시의 해법은 hybrid position/force control(Raibert와 Craig, 1981)이었습니다. 어떤 방향으로는 힘을, 나머지 방향으로는 위치를 제어하는 방식입니다. <a class="src" href="https://api.crossref.org/works/10.1115/1.3139652">Raibert &amp; Craig 1981</a> 그러려면 어느 방향이 어느 쪽인지, contact가 언제 시작되는지 알아야 합니다. Hogan의 논문은 위치나 힘만 제어해서는 부족하고, 결합된 시스템의 동적 거동까지 제어해야 한다고 주장합니다. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a>
+@@ 10 attr
+점선 원으로 그린 가상 목표가 초속 0.25미터로 오른쪽으로 움직입니다. stiffness가 미터당 200뉴턴인 스프링과 미터당 40뉴턴초인 댐퍼가 나란히 놓여, 가상 목표를 질량 2킬로그램의 블록인 손에 연결합니다. 손 오른쪽에는 벽이 있는데, 미터당 10,000뉴턴의 뻣뻣한 스프링이 받치는 판으로 그렸습니다.
+@@ 11
+소프트웨어 속에만 있는 스프링과 댐퍼
+@@ 12
+가상 목표
+@@ 13
+손
+@@ 14
+=
+@@ 15
+벽: 10,000 N/m
+@@ 16
+틈, 그다음 contact
+@@ 17
+모터 힘 F = K·(목표 위치 − 손 위치) + D·(목표 속도 − 손 속도)
+@@ 18
+제어기가 할 일은 이 스프링과 댐퍼가 낼 힘을 모터가 내게 하는 것, 그것뿐입니다. 자유 공간에서는 손이 목표를 따라갑니다. 벽이 길을 막으면 가상 스프링이 늘어나고 힘은 완만하게 커집니다. 오차 1미터당 20,000 N이 아니라 200 N씩입니다.
+@@ 19
+기계적 impedance는 시스템이 운동을 받았을 때 무엇으로 답하는가를 말합니다. 끝을 새 위치로 밀면 시스템은 힘으로 답합니다. 스프링에는 impedance가 있고(힘 = stiffness × 변위), 댐퍼에도 있으며(힘 = damping × 속도), 질량에도 있습니다. Hogan의 제안은 로봇이 손에서 보여 줄 impedance를 고르고, 하드웨어가 그것을 흉내 내게 하는 일은 제어기에 맡기자는 것입니다. 그러면 로봇에 주는 명령은 <strong>virtual trajectory</strong>, 곧 아무것도 닿지 않는다면 손이 갈 길과 stiffness, damping이 됩니다. 위치와 힘은 둘 다 세상이 어떻게 반응하느냐에 따라 정해집니다.
+@@ 20 attr
+상자 두 개. 왼쪽은 impedance로서의 로봇으로, 운동을 받아 힘을 냅니다. 오른쪽은 admittance로서의 환경으로, 힘을 받아 운동을 냅니다. 힘이라고 적힌 화살표가 로봇에서 환경으로 가고, 운동이라고 적힌 화살표가 되돌아옵니다. 아래: 순수한 위치 제어는 거대한 impedance이고, 순수한 힘 제어는 impedance가 0입니다.
+@@ 21
+Contact에서 누가 무엇을 정하는가
+@@ 22
+로봇 = impedance
+@@ 23
+운동 입력, 힘 출력
+@@ 24
+위치를 재고 힘을 명령
+@@ 25
+환경 = admittance
+@@ 26
+힘 입력, 운동 출력
+@@ 27
+질량, 문, tool
+@@ 28
+힘
+@@ 29
+운동
+@@ 30
+순수한 위치 제어는 거대한 impedance: 5 cm 오차가 이 벽에서 333 N이 됩니다.
+@@ 31
+순수한 힘 제어는 impedance가 0: 밀 것이 없으면 손이 달아납니다.
+@@ 32
+Contact에서는 한쪽이 운동을 정하면 다른 쪽이 힘으로 답하거나, 그 반대입니다. 양쪽이 같은 양을 함께 정할 수는 없습니다. 질량이 있는 물체는 힘을 받아들이고 운동으로 반응하므로(곧 admittance이므로) 로봇이 impedance가 되어야 합니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 33
+이것이 Part I의 논지이고, 초록은 이렇게 요약합니다. manipulator가 만나는 환경에는 관성을 지닌 물체가 있고 이런 물체는 admittance로 행동하므로, manipulator는 impedance로 행동해야 한다는 것입니다. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a>
+@@ 34
+가장 단순한 현대적 형태(<a href="#d6">Day 6</a>에서 만드는 것)에서 제어기는 다섯 단계를 초당 약 천 번 반복합니다.
+@@ 35
+<strong>목표.</strong> virtual trajectory를 읽습니다. 지금 손이 있어야 할 위치 x<sub>d</sub>와 그 속도 ẋ<sub>d</sub>입니다.
+@@ 36
+<strong>측정.</strong> joint encoder와 forward kinematics(<a href="#d3">Day 3</a>)로 손의 실제 위치 x와 속도 ẋ를 읽습니다.
+@@ 37
+<strong>가상 스프링과 댐퍼.</strong> 둘이 낼 힘을 계산합니다.
+@@ 38
+<strong>Joint.</strong> Jacobian transpose(<a href="#d4">Day 4</a>)로 손의 힘을 joint torque로 바꾸고, 중력에 맞서 팔을 받치는 torque를 더합니다.
+@@ 39
+<strong>모터.</strong> 명령한 torque를 정확히 낼 수 있는 joint에 τ를 보냅니다.
+@@ 40
+이 loop 어디에도 손이 무언가에 닿았는지 묻는 부분이 없습니다. contact는 저절로 드러납니다. 벽이 x를 붙잡으면 차이 x<sub>d</sub> − x가 커지고, 힘도 함께 커집니다. 표면이 x<sub>w</sub>에 있고 stiffness가 k<sub>env</sub>인 벽에 기대어 멈춘 상태에서는, 가상 스프링과 벽이 직렬로 이어진 두 스프링입니다.
+@@ 41
+=
+@@ 42
+목표가 10,000 N/m 벽 너머 5 cm에 있을 때 K = 200 N/m이면 200 × 10,000 / 10,200 × 0.05 = 9.80 N입니다. 같은 계획에서 K = 20,000 N/m인 뻣뻣한 servo는 20,000 × 10,000 / 30,000 × 0.05 = 333.3 N을 냅니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 43
+같은 목표 거동에 반대쪽에서 도달할 수도 있습니다. <strong>Admittance 제어기</strong>는 손목의 힘 센서를 읽고, 가상의 스프링-댐퍼-질량이 그 힘을 받으면 어떻게 움직일지 계산한 뒤, 그 운동을 평범하고 뻣뻣한 위치 loop에 명령합니다. gear ratio가 높은 산업용 팔에 잘 맞습니다. 이런 팔은 깨끗한 torque는 못 내지만 위치는 잘 따라가기 때문입니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> 초록에 따르면 Part I은 손에 한꺼번에 작용하는 여러 impedance가 비선형일 때조차 단순히 더해진다는 것도 보입니다. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a>
+@@ 44
+직접 해 보기: 재생을 눌러 목표를 벽 너머로 보내 보세요. 그다음 "Stiff 위치"를 누르고 힘 곡선을 비교해 보세요. 접근 속도를 바꾸면서 어느 숫자가 움직이는지 지켜보세요.
+@@ 45
+눈여겨볼 점: K = 200 N/m, D = 40 N·s/m일 때 손은 0.407 s에 벽에 처음 닿고, 0.431 s에 39.5 N으로 정점을 찍은 뒤(충격) 한 번 튀고 9.8 N에 자리 잡습니다. 직렬 스프링 공식이 예측하는 값이며, 벽은 최대 3.95 mm 눌립니다. 뻣뻣한 servo(K = 20,000 N/m, D = 400 N·s/m)는 347.8 N으로 정점을 찍고 333.3 N을 유지합니다.
+@@ 46 attr
+0.3초부터 1.3초까지 시간에 따른 벽 힘을 그린 그래프 두 개. 왼쪽은 K 200의 impedance control로, contact 순간 39.5뉴턴까지 날카롭게 치솟았다가 잠깐 0으로 돌아간 뒤, 진동이 잦아들며 약 1초 무렵 9.8뉴턴에 자리 잡습니다. 오른쪽은 K 20,000의 뻣뻣한 servo로, 여덟 배 큰 눈금에서 힘이 347.8뉴턴의 정점까지 올라간 뒤 333.3뉴턴을 유지합니다.
+@@ 47
+=
+@@ 48
+D = 40 N·s/m · 벽에 걸리는 힘 (N)
+@@ 49
+최대 39.5 N
+@@ 50
+9.8 N에 수렴
+@@ 51
+뻣뻣한 servo: K = 20,000 N/m
+@@ 52
+D = 400 N·s/m · 벽에 걸리는 힘 (N)
+@@ 53
+최대 347.8 N
+@@ 54
+333.3 N 유지
+@@ 55
+같은 계획, 곧 0.25 m/s로 벽 안쪽 5 cm까지 들어가는 계획을 두 제어기로 실행한 결과입니다(우리 시뮬레이션이며 위젯 속 모델과 같습니다. 오른쪽 눈금은 왼쪽의 여덟 배입니다). K를 100분의 1로 낮추면 steady-state 힘은 34분의 1로 줄어듭니다. 충격 spike는 그 비율만큼 줄지 않습니다. spike를 정하는 것은 K가 아니라 손의 질량 2 kg과 속도이기 때문입니다. 그 뒤의 떨림은 손의 질량이 뻣뻣한 벽 위에서 튀는 것입니다. D = 40 N·s/m는 부드러운 가상 스프링에는 critical damping이지만, 벽에 대해서는 critical의 약 14%일 뿐입니다.
+@@ 56
+이 논문은 한 학술지의 같은 호에 세 편으로 실렸습니다. Part I, Theory(1–7쪽), Part II, Implementation(8–16쪽), Part III, Applications(17–24쪽)입니다. <a class="src" href="https://api.crossref.org/works/10.1115/1.3140702">Crossref</a> 전문은 열어 볼 수 없었기 때문에 이 페이지는 논문의 수치를 인용하지 않습니다. 여기 나오는 수치는 1차원 시뮬레이션에서 나온 것으로, 논문이 다루는 거동을 보여 줍니다.
+@@ 57
+제어기
+@@ 58
+Steady-state 힘
+@@ 59
+최대 힘
+@@ 60
+벽이 눌린 깊이
+@@ 61
+=
+@@ 62
+=
+@@ 63
+뻣뻣한 위치 제어, K = 20,000 N/m
+@@ 64
+=
+@@ 65
+충격의 대략적인 추정값은 v√(m·k<sub>env</sub>) = 0.25 × √(2 × 10,000) = 35.4 N으로, 시뮬레이션의 39.5 N에 가깝습니다. 이 식에는 K가 나오지 않습니다.
+@@ 66
+Impedance control은 자유 운동, contact, 그리고 그 사이의 순간을 제어기 하나로 다루게 해 주었습니다. 손이 닿을 때 전환할 스위치가 없습니다. 오늘날 compliant manipulation의 토대입니다. Haptic 장치는 이 방법으로 가상의 스프링, 댐퍼, 질량을 사람 손에 느끼게 합니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> 협동 로봇 팔은 이를 설정값으로 내놓습니다. Franka Research 3에서는 사용자가 Cartesian stiffness를 10~3000 N/m, 1~300 N·m/rad 범위에서 고를 수 있습니다. <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a> MIT의 Mini Cheetah 같은 다리 로봇은 다리가 힘을 빠르게 제어할 수 있도록 backdrivable actuator를 중심으로 설계됩니다. <a class="src" href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">Katz 2019</a>
+@@ 67
+이 코스에서는 <a href="#d6">Day 6</a>이 이 제어기와 직렬 스프링 결과를 유도하고, <a href="#d5">Day 5</a>가 gear ratio가 낮은 backdrivable 기어가 왜 이를 가능하게 하는지 설명합니다. <a href="#d7">Day 7</a>은 gripper가 닫히는 순간과 물체를 내려놓는 순간, 곧 밀리미터 오차가 큰 힘으로 바뀔 수 있는 순간에 이를 씁니다.
+@@ 68
+<strong>뻣뻣함은 흉내 내기 어렵습니다.</strong> 큰 가상 K에 지연, encoder 양자화, 센서 noise가 겹치면 진동하거나 불안정해집니다. 그래서 부드러운 로봇에게 그냥 단단하게 굴라고 시킬 수는 없습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 69
+<strong>정직한 torque가 필요합니다.</strong> 모터는 명령받은 힘을 그대로 내야 합니다. gear ratio가 높은 기어박스의 마찰은 그 힘을 가립니다. 이 방법이 torque를 감지하는 joint나 backdrivable joint를 선호하는 이유입니다. Admittance control은 이 문제를 피하지만 힘 센서가 필요하고, 가볍게 느껴지게 만들기가 어렵습니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 70
+<strong>소프트웨어로 질량을 없앨 수는 없습니다.</strong> 충돌의 첫 순간은 움직이는 질량과 그 속도가 결정합니다. 위젯에서 충격 때는 39.5 N, 멈춘 뒤에는 9.8 N입니다. 가벼운 link와 느린 접근이 제어 법칙만큼 중요합니다.
+@@ 71
+<strong>K와 D는 누군가 골라야 합니다.</strong> 이 방법은 impedance를 어떻게 구현할지 알려 줄 뿐, 작업에 어떤 impedance가 필요한지는 알려 주지 않습니다.
+@@ 72
+<strong>안전 인증서가 아닙니다.</strong> compliant한 제어기는 도움이 되지만, 사람 곁에서 하는 작업은 ISO 10218-1:2025와 ISO/TS 15066:2016 같은 표준의 규율을 받습니다. 이 표준들은 힘을 제한하고 인증된 안전 기능을 요구합니다. <a class="src" href="https://www.iso.org/standard/73933.html">ISO 10218-1:2025</a> <a class="src" href="https://www.iso.org/standard/62996.html">ISO/TS 15066:2016</a>
+@@ 73
+Hogan이 힘 제어를 발명한 것도 아닙니다. hybrid position/force control이 4년 먼저 나왔습니다. 이 논문이 내디딘 걸음은 힘과 운동 사이의 관계를 제어한다는 데 있습니다.
+@@ 74
+세 편에 대한 ASME 페이지는 우리 도구의 접근을 거부했고 공개된 사본도 찾지 못했습니다. 그래서 Part II와 Part III에 대한 조언은 제목에서 추론한 것입니다. 확인한 것은 출판사 본문의 색인을 통해 본 Part I의 초록과 서지 기록뿐입니다. <a class="src" href="https://doi.org/10.1115/1.3140702">ASME (DOI)</a>
+@@ 75
+Lynch와 Park의 책에서 impedance control과 admittance control을 다루는 네 쪽(§11.7)부터 읽으세요. 무료이고 현대적 표기법을 씁니다. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 76
+Part I: 초록, 그리고 manipulator가 왜 impedance여야 하는지에 대한 논증. network 형식론(회로 이론에서 빌려 온 generalized Norton equivalent)은 훑어만 보세요.
+@@ 77
+Part II: 목표 impedance를 구현하는 제어 법칙과, 그것이 센서와 actuator에 요구하는 것을 찾아보세요.
+@@ 78
+Part III: 직관을 얻기 위해 응용 사례 하나를 읽으세요.
+@@ 79
+표기법의 함정. Impedance control은 힘 제어가 아닙니다. 힘은 명령이 아니라 결과입니다. virtual trajectory는 손이 무언가에 닿은 뒤 실제로 따라갈 path가 아닙니다. Lynch와 Park에서 impedance는 위치에서 힘으로 가는 관계 Z(s) = F(s)/X(s) = ms² + bs + k로 정의되고, admittance는 그 역입니다. 이 책의 참고문헌은 학술지 권수를 7로 적었지만 107이 맞습니다. <a class="src" href="https://api.crossref.org/works/10.1115/1.3140702">Crossref</a>
+@@ 80
+Q1. Impedance control(K = 200 N/m)로 움직이는 손에게 10,000 N/m 벽의 표면 너머 5 cm까지 가라고 명령했습니다. 손은 어떤 힘에 자리 잡습니까?
+@@ 81
+정확히 10 N
+@@ 82
+가상 스프링과 벽이 직렬입니다. 200 × 10,000 / 10,200 × 0.05 = 9.80 N. 정확히 10 N이 되려면 벽이 완전히 단단해야 합니다. 500 N은 벽의 stiffness만 쓴 값이고, 333 N은 뻣뻣한 servo의 답입니다.
+@@ 83
+Q2. 환경이 아니라 로봇이 impedance가 되어야 하는 이유는 무엇입니까?
+@@ 84
+로봇이 자신이 닿는 어떤 것보다도 뻣뻣하기 때문에
+@@ 85
+질량이 있는 물체는 힘을 받아들이고 운동으로 답하므로, 로봇이 운동을 받아 힘으로 답하는 쪽이 되어야 하기 때문에
+@@ 86
+힘 센서가 encoder보다 정확하기 때문에
+@@ 87
+Impedance 제어기에는 팔의 모델이 필요 없기 때문에
+@@ 88
+질량은 admittance입니다. 어떤 힘으로든 밀 수 있고, 어떻게 움직일지는 질량이 정합니다. admittance 둘이나 impedance 둘은 모순 없이 이을 수 없으므로 로봇이 상보적인 역할을 맡습니다.
+@@ 89
+Q3. K를 20,000에서 200 N/m로 낮추면 steady-state 힘은 333 N에서 9.8 N으로 줄지만, 첫 충격은 여전히 39.5 N에 이릅니다. 왜일까요?
+@@ 90
+충격은 주로 움직이는 질량과 접근 속도에 달려 있고 대략 v√(m·k<sub>env</sub>) = 35 N인데, 가상 스프링은 이를 바꾸지 못합니다
+@@ 91
+contact 순간에 댐퍼 D가 30 N을 더합니다
+@@ 92
+시뮬레이션의 time step이 너무 큽니다
+@@ 93
+처음 몇 밀리초 동안은 벽이 더 무릅니다
+@@ 94
+contact 순간 손의 질량 2 kg이 0.25 m/s로 움직이고 있고, 뻣뻣한 벽이 이를 멈춰 세워야 합니다. K는 가상 스프링이 늘어난 뒤에야 의미가 있습니다. 속도를 절반으로 줄이면 spike도 대략 절반이 됩니다.
+@@ 95
+Q4. 힘 센서 없이 impedance control을 하기에 알맞은 하드웨어는 무엇입니까?
+@@ 96
+뻣뻣한 position servo가 달린 gear ratio 높은 기어박스
+@@ 97
+아무 stepper 모터
+@@ 98
+요청받은 torque를 그대로 내는, 마찰이 적은 backdrivable joint 또는 torque 감지 joint
+@@ 99
+밸브를 잠근 유압 실린더
+@@ 100
+제어기의 출력은 힘이므로 joint가 명령받은 torque를 충실히 내야 합니다. gear ratio가 높고 위치로 제어되는 팔은 admittance control에 제격입니다. admittance control은 손목에서 힘을 재고 운동을 명령합니다.
+@@ 101
+N. Hogan (1985). Impedance Control: An Approach to Manipulation. Part I, Theory; Part II, Implementation; Part III, Applications. <em>ASME Journal of Dynamic Systems, Measurement, and Control</em> 107(1):1–7, 8–16, 17–24. Crossref 기록: <a href="https://api.crossref.org/works/10.1115/1.3140702">Part I</a>, <a href="https://api.crossref.org/works/10.1115/1.3140713">Part II</a>, <a href="https://api.crossref.org/works/10.1115/1.3140701">Part III</a>; <a href="https://doi.org/10.1115/1.3140702">doi:10.1115/1.3140702</a> (유료; 전문은 읽지 못함).
+@@ 102
+Part I의 초록을 그대로 실은 색인 항목. <a href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">citedrive.com</a> (2026-10-26 접속).
+@@ 103
+=
+@@ 104
+M. H. Raibert &amp; J. J. Craig (1981). Hybrid Position/Force Control of Manipulators. <em>ASME J. Dyn. Syst. Meas. Control</em> 103(2):126–133. <a href="https://api.crossref.org/works/10.1115/1.3139652">Crossref 기록</a>.
+@@ 105
+=
+@@ 106
+B. Katz, J. Di Carlo &amp; S. Kim (2019). Mini Cheetah: A Platform for Pushing the Limits of Dynamic Quadruped Control. ICRA 2019, pp. 6295–6301. <a href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">MIT Biomimetic Robotics Lab 목록</a> (초록만 확인).
+@@ 107
+ISO 10218-1:2025, Robotics: Safety requirements, Part 1: Industrial robots. <a href="https://www.iso.org/standard/73933.html">iso.org</a>. ISO/TS 15066:2016, Robots and robotic devices: Collaborative robots. <a href="https://www.iso.org/standard/62996.html">iso.org</a> (2026-10-26 접속).

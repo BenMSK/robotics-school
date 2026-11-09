@@ -1,0 +1,580 @@
+@@ 1
+<span class="eyebrow">Week 2 · Day 8</span>
+@@ 2
+State estimation
+@@ 3
+After today you can run a Bayes filter by hand, derive the 1-D Kalman update from two Gaussians, and explain when to switch to an EKF, UKF or particle filter.
+@@ 4
+About 90 min · Needs Days 2 and 7 (the probability you need is taught here)
+@@ 5
+A robot never knows exactly where it is, so it keeps a belief: a probability for every state it could be in. Each time step has two moves. Predict pushes the belief through the motion model, which blurs it. Update multiplies it by the sensor model using Bayes' rule, which sharpens it. Histogram, Kalman and particle filters all run this one loop; they differ only in how they store the belief: as a grid, a Gaussian, or a cloud of samples.
+@@ 6
+1. Every sensor lies a little
+@@ 7 attr
+Top view of a 60-second drive. The true path is a smooth hump. Dead reckoning drifts away and ends 8.9 m off. GPS fixes scatter around the truth without drifting. The Kalman filter's path stays close to the truth.
+@@ 8
+drift
+@@ 9
+truth
+@@ 10
+dead reckoning (odometry + gyro)
+@@ 11
+GPS fixes, 1 per s
+@@ 12
+A simulated 60 s drive at 1 m/s. Dead reckoning (gyro bias 0.3°/s) ends 8.9 m off and is still drifting further. The GPS-like fixes (σ = 2 m per axis, so 95% fall within 4.9 m) are 2.5 m off on average but never drift. A Kalman filter that predicts with dead reckoning and corrects with each fix is off by 1.05 m on average.
+@@ 13
+A robot has two kinds of evidence about where it is, and both are flawed. Counting its own motion with wheel encoders or an inertial sensor is <strong>dead reckoning</strong>. It is smooth and fast, but every small error adds to all the earlier ones, so the estimate drifts without limit. Absolute sensors, like GPS or a laser measuring the distance to a wall, do not drift, but each reading is noisy and they arrive more slowly.
+@@ 14
+<strong>State estimation</strong> combines both into the best guess of the robot's <strong>state</strong>: the numbers that describe it right now, such as its pose (x, y, θ) from <a href="#d2">Day 2</a> and its velocity. The answer is never certain, so the robot keeps a <strong>belief</strong> bel(x): a probability distribution over every state it could be in, given all its commands and measurements so far. Controllers (<a href="#d6">Day 6</a>), model predictive controllers (<a href="https://benmsk.github.io/convexopt-school/#d17">ConvexOpt School, Day 17</a>) and planners (<a href="#d11">Day 11</a>) all act on that belief.
+@@ 15
+Walk down your hallway with your eyes closed. You count steps, but after a while you are not sure where you are, because your steps are not all the same length. Then your hand touches a door frame and you think: "There are only a few doors here, so I must be next to one of them." Counting steps is predicting. Touching the door frame is updating. A robot does both, many times a second.
+@@ 16
+2. Bayes' rule: what one reading tells you
+@@ 17 attr
+A tree of 100 visits: 20 at a door and 80 at a wall. A 75 percent correct sensor says door at 15 of the 20 doors and at 20 of the 80 walls, so only 15 of 35 door readings are real: 0.4286.
+@@ 18
+20 cells, 4 doors: P(door) = 4/20 = 0.2
+@@ 19
+100 visits to random cells
+@@ 20
+20 at a door
+@@ 21
+80 at a wall
+@@ 22
+15 say “door”
+@@ 23
+5 say “wall”
+@@ 24
+20 say “door”
+@@ 25
+60 say “wall”
+@@ 26
+75% right
+@@ 27
+25% wrong
+@@ 28
+The sensor says “door” 15 + 20 = 35 times; only 15 of those are real doors.
+@@ 29
+P(door | “door”) = 0.2·0.75 / (0.2·0.75 + 0.8·0.25) = 0.15 / 0.35 = 0.4286
+@@ 30
+The same rule counted as 100 visits instead of probabilities. A sensor that is right 75% of the time says "door" 35 times, and only 15 of those come from real doors, because walls are four times as common as doors.
+@@ 31
+A probability is a number from 0 to 1, and the probabilities of all possible outcomes add up to 1. A <strong>conditional probability</strong> P(A | B) is the probability of A once you know that B is true. Three rules carry the whole day:
+@@ 32
+product rule: P(x, z) = P(z | x) · P(x)
+@@ 33
+total probability: P(z) = Σ<sub>x</sub> P(z | x) · P(x)
+@@ 34
+independence given x: P(z<sub>1</sub>, z<sub>2</sub> | x) = P(z<sub>1</sub> | x) · P(z<sub>2</sub> | x)
+@@ 35
+Write the product rule both ways round, P(z | x)·P(x) = P(x | z)·P(z), and divide by P(z). That is <strong>Bayes' rule</strong>:
+@@ 36
+The <strong>prior</strong> P(x) is the belief before the reading. The <strong>likelihood</strong> P(z | x) says how probable the reading is in each state; it is the sensor's model. The <strong>posterior</strong> P(x | z) is the belief afterwards, and η = 1/P(z) rescales it to sum to 1. <a class="src" href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Burgard et al. 2009</a>
+@@ 37
+In the figure, P(z = door) = 0.75·0.2 + 0.25·0.8 = 0.35 by total probability, so a "door" reading lifts P(door) from 0.2 to 0.4286, not to 0.75. A second independent "door" reading lifts it to 0.6923. Only the ratio of the likelihoods matters: weights of 0.6 and 0.2 instead of 0.75 and 0.25 give the same 0.4286, because η rescales them anyway.
+@@ 38
+3. The Bayes filter: predict, then update
+@@ 39 attr
+The Bayes filter loop drawn with the corridor belief. Predict shifts and blurs the belief using the motion; update multiplies by the sensor model and normalizes, which sharpens it. Then the loop repeats.
+@@ 40
+bel(x), time t − 1
+@@ 41
+peaks .118 at doors 3, 6, 14
+@@ 42
+bel⁻(x): predicted
+@@ 43
+flatter: peak .103 at 7
+@@ 44
+bel(x), time t
+@@ 45
+sharper: peak .207 at 7
+@@ 46
+predict
+@@ 47
+u: move +1
+@@ 48
+update
+@@ 49
+z: “door”
+@@ 50
+Predict: shift and blur
+@@ 51
+bel⁻(x) = Σ p(x | u, x′) · bel(x′)
+@@ 52
+uncertainty grows
+@@ 53
+Update: multiply and normalize
+@@ 54
+bel(x) = η · p(z | x) · bel⁻(x)
+@@ 55
+uncertainty shrinks
+@@ 56
+repeat every time step: t ← t + 1
+@@ 57
+Three snapshots from the corridor widget below (doors are the orange ticks). Predicting "move +1" shifts the three equal peaks one cell right and flattens them. The next "door" reading fits only the robot that started at door 6 and is now at door 7, so cell 7 rises to 0.207.
+@@ 58
+Bayes' rule handles one reading; a robot gets a stream of commands u<sub>1</sub>, u<sub>2</sub>, … and measurements z<sub>1</sub>, z<sub>2</sub>, …. The <strong>Bayes filter</strong> turns the stream into a belief with two moves per step. <em>Predict</em> pushes the belief through the <strong>motion model</strong> p(x | u, x′), the probability of ending in x after command u from x′. <em>Update</em> multiplies by the <strong>sensor model</strong> p(z | x) and normalizes. Four steps derive it: <a class="src" href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Burgard et al. 2009, slide 5</a>
+@@ 59
+bel(x<sub>t</sub>) = P(x<sub>t</sub> | z<sub>1:t</sub>, u<sub>1:t</sub>)
+@@ 60
+= η · P(z<sub>t</sub> | x<sub>t</sub>, z<sub>1:t−1</sub>, u<sub>1:t</sub>) · P(x<sub>t</sub> | z<sub>1:t−1</sub>, u<sub>1:t</sub>)    (Bayes)
+@@ 61
+= η · P(z<sub>t</sub> | x<sub>t</sub>) · P(x<sub>t</sub> | z<sub>1:t−1</sub>, u<sub>1:t</sub>)    (Markov)
+@@ 62
+= η · P(z<sub>t</sub> | x<sub>t</sub>) · Σ<sub>x′</sub> P(x<sub>t</sub> | u<sub>t</sub>, x′) · P(x′ | z<sub>1:t−1</sub>, u<sub>1:t−1</sub>)    (total probability, Markov)
+@@ 63
+= η · p(z<sub>t</sub> | x<sub>t</sub>) · Σ<sub>x′</sub> p(x<sub>t</sub> | u<sub>t</sub>, x′) · bel(x′)
+@@ 64
+The <strong>Markov assumption</strong> says the present state sums up the past: once you know x<sub>t</sub>, older data tell you nothing more about z<sub>t</sub>. The sum is the predict step and the product with p(z | x) is the update. A <strong>histogram filter</strong> runs this recursion on a grid, one probability per cell. In our corridor, "move one cell" lands exactly with probability 0.8 and stays or overshoots with 0.1 each. After a first "wall" reading, each of the 16 wall cells holds 0.6/10.4 = 0.0577 and each door 0.2/10.4 = 0.0192.
+@@ 65
+Try it: press Restart, then Move → (the robot rolls onto the door at cell 6) and Sense "door": the four door bars now hold 0.4286 in total, the number from Section 2. Press Default run and use Undo to walk back through its seven steps. Then try Sensor correct 0.90 or Exact move 1.00.
+@@ 66
+Notice: the default run (sense "wall", move, sense "door", move, sense "door", move, sense "wall"; the robot is really at cells 5, 6, 7, 8) ends with the best guess on the true cell 8 at p = 0.2057. Next come cells 4 and 15 at 0.1029: one cell past a single door, the places that almost fit. The last reading had P(z) = 0.6507. A 90%-correct sensor lifts the peak to 0.4538, slip-free motion to 0.2774, and both together to 0.6355.
+@@ 67
+The first two lines list cells 19, 18 and 17 only because all 16 wall cells tie at 0.0577.
+@@ 68
+4. Two Gaussians make a Kalman filter
+@@ 69 attr
+Three bell curves on a position axis from 4 to 18 m: the prior centred at 10 m, wide; the sensor likelihood centred at 12 m, narrower; and the posterior centred at 11.6 m, narrower and taller than both.
+@@ 70
+position x (m)
+@@ 71
+prior N(10, 2²)
+@@ 72
+sensor N(12, 1²)
+@@ 73
+posterior N(11.6, 0.894²)
+@@ 74
+precisions add: 1/0.8 = 1/4 + 1/1
+@@ 75
+the posterior is narrower than both
+@@ 76
+One update in pictures: a wide prior at 10 m times a narrower reading at 12 m gives a posterior at 11.6 m that is narrower than either input. The mean moves 80% of the way towards the reading, because the reading is four times more precise.
+@@ 77
+A grid of 20 cells is cheap; a grid over a car's position, speed and heading with 1,000 cells per axis needs a billion. The Kalman filter's trick is to fix the belief's shape to a <strong>Gaussian</strong>, the bell curve, described by two numbers:
+@@ 78
+N(x; μ, σ²) = 1/(σ√(2π)) · exp(−(x − μ)² / 2σ²)
+@@ 79
+μ is the mean and σ² the <strong>variance</strong>; σ is the standard deviation and 1/σ² the <strong>precision</strong>. Gaussians survive both moves: a Gaussian prior times a Gaussian likelihood is a Gaussian (the stepper below proves it), and a Gaussian shifted by a noisy move is a Gaussian whose variance is the sum. So two numbers travel round the loop instead of a histogram:
+@@ 80
+The <strong>Kalman gain</strong> K is the share of the surprise z − μ<sub>p</sub> that you believe. With μ<sub>p</sub> = 10 m, σ<sub>p</sub>² = 4 m², z = 12 m and σ<sub>z</sub>² = 1 m²: K = 0.8, μ = 11.6 m and σ² = 0.8 m² (σ = 0.894 m). Then predict a move of +1 m whose own variance is 0.5 m²: μ = 12.6 m, σ² = 1.3 m². Predicting adds variance; updating removes it.
+@@ 81
+Two witnesses report where a ball landed. One wore blurry glasses (σ = 2 m) and says 10 m; the other saw clearly (σ = 1 m) and says 12 m. You don't split the difference. You weight each report by its precision, 1/4 and 1/1, and get (10·0.25 + 12·1)/1.25 = 11.6 m. The Kalman gain is exactly that weighting, and the combined answer is surer than either witness alone.
+@@ 82
+Try it: step through the derivation, from two bell curves to the gain. Watch which curve each line of algebra changes.
+@@ 83
+Notice: step 1 starts from the prior N(10, 2²) and the reading z = 12 m with σ<sub>z</sub>² = 1 m². The unnormalized product in step 2 has area P(z) = 0.1196, so η = 1/0.1196. In log space (step 3) each Gaussian is a parabola and the curvatures add: 1/4 + 1 = 1.25 = 1/0.8. Step 5 names the result: K = 0.8, μ = 11.6 m, σ² = 0.8 m².
+@@ 84
+5. The Kalman filter in matrix form
+@@ 85 attr
+The matrix Kalman filter. A predict box with x minus equals F x plus B u and P minus equals F P F transpose plus Q, an update box with the gain, state and covariance updates, the control input u and measurement z feeding them, and a loop back. Below, the uncertainty ellipse of position and velocity grows and tilts after predict and narrows in position after update. A legend explains x, P, F, B u, Q, H, R and K.
+@@ 86
+1. Predict (motion model)
+@@ 87
+2. Update (sensor model)
+@@ 88
+control u
+@@ 89
+measurement z
+@@ 90
+x, P: next step
+@@ 91
+before: P = diag(1, 4)
+@@ 92
+P⁻ = FPFᵀ + Q: tilts, grows
+@@ 93
+after update: narrower in p
+@@ 94
+state [p, v]: position, velocity
+@@ 95
+covariance: how unsure x is
+@@ 96
+transition: p ← p + Δt·v
+@@ 97
+control input (zero here)
+@@ 98
+process noise: σa²·G Gᵀ
+@@ 99
+measurement: [1 0], sees p only
+@@ 100
+sensor noise: σz² = 1 m²
+@@ 101
+gain: share of the innovation used
+@@ 102
+Every symbol of the matrix Kalman filter, drawn for the widget's cart. The ellipses show one standard deviation of (p, v) during the widget's first step: predicting tilts and widens the ellipse; the position reading then squeezes it along p only (σ<sub>p</sub> 1.02 → 0.71 m), because H = [1 0] sees position, not velocity.
+@@ 103
+Real robots track several numbers at once, and their errors are linked. The matrix <strong>Kalman filter</strong> keeps a mean vector x and a <strong>covariance matrix</strong> P, whose diagonal holds the variances and whose off-diagonal terms say how errors move together. The 1-D filter of Section 4 is the case F = H = 1. For a cart on a line, measured by a position sensor every Δt = 0.1 s, the constant-velocity model is:
+@@ 104
+<strong>Process noise</strong> Q says how wrong the model can be per step, here an unknown random acceleration of σ<sub>a</sub> = 0.5 m/s². <strong>Measurement noise</strong> R is the sensor's variance. z − Hx⁻ is the <strong>innovation</strong>, the part of the reading the prediction did not expect. From P = diag(1, 4) the first gain is K = [0.510, 0.196]; within a few seconds it settles to K<sub>∞</sub> = [0.0952, 0.0476 s⁻¹], so each reading moves the position estimate by 9.5% of its innovation. The steady posterior σ is 0.3085 m (0.324 m before each update), 3.2 times tighter than the raw sensor.
+@@ 105
+Try it: press Play and watch the cursor run. The orange ring is the prediction x⁻, and the dashed line from it is the innovation. Then move one slider at a time: σa down to 0.01, or σz up to 10. Watch the band and the U-curve. New noise draws a fresh world.
+@@ 106
+Notice: at the defaults the gain settles to K<sub>∞</sub> = [0.0952, 0.0476] and the band to ±0.617 m (σ<sub>∞</sub> = 0.3085 m), whatever the noise. This seed prints an RMSE of 1.003 m for the raw readings and 0.278 m for the filter, with the truth inside the band in 197 of 200 steps. Typical values over 1000 seeds: raw ≈ 1.00 m and filtered ≈ 0.33 m, with a 5–95% range of 0.24–0.43 m.
+@@ 107
+Q and R are claims about the world, and the filter believes them. With this seed, σ<sub>a</sub> = 0.01 shrinks the gain to [0.0140, 0.0010]: the filter grows stubborn, its band covers the truth in only 134 of 200 steps, and the RMSE rises to 0.332 m. σ<sub>a</sub> = 50 makes it twitchy, at 0.690 m. Over 300 seeds in our tests the error is smallest when σ<sub>a</sub> and σ<sub>z</sub> match the truth, and σ<sub>a</sub> = 0.01 nearly doubles it (0.64 m against 0.33 m). For a single seed the minimum can sit one notch off, as σ<sub>z</sub> = 2 does here.
+@@ 108
+The filter is named after R. E. Kalman, whose 1960 paper wrote optimal estimation as a recursion a computer could run step by step (see its <a href="#p-kalman">Paper Bible entry</a>). <a class="src" href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">Kalman 1960</a> In the fall of 1960 he visited Stanley Schmidt at NASA Ames. During Apollo navigation studies, Ames adapted the filter to nonlinear problems by linearizing about the current best estimate, and split it into a time update and a measurement update. The results went to MIT's Instrumentation Laboratory, where Potter, working with Battin, "devised the first square-root filter implementation, which was used for the Apollo system". <a class="src" href="https://ntrs.nasa.gov/citations/19860003843">McGee &amp; Schmidt 1985</a>
+@@ 109
+NumPy's random numbers differ from the widget's, so the RMSE differs a little (0.279 m here, 0.278 m in the widget); the gain is identical because it never depends on the data.
+@@ 110
+6. Curved models: the EKF and the UKF
+@@ 111 attr
+A robot at the origin facing along x and a landmark at (4, 3): range 5 m, bearing 36.87 degrees, with Delta x and Delta y legs. On the right, the measurement function h and its 2 by 3 Jacobian H, which evaluates to minus 0.8, minus 0.6, 0 and 0.12, minus 0.16, minus 1.
+@@ 112
+robot at (0, 0), heading θ = 0°
+@@ 113
+landmark (4, 3)
+@@ 114
+φ = atan2(Δy, Δx) − θ = 36.87°
+@@ 115
+H = ∂h / ∂(x, y, θ), with q = Δx² + Δy² = 25:
+@@ 116
+row 1: how range changes as the robot moves
+@@ 117
+row 2: how bearing changes (θ enters with −1)
+@@ 118
+A range-bearing sensor (a laser or camera picking out a landmark) measures distance and direction. Its Jacobian H tells the filter how both readings change when the robot moves a little; the angle conventions are those of <a href="#d2">Day 2</a>.
+@@ 119
+Most robot models are curved. A wheeled robot's heading enters its motion through sin θ and cos θ, and the sensor above measures h(x) = [r, φ]. The <strong>extended Kalman filter (EKF)</strong> linearizes. At the current estimate it replaces the motion function f and the measurement function h by their Jacobians (<a href="#d4">Day 4</a>), F<sub>k</sub> = ∂f/∂x and H<sub>k</sub> = ∂h/∂x, and runs the usual equations. The mean itself still goes through the true f and h:
+@@ 120
+For a landmark at (4, 3) seen from the pose (0, 0, 0°): r = 5.000 m, φ = 36.87°, and H = [[−0.8, −0.6, 0], [0.12, −0.16, −1]]; finite differences agree to four decimals. The −1 says that turning the robot left by 1° moves the landmark's bearing right by 1°.
+@@ 121 attr
+Samples of a point at range 1 m with bearing noise of 30 degrees lie on an arc. The true mean sits inside the arc at 0.872. The EKF puts the mean on the arc at 1.0 and a flat covariance with zero x variance. The UKF's three sigma points on the arc recover the mean 0.872 and nearly the true covariance. A table compares the numbers.
+@@ 122
+range r = 1 m, bearing θ ~ N(0, 30°): (x, y) = (cos θ, sin θ)
+@@ 123
+500 samples: an arc, not a blob
+@@ 124
+true mean (0.872, 0) and 2σ ellipse
+@@ 125
+EKF: mean (1, 0), flat: var x = 0
+@@ 126
+UKF: 3 sigma points at 0°, ±52°
+@@ 127
+true
+@@ 128
+EKF
+@@ 129
+UKF
+@@ 130
+mean x
+@@ 131
+var x
+@@ 132
+var y
+@@ 133
+at σθ = 5° all three agree (0.996); at 60° the EKF says
+@@ 134
+1.000 while the truth is 0.578 (UKF 0.587)
+@@ 135
+Where linearization breaks. Bearing noise of 30° bends the cloud of possible landmark positions into an arc. The true mean lies inside the arc; the EKF's tangent line cannot see the bend and puts the mean on it, 15% too far out. The UKF's three sigma points sit on the arc and land within 0.0002 of the true mean.
+@@ 136
+Linearizing is exact only if the function is straight across the whole spread of the belief. At a range of 1 m with 30° of bearing noise, the EKF says the mean is (1, 0), 15% too far, with zero spread in x. At 5° the error vanishes. At 60° the EKF still says 1.000 against a true 0.578. Two other failures are worse. A bad first guess makes the EKF linearize in the wrong place, and it can diverge. And no single Gaussian can hold two hypotheses, such as two identical corridors. The <strong>unscented Kalman filter (UKF)</strong> needs no Jacobians: it pushes a few deterministic <strong>sigma points</strong> through the true nonlinearity, then re-fits a mean and covariance. That is accurate to third order, where the EKF is first order, at the same order of cost. <a class="src" href="https://groups.seas.harvard.edu/courses/cs281/papers/unscented.pdf">Wan &amp; van der Merwe 2000</a>
+@@ 137
+Going deeper (optional): the three sigma points
+@@ 138
+For an L-dimensional state the standard choice is 2L + 1 sigma points: the mean, and the mean ± √(L + κ) times each column of a square root of P. Each point gets a weight. For the bearing above, L = 1 and κ = 2. The points sit at 0 and ±√3 · 30° = ±51.96°, with weights 2/3, 1/6 and 1/6. Push them through (cos θ, sin θ) and average: mean x = 2/3 · 1 + 1/3 · cos 51.96° = 0.8721 (truth 0.8719), and var y = 1/3 · sin² 51.96° = 0.207 (truth 0.211). The EKF's linearization gives 1.000 and 0.274. This 3-point example is this lesson's own computation; the paper gives the general recipe.
+@@ 139
+7. Particle filters and Monte Carlo localization
+@@ 140 attr
+Four panels of one particle filter cycle. A: 200 particles at a known point with unknown headings. B: after moving 1 m they form a ring. C: a landmark seen 0.5 m away gives heavy weights to particles where the ring meets a 0.5 m circle around it. D: after resampling, two clusters remain.
+@@ 141
+A  start
+@@ 142
+heading unknown
+@@ 143
+B  predict
+@@ 144
+move 1 m: a ring
+@@ 145
+C  weight
+@@ 146
+★ seen 0.6 m away
+@@ 147
+D  resample
+@@ 148
+two clusters left
+@@ 149
+200 particles · ESS before resampling 15.1 · 27 distinct particles survive the resampling
+@@ 150
+One cycle, redrawn after Fig. 1 of Dellaert et al. 1999 with our own numbers. The robot knows where it started but not which way it faced, so moving 1 m spreads the particles into a ring. One range reading to the landmark (★) leaves two places that fit, and after resampling both survive: a belief with two bumps, which no single Gaussian can hold. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert et al. 1999</a>
+@@ 151
+When the belief can have several bumps, stop forcing a shape on it and use samples. A <strong>particle filter</strong> stores the belief as N <strong>particles</strong>, each a complete guess of the state. Predict moves every particle by sampling the motion model, noise included. Update gives particle i an <strong>importance weight</strong> w<sub>i</sub> ∝ p(z | x<sub>i</sub>), normalized to sum to 1. <strong>Resampling</strong> then draws N new particles with probabilities w<sub>i</sub>, so good guesses multiply and bad ones vanish. <a class="src" href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Burgard et al. 2009, slide 17</a> In statistics terms this is importance sampling: the motion model proposes, and the likelihood corrects towards the posterior.
+@@ 152
+How many particles are really working? The <strong>effective sample size</strong> runs from 1, when one particle holds all the weight, to N, when the weights are equal; a common rule resamples when ESS &lt; N/2. <a class="src" href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">Doucet &amp; Johansen 2008</a>
+@@ 153
+ESS = 1 / Σ<sub>i</sub> w<sub>i</sub>²,   weights (0.7, 0.1, 0.1, 0.1): ESS = 1/(0.49 + 0.03) = 1.92 of 4
+@@ 154 attr
+Systematic resampling. Left: a wheel with slices for weights 0.1, 0.2, 0.6 and 0.1 and four pointers 90 degrees apart. Right: the same as a comb on the cumulative weights from 0 to 1, with pointers at 0.20, 0.45, 0.70 and 0.95 that pick particles 2, 3, 3 and 4.
+@@ 155
+4 pointers, 90° apart
+@@ 156
+one random offset u = 0.20, then steps of 1/N = 0.25
+@@ 157
+picks particles 2, 3, 3, 4
+@@ 158
+copies 0, 1, 2, 1; expected N·w = 0.4, 0.8, 2.4, 0.4
+@@ 159
+one pass over the weights: O(N), low variance
+@@ 160
+Systematic resampling: spin the wheel once, then read N evenly spaced pointers. Particle 3, with 60% of the weight, gets two copies; particle 1 gets none.
+@@ 161
+<strong>Systematic resampling</strong>, also called low-variance resampling, draws one random u ~ U(0, 1/N) and reads the N evenly spaced pointers u, u + 1/N, … against the cumulative weights: one pass, O(N), and less randomness than N independent draws. It is the most widely used scheme. <a class="src" href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">Doucet &amp; Johansen 2008</a>
+@@ 162
+Resampling has a price: every pass copies good particles and drops the rest, so diversity drains away. Pick the robot up and set it down elsewhere, the <strong>kidnapped robot problem</strong>, and no particle may be left near its new pose; resampling can only copy what exists. This <strong>particle deprivation</strong> makes plain MCL "unfit for the kidnapped robot problem", and too-accurate sensors make it worse by piling all the weight on one or two particles. Fixes: inject a few random particles every step, mix in samples drawn from the sensor reading (Mixture-MCL, which worked with as few as 50 samples), or soften the likelihood. <a class="src" href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Thrun et al. 2001</a>
+@@ 163
+Try it: press Next phase a few times. Predict spreads the cloud, weight lights up a few orange particles, and resample collapses them. Then press Play, press Kidnap the robot, and compare injection off and on. Run 50 seeds measures the success rate for the current settings.
+@@ 164
+Notice: at the start the 1000 particles cover the free floor; their mean is 4.48 m from the robot, and only 13 particles are within 0.5 m. Press Next phase three times: the first scan leaves an ESS of 2.9 of 1000, and only 22 distinct particles survive the resampling. Run 50 seeds prints 44 of 50 runs (88%) within 0.5 m after 5 steps with N = 1000, but only 18 (36%) with N = 200. After a kidnap at step 30, plain MCL is back within 0.5 m at step 60 in 0 of 50 runs; with 2% injection it recovers in 42 (84%).
+@@ 165
+The particle filter applied to a robot's pose in a known map is <strong>Monte Carlo localization (MCL)</strong>; see its <a href="#p-mcl">Paper Bible entry</a>. Its 1999 papers showed <strong>global localization</strong>, finding the pose from scratch with samples spread over the whole map. Kalman methods "cannot represent ambiguities", so they cannot do this. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox et al. 1999</a> In the National Museum of American History, the tour-guide robot MINERVA tracked its pose with 5,000 samples for 75 minutes and over 2,200 m, at up to 1.6 m/s, without ever losing track. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert et al. 1999</a> <a href="#d10">Day 10</a> runs the same machinery while the robot also builds the map.
+@@ 166
+8. Sensor fusion: IMU, GPS and the complementary filter
+@@ 167 attr
+Position error over 60 seconds. Dead reckoning with a 0.01 metre per second squared accelerometer bias grows as one half b t squared: 0.5 m at 10 s, 4.5 m at 30 s, 18 m at 60 s, crossing the 4.9 m GPS bound at 31 s. Single GPS fixes scatter below about 5 m without growing. The Kalman-fused estimate stays near 1 m.
+@@ 168
+position error (m)
+@@ 169
+4.5 m at 30 s
+@@ 170
+18 m at 60 s
+@@ 171
+31 s: the IMU error passes the GPS bound
+@@ 172
+smartphone GPS: within 4.9 m (95%)
+@@ 173
+IMU only: error = ½·b·t², b = 0.01 m/s²
+@@ 174
+Woodman's real MEMS unit: 152.67 m at 60 s
+@@ 175
+IMU dead reckoning
+@@ 176
+single GPS fixes
+@@ 177
+Kalman: IMU predicts, GPS corrects
+@@ 178
+Errors over one minute, robot standing still (simulated, except the analytic ½bt² curve). Double-integrating a 0.01 m/s² accelerometer bias gives 18 m after 60 s, passing the smartphone GPS bound of 4.9 m at 31 s. Single GPS fixes jump about but never grow. Fused, the IMU fills the gaps between fixes and the GPS pins the drift: 0.94 m on average, never more than 2 m.
+@@ 179
+An <strong>inertial measurement unit (IMU)</strong> measures acceleration and turn rate hundreds of times a second (more sensors in <a href="#d9">Day 9</a>). Position comes from integrating acceleration twice, so a constant accelerometer bias b grows as ½bt². At b = 0.01 m/s², about 1 mg, that is 0.5 m after 10 s, 4.5 m after 30 s and 18 m after 60 s. Tilt makes it worse: an error of just 0.05° leaks g · sin 0.05° = 0.0086 m/s² of gravity sideways, 3.85 m after 30 s. Woodman's report on inertial navigation measured a stationary MEMS unit: it drifted 152.67 m on average in 60 s, mostly through tilt errors from the gyros. (The report's own tilt example prints 7.7 m, which drops the ½.) <a class="src" href="https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-696.pdf">Woodman 2007</a>
+@@ 180
+GPS is the opposite: smartphones are "typically accurate to within a 4.9 m (16 ft.) radius under open sky", and the error does not grow, but fixes come about once a second and buildings, reflections and jamming degrade them. That is the official figure as of Oct 2026, though the page's newest measurement dates from 20 April 2021 and the archived site says its contents "have not been updated since February 2025". <a class="src" href="https://www.gps.gov/gps-accuracy">GPS.gov 2026</a> <a class="src" href="https://archive.gps.gov/systems/gps/performance/accuracy/">GPS.gov archive</a> So fuse them: predict with the IMU at 100 Hz, update with GPS at 1 Hz. Between fixes the bias adds only ½ · 0.01 · 1² = 5 mm.
+@@ 181 attr
+Complementary filter. The gyro rate is integrated and high-passed, the accelerometer tilt is low-passed, and the two are added to give the tilt estimate. Below, the two gain curves against frequency cross at 0.325 Hz: the accelerometer path passes slow changes, the gyro path passes fast ones.
+@@ 182
+gyro rate ω
+@@ 183
+∫ dt
+@@ 184
+high-pass s/(s + k)
+@@ 185
+accelerometer tilt
+@@ 186
+low-pass k/(s + k)
+@@ 187
+every 10 ms (100 Hz):
+@@ 188
++ (1 − α) θacc
+@@ 189
+α = 0.98 ⇒ k = 2.04 rad/s
+@@ 190
+frequency (Hz)
+@@ 191
+gain
+@@ 192
+crossover 0.325 Hz
+@@ 193
+trust the accelerometer for slow tilt
+@@ 194
+trust the gyro for fast motion
+@@ 195
+The complementary filter splits the job by frequency. The two filters always add up to 1, so nothing is counted twice; at α = 0.98 and 100 Hz they cross at 0.325 Hz.
+@@ 196
+For tilt alone, a lighter tool often does: the <strong>complementary filter</strong>. A gyro is precise over short times, but its bias "destroys any low frequency information". An accelerometer finds the gravity direction, which is right on average but useless during fast motion. So low-pass one, high-pass the other, and add the results: F<sub>1</sub> = k/(s + k) and F<sub>2</sub> = s/(s + k) sum to 1. <a class="src" href="https://skoge.folk.ntnu.no/prost/proceedings/cdc-ecc05/pdffiles/papers/1889.pdf">Mahony et al. 2005</a> In discrete form:
+@@ 197
+θ̂<sub>k</sub> = α (θ̂<sub>k−1</sub> + ω<sub>k</sub> Δt) + (1 − α) θ<sub>acc,k</sub>
+@@ 198
+At Δt = 0.01 s and α = 0.98, the time constant is αΔt/(1 − α) = 0.49 s and the crossover is k = 2.04 rad/s, or 0.325 Hz. Take a gyro bias of 0.5°/s and 2° of accelerometer noise. The gyro alone drifts 30° in a minute; the filter holds a steady 0.245° bias with 0.20° of noise.
+@@ 199
+<em>"A 75%-accurate sensor saying 'door' means a 75% chance of a door."</em> With a 20% prior it is 43%. Base rates matter.
+@@ 200
+<em>"The Kalman filter averages prediction and measurement 50/50."</em> It weights each by its precision: K = σ<sub>p</sub>²/(σ<sub>p</sub>² + σ<sub>z</sub>²), which is 0.8 in the example because the prior was four times less certain.
+@@ 201
+<em>"Adding a worse sensor can only hurt."</em> Fusing two correct Gaussians never increases the variance (0.8 &lt; 1 &lt; 4). A wrong R is what hurts, as the U-curve shows.
+@@ 202
+<em>"More particles fix everything."</em> They don't fix kidnapping: injection does. And in the first MCL paper accuracy fell again at very large N, because slow updates forced the robot to discard sensor data. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert et al. 1999</a>
+@@ 203
+<em>"IMU error grows steadily."</em> A constant bias grows quadratically: 18 m after one minute at 0.01 m/s².
+@@ 204 attr
+Cheat sheet. A banner with the Bayes filter's predict and update equations. Three cards compare the histogram filter, the Kalman family and the particle filter: what the belief is, how predict and update work, strengths and weaknesses. A bottom strip lists sensor fusion facts and the day's key numbers.
+@@ 205
+Bayes filter: predict (blur), then update (sharpen)
+@@ 206
+predict: bel⁻(x) = Σ p(x | u, x′) bel(x′)
+@@ 207
+update: bel(x) = η p(z | x) bel⁻(x)
+@@ 208
+Histogram filter
+@@ 209
+probability per cell
+@@ 210
+predict: shift and blur
+@@ 211
+update: ×p(z|x), ÷P(z)
+@@ 212
++ any shape of belief
+@@ 213
+− cells grow as nᵈ
+@@ 214
+fits: small, 1-D or 2-D
+@@ 215
+Kalman (EKF, UKF)
+@@ 216
+mean x̂, covariance P
+@@ 217
+predict: Fx, FPFᵀ + Q
+@@ 218
+update: + K(z − Hx⁻)
+@@ 219
++ exact if linear-Gauss
+@@ 220
+− one bump only
+@@ 221
+EKF, UKF: curved models
+@@ 222
+Particle filter (MCL)
+@@ 223
+N weighted samples
+@@ 224
+predict: sample motion
+@@ 225
+update: w ∝ p(z | x)
+@@ 226
+resample: systematic
+@@ 227
++ many bumps, kidnaps
+@@ 228
+− needs many particles
+@@ 229
+Fusion
+@@ 230
+Numbers from today
+@@ 231
+IMU: drift ½·b·t², 18 m in 60 s
+@@ 232
+GPS: ±4.9 m (95%), never drifts
+@@ 233
+fuse: IMU predicts, GPS updates
+@@ 234
+tilt: α = 0.98 complementary filter
+@@ 235
+prior 0.2, 75% sensor → 0.4286
+@@ 236
+ESS = 1/Σw²; (0.7, 0.1, 0.1, 0.1) → 1.92
+@@ 237
+The whole day in one figure: one loop, three ways to store the belief, and the numbers worth remembering.
+@@ 238
+Q1. 4 of 20 cells are doors. A sensor that is right 75% of the time says "door". What is the probability that the robot is at a door?
+@@ 239
+0.75, the sensor's accuracy
+@@ 240
+0.20, a reading cannot beat the prior
+@@ 241
+About 0.43
+@@ 242
+0.15, the chance of a door and a "door" reading together
+@@ 243
+P(door | "door") = 0.75·0.2 / (0.75·0.2 + 0.25·0.8) = 0.15/0.35 = 0.4286. The tempting 0.75 ignores the base rate: walls are four times as common, so they produce more false "door" readings (20) than real doors produce true ones (15). 0.15 is P(door, "door"), which still needs dividing by P("door") = 0.35.
+@@ 244
+Q2. The prior is N(10 m, 4 m²) and a reading says z = 12 m with variance 1 m². What is the posterior?
+@@ 245
+Mean 11.6 m, variance 0.8 m²
+@@ 246
+Mean 11.0 m, variance 2.5 m²
+@@ 247
+Mean 12.0 m, variance 1 m²
+@@ 248
+Mean 10.4 m, variance 0.8 m²
+@@ 249
+K = 4/(4 + 1) = 0.8, so μ = 10 + 0.8·2 = 11.6 m and σ² = 0.2·4 = 0.8 m². 11.0 is the plain average, which ignores precision; 10.4 applies the gain the wrong way round (moving only 20% towards the sharper reading).
+@@ 250
+Q3. In the Kalman widget you tell the filter σz = 10 m while the real sensor noise stays 1 m. What happens?
+@@ 251
+The gain grows and the estimate follows every reading
+@@ 252
+Nothing changes; R only affects the band
+@@ 253
+The gain jumps to 1
+@@ 254
+The gain shrinks, the estimate leans on the model and lags, and the RMSE rises
+@@ 255
+K = P⁻/(P⁻ + R): a larger R means a smaller K. At σz = 10 the steady gain falls to [0.0311, 0.0049] and the widget's RMSE rises from 0.278 m to 0.520 m. The band gets wider too, so the truth stays inside it: the filter is cautious, not overconfident.
+@@ 256
+Q4. Four particles have weights 0.7, 0.1, 0.1 and 0.1. What is the effective sample size?
+@@ 257
+4, there are four particles
+@@ 258
+About 1.9
+@@ 259
+0.7, the largest weight
+@@ 260
+About 2.5
+@@ 261
+ESS = 1/Σw² = 1/(0.49 + 0.01 + 0.01 + 0.01) = 1/0.52 = 1.92. Only equal weights give ESS = 4; one dominant particle drags it towards 1.
+@@ 262
+Q5. Why does plain MCL fail the kidnapped-robot test, even with 1000 particles?
+@@ 263
+It ignores odometry after the first step
+@@ 264
+It assumes the belief is a single Gaussian
+@@ 265
+After it converges, no particles are left near the new pose, and resampling can only copy existing particles
+@@ 266
+It has too many particles to update in time
+@@ 267
+Resampling removes diversity: this is particle deprivation. In the widget, plain MCL recovers in 0 of 50 runs and 2% random injection in 42 of 50. MCL does not assume a Gaussian; that is exactly what it avoids.
+@@ 268
+Q6. A landmark is at range 1 m with 30° of bearing noise. Why does the EKF put its mean at x = 1.000 when the true mean is 0.872?
+@@ 269
+The EKF has a bug in its Jacobian
+@@ 270
+30° is too small to matter
+@@ 271
+The EKF never updates its mean, only its covariance
+@@ 272
+It linearizes at the mean, so it cannot see that the arc of possible positions bends inward
+@@ 273
+A first-order linearization treats cos θ as a straight line through its value at 0, so the mean stays at cos 0 = 1 and the x-variance at 0. The true points lie on an arc whose average is inside it (0.872). The UKF's sigma points sample the bend and get 0.872.
+@@ 274
+A filter keeps a belief and loops: predict with the motion model (blur), then update with the sensor model by Bayes' rule (sharpen). Base rates matter: a 0.2 prior and a 75% sensor give 0.43.
+@@ 275
+The histogram filter runs that loop on a grid. It handles any shape of belief, but the number of cells explodes with the dimension.
+@@ 276
+Two Gaussians multiply into a Gaussian: K = σ<sub>p</sub>²/(σ<sub>p</sub>² + σ<sub>z</sub>²), μ = μ<sub>p</sub> + K(z − μ<sub>p</sub>), σ² = (1 − K)σ<sub>p</sub>². The matrix Kalman filter does the same with F, Q, H, R and P, and it is only as good as its Q and R.
+@@ 277
+The EKF linearizes with Jacobians and fails with strong curvature, bad first guesses and multimodal beliefs; the UKF uses sigma points instead.
+@@ 278
+Particle filters weight samples by the likelihood and resample, systematically, in O(N). Watch the ESS; inject random particles against deprivation and kidnapping.
+@@ 279
+An IMU drifts as ½bt² (18 m in 60 s at 0.01 m/s²) and GPS jumps by metres without drifting. Fuse them, with a Kalman filter or, for tilt, a complementary filter.
+@@ 280
+<a href="https://gki.informatik.uni-freiburg.de/teaching/ss09/gki/ai15.pdf">Probabilistic Robotics: Mobile Robot Localization</a> (lecture slides), W. Burgard, C. Stachniss, G. Grisetti, M. Bennewitz, C. Plagemann, University of Freiburg, 2009 (accessed 2026-10-26).
+@@ 281
+<a href="https://www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf">A New Approach to Linear Filtering and Prediction Problems</a>, R. E. Kalman, Journal of Basic Engineering 82(1):35–45, 1960; transcription by J. Lukesh; <a href="https://api.crossref.org/works/10.1115/1.3662552">Crossref record</a> (accessed 2026-10-26).
+@@ 282
+<a href="https://ntrs.nasa.gov/citations/19860003843">Discovery of the Kalman Filter as a Practical Tool for Aerospace and Industry</a>, L. A. McGee and S. F. Schmidt, NASA TM-86847, Ames Research Center, 1985 (accessed 2026-10-26).
+@@ 283
+<a href="https://groups.seas.harvard.edu/courses/cs281/papers/unscented.pdf">The Unscented Kalman Filter for Nonlinear Estimation</a>, E. A. Wan and R. van der Merwe, 2000 (accessed 2026-10-26).
+@@ 284
+<a href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">A Tutorial on Particle Filtering and Smoothing: Fifteen years later</a>, A. Doucet and A. M. Johansen, v1.1, 2008, corrected 2012 (accessed 2026-10-26).
+@@ 285
+<a href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Monte Carlo Localization for Mobile Robots</a>, F. Dellaert, D. Fox, W. Burgard, S. Thrun, ICRA 1999, vol. 2, pp. 1322–1328 (accessed 2026-10-26).
+@@ 286
+<a href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Monte Carlo Localization: Efficient Position Estimation for Mobile Robots</a>, D. Fox, W. Burgard, F. Dellaert, S. Thrun, AAAI-99, pp. 343–349 (accessed 2026-10-26).
+@@ 287
+<a href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Robust Monte Carlo Localization for Mobile Robots</a>, S. Thrun, D. Fox, W. Burgard, F. Dellaert, Artificial Intelligence 128(1):99–141, 2001 (accessed 2026-10-26).
+@@ 288
+<a href="https://www.gps.gov/gps-accuracy">GPS Accuracy</a>, GPS.gov, U.S. government; <a href="https://archive.gps.gov/systems/gps/performance/accuracy/">archived copy</a> (accessed 2026-10-26).
+@@ 289
+<a href="https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-696.pdf">An introduction to inertial navigation</a>, O. J. Woodman, University of Cambridge Computer Laboratory, UCAM-CL-TR-696, 2007 (accessed 2026-10-26).
+@@ 290
+<a href="https://skoge.folk.ntnu.no/prost/proceedings/cdc-ecc05/pdffiles/papers/1889.pdf">Complementary filter design on the special orthogonal group SO(3)</a>, R. Mahony, T. Hamel, J.-M. Pflimlin, IEEE CDC-ECC 2005 (accessed 2026-10-26).

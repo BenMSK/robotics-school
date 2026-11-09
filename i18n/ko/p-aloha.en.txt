@@ -1,0 +1,156 @@
+@@ 1
+<span class="eyebrow">2023 · Zhao, Kumar, Levine &amp; Finn · RSS</span>
+@@ 2
+Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware
+@@ 3
+A two-arm teleoperation rig for under $20k (ALOHA) and a policy that predicts 100 actions at a time (ACT) learn fiddly tasks from about 10 minutes of demonstrations.
+@@ 4
+Cheap, imprecise arms can do fine two-handed work if the demonstrations come from joint-by-joint puppeteering and the policy predicts a chunk of the next 100 joint targets instead of one action at a time.
+@@ 5
+You hold two small robot arms and move them like puppets, and two bigger arms copy every move. The robot watches you do a job 50 times. Then, instead of choosing one tiny move at a time and getting lost after the first slip, it plans the next two seconds in one go, the way you sing a whole line of a song and not one note at a time.
+@@ 6
+Threading a zip tie or slotting a battery needs millimetre precision and two hands. Until 2023 that meant expensive arms, force sensors and careful calibration. The follower arms used here are low-cost ones: 750 g payload and 5–8 mm accuracy. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 7
+Learning from demonstrations could close the gap, but plain behaviour cloning has two weaknesses on such tasks. Small errors compound: one slip takes the robot to states no demonstration covered (<a href="#p-dagger">Ross 2011</a>, <a href="#d13">Day 13</a>). And human demonstrations are messy: people pause, and they do the same job in different styles.
+@@ 8 attr
+Left: a person holds two small leader arms while two follower arms mirror the motion over a table inside a frame with cameras. Right: photos of teleoperated skills (threading a zip cable tie, a NIST board, juggling a ping-pong ball) and learned skills (open a lid, slot a battery, manipulate tape)
+@@ 9
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 1, Zhao 2023</a> ALOHA. On the left, the operator backdrives two small leader arms and the two follower arms copy them. On the right, the top row was done by a person through the rig; the bottom row by the learned policy.
+@@ 10
+The paper has two halves. <strong>ALOHA</strong> is the hardware: two leader arms that a person moves by hand, two follower arms that copy them joint by joint at 50 Hz, and four webcams, for under $20k. Because each follower joint simply copies a leader joint, no inverse kinematics is needed, which avoids IK failures and added delay. <strong>ACT</strong> (Action Chunking with Transformers) is the policy, and its main trick is in the next figure.
+@@ 11 attr
+Three timelines of one 8 second episode at 50 hertz, 400 control steps. With chunk size k equal to 1 the policy makes 400 decisions and the paper's ablation reports 1 percent success. With k equal to 10 it makes 40 decisions of 0.2 seconds each, about 21 percent. With k equal to 100 it makes 4 decisions of 2 seconds each, 44 percent, the value ACT uses.
+@@ 12
+One 8 s episode at 50 Hz = 400 control steps
+@@ 13
+400 decisions · 1% success in the paper's ablation
+@@ 14
+40 decisions, 0.2 s of motion each · about 21%
+@@ 15
+4 decisions, 2 s of motion each · 44% (the value ACT uses)
+@@ 16
+Each block is one decision of the policy. Chunking does not slow the robot down, since the joints still get a new target every 20 ms; it cuts how many times the policy can step off the demonstrated path. Success values are the chunk-size ablation in the paper's Fig. 8a (no temporal ensembling, average of the simulated tasks). <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 17 attr
+Left: a transformer encoder takes a CLS token, the joints and an action sequence and outputs a style variable z. Right: four camera images pass through CNNs into a transformer encoder together with the joints and z; a transformer decoder outputs the action sequence
+@@ 18
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 4, Zhao 2023</a> ACT's architecture. The orange block on the left exists only during training: it squeezes a demonstrated action sequence into a "style" variable z. The blue blocks are the policy: four images, the joint angles and z go in; the whole action sequence comes out.
+@@ 19
+<strong>Collect.</strong> 50 demonstrations per task (100 for Thread Velcro), each 8–14 s, or 400–700 steps at 50 Hz. The recorded action is the <em>leader's</em> joint angles, not the follower's: the gap between the two is what tells the follower's PID controller how hard to push (<a href="#d6">Day 6</a>).
+@@ 20
+<strong>Predict chunks.</strong> From four 480 × 640 images and the current joint angles, predict the next k = 100 target joint positions for both arms, a 14-number vector per step. An 8 s episode then needs
+@@ 21
+T / k = 400 steps / 100 = 4 decisions,  each covering 100 × 20 ms = 2 s
+@@ 22
+<strong>Blend overlapping chunks.</strong> Running a chunk blind for 2 s would ignore new images. So ACT asks for a new chunk at every step and averages all the predictions made for the current step. This is <strong>temporal ensembling</strong>, with weights
+@@ 23
+w<sub>i</sub> = exp(−m · i),   i = 0 for the oldest prediction
+@@ 24
+The paper leaves m open; the released code uses m = 0.01. <a class="src" href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">ACT code</a>
+@@ 25 attr
+Top: action chunking, where a prediction at t = 0 covers steps 0 to 3 and the next prediction at t = 4 covers steps 4 to 7. Bottom: chunking with temporal ensemble, where a new chunk of four actions is predicted at every step and the four predictions for step 3 are combined with weights 0.5, 0.3, 0.2 and 0.1
+@@ 26
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 5, Zhao 2023</a> Chunking alone (top) against chunking with temporal ensembling (bottom), drawn for k = 4. Look at the tall black box: four chunks each contain a guess for step 3, and the executed action is their weighted average. The weights in the drawing are illustrative.
+@@ 27
+<strong>Model human style.</strong> ACT is trained as a conditional variational autoencoder (CVAE). The training-only encoder summarises how this particular demonstration was performed in a variable z; at test time z is set to 0, the average style. The loss is
+@@ 28
+L = L1( predicted chunk, demonstrated chunk ) + β · KL( q(z | actions, joints) ‖ N(0, I) ),   β = 10
+@@ 29
+<strong>Keep it small.</strong> A ResNet18 per camera feeds a transformer with 4 encoder and 7 decoder layers: about 80M parameters, about 5 hours of training on one RTX 2080 Ti, about 0.01 s per prediction.
+@@ 30
+Try it: slide k from 1 to 400 and watch errors and reaction time pull in opposite directions. Then switch temporal ensembling on and press Play.
+@@ 31
+Notice: at ACT's k = 100 the toy makes 4 decisions per 8 s episode and spends 9.9 of 400 steps (2.5%) off the demonstrations. The price is reaction time: open-loop chunks notice a disturbance after 990 ms on average and 1,980 ms at worst, and the object moved at 3.30 s is seen only 700 ms later. This is a counting toy from <a href="#d13">Day 13</a>, so trust the trends, not the exact numbers.
+@@ 32 attr
+Four charts: a, success against chunk size k for ACT, BC-ConvMLP and VINN, with ACT peaking at 44 percent at k = 100; b, success with and without temporal ensembling; c, success with and without the CVAE on scripted and human data; d, task duration at 5 Hz and 50 Hz teleoperation
+@@ 33
+<a class="src" href="https://arxiv.org/abs/2304.13705">Figure 8, Zhao 2023</a> The ablations. (a) Success climbs from 1% at k = 1 to 44% at k = 100 (the star), then dips slightly. (b) Temporal ensembling adds 3.3 points for ACT. (c) Without the CVAE, success on human data falls from 35.3% to 2%. (d) Teleoperating at 5 Hz instead of 50 Hz makes people 62% slower.
+@@ 34
+Real task
+@@ 35
+ACT, final stage
+@@ 36
+Best baseline
+@@ 37
+Slide Ziploc
+@@ 38
+Slot Battery
+@@ 39
+Open Cup
+@@ 40
+Thread Velcro
+@@ 41
+Prep Tape
+@@ 42
+Put On Shoe
+@@ 43
+Table I reports 25 evaluations per real task. The baselines (BC-ConvMLP, BeT, RT-1 and VINN where tested) never complete the last stage of any real task. In simulation ACT scores 86% with scripted data and 50% with human data on Transfer Cube, and 32% and 20% on Bimanual Insertion. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 44
+ALOHA made two-handed imitation learning affordable and reproducible, and action chunking became a default ingredient of later policies. <a href="#p-diffpolicy">Diffusion Policy</a> predicts action sequences too, and <a href="#p-pi0">π0</a> generates 50-step chunks at 50 Hz (its authors tried temporal ensembling and found that it hurt, so they run chunks open-loop). Google DeepMind's Gemini Robotics was trained on data from a fleet of robots called ALOHA 2. <a class="src" href="https://arxiv.org/abs/2503.20020">Gemini Robotics 2025</a> <a href="#d14">Day 14</a> follows that thread.
+@@ 45
+The abstract's "80–90% success" holds for four of the six real tasks. Thread Velcro reaches 20% and Prep Tape 64%.
+@@ 46
+One policy per task, each trained from scratch on its own 50 demonstrations.
+@@ 47
+The hardware is weak by design. The authors list tasks it cannot do: those needing several fingers on both hands, high forces or fingernails. They also report two tasks ACT failed to learn, such as unwrapping a candy (0 of 10 trials).
+@@ 48
+Chunks cost reaction time, and ensembling only softens that. The chunk-size curve dips at k = 200 and 400.
+@@ 49
+Start with Fig. 1 and Fig. 3 (hardware), then Section IV, which is the heart: IV-A on chunking and ensembling with Fig. 5, IV-B on the CVAE with Fig. 4. Then read Tables I–II and the ablations in Section VI with Fig. 8. The hyperparameters are in Table III of the appendix.
+@@ 50
+Figure numbers here follow the PDF. The arXiv HTML rendering may number some figures one lower.
+@@ 51
+The success tables list every sub-stage of a task; the headline number is the last column of each task.
+@@ 52
+The paper's table says k = 100; the project page says "chunk size of 90". <a class="src" href="https://tonyzhaozh.github.io/aloha/">ALOHA page</a>
+@@ 53
+"TE" is temporal ensembling. "Scripted data" means demonstrations generated by a program in simulation, "human data" by a person.
+@@ 54
+Q1. ACT runs at 50 Hz with chunk size k = 100. How much motion does one prediction cover?
+@@ 55
+20 ms
+@@ 56
+100 steps × 20 ms = 2 s. 0.5 s divides the wrong way round (50 / 100); 20 ms is one step, not one chunk.
+@@ 57
+Q2. In the ablation, what happens to success on human demonstrations when the CVAE objective is removed?
+@@ 58
+It rises slightly, because the model is simpler
+@@ 59
+Nothing changes
+@@ 60
+It drops by about 3 points
+@@ 61
+It collapses from 35.3% to 2%
+@@ 62
+Human demonstrations vary in style, and the style variable z absorbs that. On scripted data, which is deterministic, removing the CVAE changes almost nothing; the 3 points belong to temporal ensembling.
+@@ 63
+Q3. With temporal-ensembling weights w<sub>i</sub> = exp(−0.01 · i) and i = 0 for the oldest prediction, which prediction counts most?
+@@ 64
+The oldest one
+@@ 65
+The newest one
+@@ 66
+All count equally
+@@ 67
+Only the middle one is used
+@@ 68
+exp(0) = 1 is the largest weight and belongs to the oldest prediction. That is why ensembling smooths the motion but reacts only gradually to something new.
+@@ 69
+Q4. The abstract reports "80–90% success". What is the careful reading?
+@@ 70
+Every real task reached at least 80%
+@@ 71
+It is the average over the simulated tasks
+@@ 72
+It holds for four of six real tasks; Thread Velcro reached 20% and Prep Tape 64%
+@@ 73
+It was measured with the baselines' help
+@@ 74
+Slide Ziploc 88, Slot Battery 96, Open Cup 84 and Put On Shoe 92 fit the claim. The two hardest tasks do not. Always check the tables behind an abstract.
+@@ 75
+T. Z. Zhao, V. Kumar, S. Levine, C. Finn. "Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware." Robotics: Science and Systems (RSS), 2023. <a href="https://arxiv.org/abs/2304.13705">arXiv 2304.13705</a> (v1; figures from the PDF and the <a href="https://arxiv.org/html/2304.13705v1">HTML rendering</a>).
+@@ 76
+ALOHA project page, T. Z. Zhao et al., 2023. <a href="https://tonyzhaozh.github.io/aloha/">tonyzhaozh.github.io/aloha</a> (accessed 2026-10-26).
+@@ 77
+ACT reference code, <code>imitate_episodes.py</code>, T. Z. Zhao, 2023. <a href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">github.com/tonyzhaozh/act</a> (accessed 2026-10-26).
+@@ 78
+Gemini Robotics Team. "Gemini Robotics: Bringing AI into the Physical World." Google DeepMind, 2025. <a href="https://arxiv.org/abs/2503.20020">arXiv 2503.20020</a>.

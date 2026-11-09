@@ -1,0 +1,734 @@
+@@ 1
+<span class="eyebrow">2주차 · Day 9</span>
+@@ 2
+=
+@@ 3
+오늘을 마치면 3-D 점을 픽셀로, 픽셀을 다시 3-D 점으로 바꿀 수 있습니다. stereo, time-of-flight, LiDAR 센서의 depth 오차가 거리에 따라 어떻게 커지는지 예측할 수 있고, detector가 내놓는 box, score, IoU, NMS, mAP를 읽을 수 있습니다.
+@@ 4
+약 90분 · Day 2, Day 8 필요
+@@ 5
+카메라는 projection입니다. 3×4 행렬 하나, K[R | t]가 모든 3-D 점을 픽셀로 보내면서 depth를 버립니다. depth 센서는 두 가지 방법으로 Z를 되찾습니다. 하나는 triangulation(삼각측량: stereo, structured light)으로, 오차가 Z²으로 커집니다. 다른 하나는 빛이 오가는 시간을 재는 방법(time-of-flight 카메라, LiDAR)으로, 오차가 거의 일정합니다. 그다음 신경망이 픽셀과 점을 물체, mask, pose로 바꿉니다. 로봇의 world model은 바로 이 measurement들로 만들어집니다.
+@@ 6
+1. Perception이 내놓아야 하는 것
+@@ 7 attr
+네 단계로 이루어진 perception 파이프라인. 감지: RGB 카메라, depth 카메라, LiDAR, IMU와 바퀴. 해석: 카메라 모델, 두 시점 depth, time of flight, 신경망. 추출: class와 box, mask, 6-DoF pose, depth와 free space. World model: Day 8 filter의 state, Day 10 SLAM의 지도, Day 7을 위한 grasp 목표, Day 11을 위한 motion plan. 아래의 쐐기 모양은 초당 약 1,200만 개의 depth 점에서 몇 개의 물체와 pose로 좁아집니다.
+@@ 8
+1 · 감지
+@@ 9
+2 · 해석
+@@ 10
+3 · 추출
+@@ 11
+=
+@@ 12
+RGB 카메라
+@@ 13
+픽셀, 30 fps
+@@ 14
+depth 카메라
+@@ 15
+=
+@@ 16
+점, 10 Hz
+@@ 17
+IMU, 바퀴
+@@ 18
+움직임 (Day 8)
+@@ 19
+카메라 모델
+@@ 20
+K, [R | t], 렌즈
+@@ 21
+=
+@@ 22
+두 시점 depth
+@@ 23
+=
+@@ 24
+=
+@@ 25
+신경망
+@@ 26
+검출, 분할
+@@ 27
+=
+@@ 28
+score 포함
+@@ 29
+mask
+@@ 30
+픽셀 윤곽
+@@ 31
+6-DoF pose
+@@ 32
+물체마다 R, t
+@@ 33
+depth, 점
+@@ 34
+=
+@@ 35
+=
+@@ 36
+Day 8 filter
+@@ 37
+=
+@@ 38
+grasp 목표
+@@ 39
+=
+@@ 40
+motion plan
+@@ 41
+=
+@@ 42
+depth 카메라 한 대: depth 점 ≈ 12 M개/s
+@@ 43
+물체와 pose 몇 개
+@@ 44
+Perception은 초당 수백만 개의 숫자를 로봇이 행동에 쓸 수 있는 몇 가지 사실로 압축합니다. 마지막 열이 오늘의 출력이 가는 곳입니다: <a href="#d8">Day 8</a>의 filter, <a href="#d10">Day 10</a>의 지도, <a href="#d7">Day 7</a>의 grasp, <a href="#d11">Day 11</a>의 plan. 12 M라는 수치는 848 × 480, 30 fps로 동작하는 RealSense D435 기준입니다.
+@@ 45
+로봇 팔에게 머그잔을 싱크대에 넣으라고 시켜 봅시다. 센서는 픽셀, depth 이미지, point cloud를 초당 수백만 개의 숫자로 쏟아 냅니다. planner에 필요한 것은 몇 가지 사실뿐입니다. 머그잔이 있다, 그 pose는 이렇다, 이 공간은 비어 있다. <strong>Perception</strong>(인식)은 로봇에서 센서의 원시 데이터를 이런 사실로 바꾸는 부분입니다.
+@@ 46
+Perception이 내놓는 사실은 모두 noise가 섞인 measurement입니다. 그래서 <a href="#d8">Day 8</a>에서 각 measurement를 불확실성에 따라 저울질하는 filter를 만들었습니다. 오늘은 데이터를 왼쪽에서 오른쪽으로 따라갑니다: 카메라 모델(2–3절), depth를 재는 세 가지 방법(4–6절), 픽셀에서 물체로 가는 단계(7–8절).
+@@ 47
+2. Pinhole camera: 3-D 점에서 픽셀까지
+@@ 48 attr
+왼쪽은 위에서 본 그림: 카메라 중심 O, optical axis, 거리 f = 500 px에 있는 image plane, X = 0.5 m, Z = 2.0 m에 있는 점 P. P에서 O로 가는 ray는 축에서 125 px 떨어진 곳에서 image plane을 지납니다. 작은 삼각형과 큰 삼각형은 닮은꼴입니다. 오른쪽: principal point c = (320, 240)와 픽셀 (445, 302.5)이 표시된 640 × 480 이미지.
+@@ 49
+=
+@@ 50
+=
+@@ 51
+=
+@@ 52
+=
+@@ 53
+이미지, 640 × 480 px
+@@ 54
+위에서 보면 P에서 카메라 중심 O로 가는 ray는 O 앞 f 거리에 있는 image plane을 지납니다. 주황색 삼각형과 파란색 삼각형이 닮은꼴이므로 이미지 위의 offset은 f·X/Z = 500·0.5/2 = 125 px입니다. 오른쪽에서 같은 점을 이미지 모서리부터 세면 u = 320 + 125 = 445입니다. <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>
+@@ 55
+<strong>pinhole camera</strong>(바늘구멍 카메라)는 아주 작은 구멍이 하나 뚫린 어두운 상자입니다. 장면의 각 점은 그 구멍을 통해 정확히 ray 하나만 뒷벽으로 보냅니다. 실제 카메라에는 구멍 대신 렌즈가 있지만, calibration을 하고 나면 같은 방식으로 projection합니다. 그래서 로봇 비전은 거의 모두 이 모델에서 출발합니다.
+@@ 56
+<strong>camera centre</strong>(카메라 중심) O를 원점에 두고, OpenCV처럼 z는 <strong>optical axis</strong>(광축) 방향, x는 오른쪽, y는 아래쪽으로 잡습니다. P에서 오는 ray는 O 앞 f 거리의 image plane을 지나고, 닮은 삼각형에서 offset f·X/Z가 나옵니다. 픽셀은 왼쪽 위 모서리부터 세므로 <strong>principal point</strong>(주점) (c<sub>x</sub>, c<sub>y</sub>)를 더합니다. principal point는 optical axis가 센서와 만나는 픽셀로, 보통 이미지 중심 근처에 있습니다 <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>:
+@@ 57
+계산 예: f<sub>x</sub> = f<sub>y</sub> = 500 px, c = (320, 240)일 때 점 (0.5, 0.25, 2.0) m는 u = 500·0.25 + 320 = 445, v = 500·0.125 + 240 = 302.5에 떨어집니다.
+@@ 58
+직접 해 보기: 유도 과정을 한 단계씩 넘겨 보세요. 각 단계의 그림은 그 단계가 쓰는 부분을 강조하고, 같은 계산 예의 점이 여섯 단계 모두에 나옵니다.
+@@ 59
+눈여겨볼 점: 1단계에서 이미 크기가 나옵니다. 계산 예의 점은 125 px이고, 위아래만 뒤집혀 있습니다. 4단계는 두 식을 K 하나에 담습니다: K·(0.5, 0.25, 2) = (890, 605, 2)이고, 2로 나누면 (445, 302.5)입니다. 6단계는 거꾸로 갑니다: Z = 2 m를 알면 X = 0.5 m가 나옵니다.
+@@ 60 attr
+Projection 사슬을 따라가는 계산 예의 점. World 점 (0.5, 0.25, 2, 1)이 extrinsics [R | t]를 거쳐 camera frame의 점 (0.5, 0.25, 2.0)이 되고, intrinsics K를 거쳐 (890, 605, 2)가 되며, lambda = 2로 나누면 픽셀 (445, 302.5)이 됩니다. 아래에는 K가 500, 0, 320 / 0, 500, 240 / 0, 0, 1이고 [R | t]는 identity에 translation이 0이라고 적혀 있습니다.
+@@ 61
+world 점
+@@ 62
+=
+@@ 63
+=
+@@ 64
+=
+@@ 65
+픽셀 × λ
+@@ 66
+=
+@@ 67
+픽셀 (u, v)
+@@ 68
+센서가 읽는 값
+@@ 69
+=
+@@ 70
+=
+@@ 71
+계산 예의 점이 사슬 전체를 지나는 모습입니다. extrinsics [R | t]가 점을 camera frame으로 옮깁니다(여기서는 world frame이 곧 camera frame이라 아무 일도 하지 않습니다). K가 그 점을 homogeneous 픽셀로 바꾸고, λ = Z = 2로 나누면 픽셀 (445, 302.5)이 됩니다. <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>
+@@ 72
+카메라를 기술하는 숫자는 두 묶음입니다. <strong>intrinsics</strong>(내부 파라미터)는 카메라 자체를 기술하며 3×3 <strong>intrinsic matrix</strong> K에 들어 있습니다: 픽셀 단위의 focal length f<sub>x</sub>, f<sub>y</sub>, principal point, 그리고 요즘 센서에서는 거의 언제나 0인 <strong>skew</strong> s입니다. <strong>extrinsics</strong>(외부 파라미터) R과 t는 카메라가 어디에 있는지를 말합니다. world 점을 camera frame으로 옮기는 X<sub>c</sub> = R·X<sub>w</sub> + t로, <a href="#d2">Day 2</a>의 frame 변환입니다. <strong>homogeneous coordinates</strong>(동차 좌표)로 쓰면 카메라 전체가 행렬 곱 하나가 됩니다 <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>:
+@@ 73
+직접 해 보기: f를 올리면 field of view가 좁아지면서 정육면체가 커집니다. f = 800 px에서는 가까운 아래 꼭짓점이 이미지 밖으로 나갑니다. 카메라를 pan, tilt 하거나 옆으로 옮기면 K는 그대로인 채 [R | t]가 바뀝니다. 오른쪽으로 0.10 m 옮기면 P₁이 u = 445에서 u = 420으로 이동합니다.
+@@ 74
+눈여겨볼 점: 기본값(f = 500 px, 수평 카메라, 2 m 앞의 정육면체)에서 K = [500 0 320; 0 500 240; 0 0 1]이고, 가까운 아래 꼭짓점은 (347.6, 405.8) px에, P₁은 계산 예의 점인 (445.0, 302.5) px에 떨어집니다. field of view는 65.2° × 51.3°이고 꼭짓점 8개가 모두 이미지 안에 있습니다. 이 수평 카메라에서도 R ≠ I입니다. R은 로봇의 x 앞, y 왼쪽, z 위를 카메라의 z 앞, x 오른쪽, y 아래로 이름을 바꿉니다.
+@@ 75
+f에 대해 주의할 점이 하나 있습니다. 픽셀 단위의 f는 렌즈만으로 정해지지 않습니다. f는 이미지 폭의 절반을 tan(HFOV/2)로 나눈 값이라 해상도에 비례합니다. RealSense D435는 폭 848 px에서 f ≈ 424 px, 1280 px에서 640 px입니다 <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a>. 이미지 크기를 바꾸면 f<sub>x</sub>, f<sub>y</sub>, c<sub>x</sub>, c<sub>y</sub>가 함께 바뀌지만 3절의 distortion 계수는 그대로입니다 <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>. 같은 삼각형에서 <strong>field of view</strong>(시야각)도 나옵니다: W = 640, f<sub>x</sub> = 500 px일 때 HFOV = 2·atan(W/(2f<sub>x</sub>)) = 65.24°.
+@@ 76
+3. 실제 렌즈: distortion과 calibration
+@@ 77 attr
+왼쪽: barrel distortion으로 휜 정사각 격자. 직선이 바깥으로 불룩해집니다. 가운데: pincushion distortion으로 휜 같은 격자. 직선이 안쪽으로 오므라듭니다. 오른쪽: Zhang의 실제 렌즈에서 normalized 반지름에 따른 radial 이동량 그래프. r = 0.1에서 0.19 px, 0.3에서 4.7 px, 0.5에서 18.8 px, 0.6에서 28.7 px로 올라갑니다.
+@@ 78
+=
+@@ 79
+=
+@@ 80
+선이 바깥으로 휨
+@@ 81
+k₁ = −0.2, 과장함
+@@ 82
+선이 안쪽으로 휨
+@@ 83
+k₁ = +0.2, 과장함
+@@ 84
+Zhang의 실제 렌즈
+@@ 85
+이동량 (px)
+@@ 86
+반지름 r (normalized)
+@@ 87
+=
+@@ 88
+=
+@@ 89
+=
+@@ 90
+=
+@@ 91
+왼쪽: radial distortion은 직선을 휘게 합니다. k₁ &lt; 0이면 바깥으로(barrel), k₁ &gt; 0이면 안쪽으로(pincushion) 휩니다. 두 격자 모두 과장해서 그렸습니다. 오른쪽: Zhang의 실제 렌즈(k₁ = −0.228, k₂ = 0.190, f ≈ 832.5 px)는 r = 0.1에서 점을 0.19 px밖에 움직이지 않지만 r = 0.5에서는 18.8 px 움직입니다. distortion은 이미지 구석에 몰려 있습니다. <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>
+@@ 92
+실제 렌즈는 ray를 조금 휘게 하고, 이미지 가장자리에서 가장 많이 휩니다. distortion은 normalized 좌표 x′ = X/Z, y′ = Y/Z에서 모델링하며, r² = x′² + y′²입니다. <strong>Radial distortion</strong>(방사 왜곡)은 반지름에 다항식을 곱합니다. <strong>tangential distortion</strong>(접선 왜곡)은 렌즈가 센서와 완전히 평행하지 않을 때 생기는 작은 이동을 더합니다 <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>:
+@@ 93
+그다음은 앞에서와 같이 u = f<sub>x</sub>·x″ + c<sub>x</sub>, v = f<sub>y</sub>·y″ + c<sub>y</sub>입니다. OpenCV는 계수를 (k₁, k₂, p₁, p₂, k₃) 순서로 저장합니다. Zhang의 렌즈로 계산해 보면, r = 0.5에서 radial 배율은 1 − 0.228·0.25 + 0.190·0.0625 = 0.9549이므로 점이 중심 쪽으로 0.5 × 0.0451 × 832.5 ≈ 18.8 px 움직입니다. 또한 fitting한 radial 곡선은 단조여야 합니다. 곡선이 되돌아 꺾이면, 이미지 중심이 멀쩡해 보여도 OpenCV는 이를 calibration 실패로 봅니다 <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>.
+@@ 94 attr
+Zhang의 calibration 방법. 왼쪽: 평평한 checkerboard 하나를 서로 다른 세 가지 pose로 촬영한 모습. 가운데: 네 단계. 코너를 검출하고, view마다 homography를 fitting하고, 세 개 이상의 view에서 K를 풀고, reprojection error를 최소화해 전체를 다듬습니다. 오른쪽: Zhang의 실제 결과. focal length 832.50, 832.53 px, principal point (303.96, 206.59), k1 = -0.228, k2 = 0.190, RMS 오차 0.335 px (closed form은 0.881 px). 그 아래에는 검출된 코너와 모델이 reprojection한 코너, 그리고 둘 사이의 residual.
+@@ 95
+=
+@@ 96
+=
+@@ 97
+=
+@@ 98
+평평한 보드 하나, pose ≥ 3개
+@@ 99
+1 · 코너 검출
+@@ 100
+모든 이미지에서 sub-pixel로
+@@ 101
+2 · homography H fitting
+@@ 102
+view마다 K에 대한 식 2개
+@@ 103
+3 · K 풀기
+@@ 104
+view 3개면 충분 (SVD)
+@@ 105
+4 · K, k₁, k₂, pose 다듬기
+@@ 106
+reprojection error 최소화
+@@ 107
+Zhang의 실제 카메라
+@@ 108
+이미지 5장, 640 × 480
+@@ 109
+=
+@@ 110
+=
+@@ 111
+=
+@@ 112
+○ 모델
+@@ 113
++ 검출
+@@ 114
+Zhang의 방법에는 평평한 인쇄 보드를 몇 가지 pose로 찍은 사진만 있으면 됩니다(주황색 고리: 여러 view에 걸쳐 추적한 코너 하나). 각 view의 homography가 K에 대한 식 두 개를 주고, view 세 개면 K가 정해지며, 마지막 least-squares 보정이 reprojection error를 최소화합니다. 논문의 실제 실험에서 그 오차는 0.335 px RMS였습니다. <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>
+@@ 115
+K, k₁, k₂는 어떻게 잴까요? <strong>Camera calibration</strong>(카메라 보정)은 알려진 패턴을 찍은 이미지에 이 값들을 fitting합니다. Zhang의 방법에서는 평평하게 인쇄한 checkerboard를 몇 가지 방향으로 놓고 촬영합니다 <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>. 평면은 3×3 <strong>homography</strong> H = K[r₁ r₂ t]를 통해 이미지로 옮겨지고, r₁과 r₂가 orthonormal이므로 view마다 K에 대한 식이 두 개씩 나옵니다. view 세 개면 충분하고, skew가 0임을 알고 있으면 두 개로도 됩니다. 그다음 k₁과 k₂는 linear least-squares fitting으로 구하고, 마지막에 <strong>reprojection error</strong>(재투영 오차)를 최소화해 모든 값을 함께 다듬습니다. reprojection error는 검출된 각 코너와 모델이 예측한 위치 사이의 픽셀 거리입니다.
+@@ 116
+Zhang의 실제 실험(6 mm 렌즈를 단 640 × 480 카메라, 코너 256개짜리 보드를 찍은 이미지 5장)에서 보정을 거친 fitting은 0.335 px RMS에 도달했고, closed form만으로는 0.881 px였습니다 <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>. OpenCV의 튜토리얼은 보드 이미지를 적어도 10장 찍으라고 하며 <a class="src" href="https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html">OpenCV tutorial</a>, OpenCV의 <code>calibrateCamera</code>는 전체 RMS reprojection error를 반환합니다 <a class="src" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 2025</a>.
+@@ 117
+더 깊이 (선택): view마다 식 두 개
+@@ 118
+H = [h₁ h₂ h₃] = λ·K[r₁ r₂ t]라고 씁니다. 그러면 r₁ = K⁻¹h₁/λ, r₂ = K⁻¹h₂/λ이고, 두 사실 r₁ᵀr₂ = 0과 ‖r₁‖ = ‖r₂‖는 다음 식이 됩니다
+@@ 119
+=
+@@ 120
+B는 대칭이므로 서로 다른 성분이 6개이고, scale을 제외하고 정해집니다. view n개를 쌓으면 V·b = 0이 되고, V의 크기는 2n × 6입니다. 해는 V의 가장 작은 singular value에 대응하는 right singular vector이며, B에서 K를 다시 읽어 냅니다. Zhang의 시뮬레이션에서는 오차가 코너 noise에 선형으로 커지고, 카메라에 대해 약 45° 돌린 보드가 가장 잘 작동한다는 것도 확인됐습니다 <a class="src" href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang 2000</a>.
+@@ 121
+4. Stereo: disparity에서 depth 구하기
+@@ 122 attr
+위: baseline B = 50 mm만큼 떨어진 rectified 카메라 두 대, 그 앞쪽 거리 f에 있는 image plane, depth Z에 있는 점 P. 점은 왼쪽 이미지의 u_L, 오른쪽 이미지의 u_R에 떨어지고, 두 이미지 행을 겹치면 disparity d = u_L − u_R = f B / Z가 보입니다. 아래: D435의 disparity 1픽셀마다 눈금을 하나씩 찍은 0–5 m depth 자. 눈금은 카메라 가까이에서 촘촘하고 멀어질수록 벌어집니다. 1픽셀은 1 m에서 depth 4.7 cm, 4 m에서 75 cm에 해당합니다.
+@@ 123
+왼쪽
+@@ 124
+오른쪽
+@@ 125
+=
+@@ 126
+왼쪽 이미지
+@@ 127
+오른쪽 이미지
+@@ 128
+disparity 1픽셀마다 눈금 하나 (D435, 848 px 기준: f·B = 21.2 px·m)
+@@ 129
+=
+@@ 130
+=
+@@ 131
+=
+@@ 132
+=
+@@ 133
+=
+@@ 134
+=
+@@ 135
+1 m에서: 1 px ≈ 4.7 cm
+@@ 136
+4 m에서: 1 px ≈ 75 cm
+@@ 137
+위: rectified stereo. 점은 왼쪽 이미지의 u<sub>L</sub>, 오른쪽 이미지의 u<sub>R</sub>에 떨어집니다. 두 행을 겹치면 이동량 d = u<sub>L</sub> − u<sub>R</sub>가 보이고, 점이 멀어질수록 이 값은 줄어듭니다. 아래: RealSense D435의 disparity 1픽셀마다 눈금을 하나씩 찍었습니다. 눈금은 카메라 가까이에서 촘촘하고 멀어질수록 벌어집니다. 1픽셀은 1 m에서 depth 4.7 cm, 4 m에서 75 cm에 해당합니다. <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a>
+@@ 138
+두 눈은 조금 다른 위치에서 보기 때문에, 가까운 것은 먼 것보다 두 시야 사이에서 더 많이 이동합니다. <strong>Stereo</strong> vision은 이 이동을 depth로 바꿉니다. 두 카메라는 <strong>baseline</strong>(기준선) B만큼 떨어져 있고, 이미지 행이 서로 맞도록 <strong>rectified</strong>(평행화)되어 있습니다. depth Z에 있는 점은 왼쪽 이미지의 u<sub>L</sub> = f·X/Z + c, 오른쪽 이미지의 u<sub>R</sub> = f·(X − B)/Z + c에 떨어집니다. 둘을 빼면:
+@@ 139
+연필을 팔 길이만큼 앞에 들고 한쪽 눈으로 봤다가 다른 쪽 눈으로 봐요. 연필이 옆으로 폴짝 뛰어요. 코앞으로 가져오면 훨씬 많이 뛰어요. stereo 카메라도 눈이 두 개고, 이 뜀을 픽셀로 재요. 크게 뛰면 가깝고, 아주 조금 뛰면 멀어요. 아주 먼 곳에서는 뜀이 너무 작아서, 재다가 조금만 실수해도 거리가 크게 달라져요.
+@@ 140
+이동량 d가 <strong>disparity</strong>(시차)입니다. disparity를 재려면 두 이미지에서 같은 patch를 찾아야 하는데, 아무 무늬 없는 벽에서는 이 일이 실패합니다. 결과는 얼마나 정밀할까요? Z = f·B/d를 미분합니다:
+@@ 141
+=
+@@ 142
+matching 오차 δd는 픽셀의 몇 분의 1 수준이므로, depth 오차는 거리의 제곱으로 커집니다. 두 배 멀어지면 오차는 네 배입니다. RealSense는 바로 이 식을 공개하며 δd를 "subpixel" 정확도라고 부릅니다 <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a>. 848 × 480의 D435(f = 424 px, B = 50 mm, δd = 0.08 px)에서 f·B = 21.2 px·m입니다. 2 m에서 disparity는 10.6 px이고 δZ = 4 × 0.08 / 21.2 m = 15.1 mm로, 제품 페이지의 "2 m에서 &lt;2%" 안에 듭니다 <a class="src" href="https://realsenseai.com/products/depth-camera-d435i/">RealSense D435i</a>.
+@@ 143
+직접 해 보기: baseline을 넓히거나 f를 올리면 오차 곡선이 완만해집니다. 점을 Min-Z보다 가까이 밀면 depth가 사라집니다. preset 버튼은 두 해상도의 D435와 ZED 2i급 카메라를 비교합니다.
+@@ 144
+눈여겨볼 점: 기본값(B = 50 mm, f = 424 px, δd = 0.08 px, Z = 1 m)에서 disparity는 21.20 px이고 δZ = 3.77 mm(0.38%)입니다. δZ는 1 / 2 / 4 m에서 3.77 / 15.1 / 60.4 mm로, Z가 두 배가 될 때마다 네 배로 커집니다. Min-Z ≈ f·B/126 = 168 mm입니다.
+@@ 145
+최소 거리는 왜 있을까요? matcher는 제한된 범위의 disparity만 탐색합니다. RealSense D4 칩은 126 px까지이고, Z = f·B/d는 d가 가장 클 때 가장 작습니다. white paper의 식 Min-Z = f·B/126은 폭 848 px에서 168 mm를 주지만, datasheet 표에는 이 모드가 195 mm로 나와 있으니 약 17–20 cm로 잡으면 됩니다 <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a> <a class="src" href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">RealSense datasheet</a>. 어느 손잡이를 돌려도 가까운 쪽과 먼 쪽을 맞바꾸게 됩니다. 폭 1280 px에서는 f가 640 px로 올라가 2 m에서의 δZ는 10.0 mm로 줄지만 Min-Z는 254 mm로 올라갑니다.
+@@ 146
+Stereolabs의 ZED 2 페이지에는 이제 baseline이 120 mm인 ZED 2i가 나옵니다 <a class="src" href="https://www.stereolabs.com/products/zed-2">Stereolabs 2026</a>. f ≈ 448 px로 보면(공개된 수치가 아니라 110° "max" field of view에서 우리가 추정한 값입니다) D435보다 f·B가 2.5배 크고, 같은 δd에서 오차는 2.5배 작습니다. 2 m에서 5.95 mm입니다.
+@@ 147
+5. Depth 카메라: active stereo, structured light, time of flight
+@@ 148 attr
+세 가지 depth 카메라 구조를 나란히 놓은 그림. Active stereo: 적외선 카메라 두 대와 그 사이의 점 projector. 두 카메라가 같은 투사 점을 보고 triangulation합니다. Structured light: projector 하나와 카메라 하나. 줄무늬가 솟은 블록 위에서 휩니다. Time of flight: emitter와 센서가 나란히 있습니다. 나가는 파동과 돌아오는 파동의 위상이 다르고, 점선 경로는 옆 벽에서 튕긴 빛이 실제보다 멀게 읽히는 경우를 보여 줍니다.
+@@ 149
+=
+@@ 150
+=
+@@ 151
+=
+@@ 152
+두 카메라 triangulation
+@@ 153
+IR 점이 texture를 더함
+@@ 154
+=
+@@ 155
+오차가 Z²로 증가
+@@ 156
+카메라 + 알려진 패턴
+@@ 157
+줄무늬가 형상 따라 휨
+@@ 158
+stereo처럼 triangulation
+@@ 159
+햇빛에 묻힐 수 있음
+@@ 160
+빛의 왕복 시간: Z = c·t/2
+@@ 161
+위상차 측정
+@@ 162
+=
+@@ 163
+multipath면 더 멀게 읽힘
+@@ 164
+depth 카메라가 Z를 얻는 세 가지 방법입니다. active stereo와 structured light는 triangulation을 쓰므로(빨간 점에서 만나는 파란 선) 오차가 Z²로 커집니다. time of flight는 빛의 시간 자체를 재므로 오차가 거의 일정하지만, 두 번째 표면에서 튕긴 빛(빨간 점선)은 더 긴 경로를 지나 실제보다 멀게 읽힙니다. <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>
+@@ 165
+<strong>RGB-D 카메라</strong>는 컬러 이미지와 depth 이미지를 짝지어 내놓으며, 픽셀마다 Z가 하나씩 있습니다. 주류 기술은 세 가지입니다 <a class="src" href="https://manipulation.csail.mit.edu/pose.html">Tedrake 2025</a>:
+@@ 166
+<strong>Active stereo</strong>는 stereo에 적외선 점 projector를 더한 것입니다(RealSense D4xx는 850 nm). 점은 texture가 적은 장면의 depth를 개선하며, 점이 없어도 두 카메라는 일반 stereo로 작동합니다. 실외가 그런 예입니다 <a class="src" href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">RealSense datasheet</a>.
+@@ 167
+<strong>Structured light</strong>는 카메라 하나와, 패턴을 미리 아는 projector 하나를 씁니다. projector가 두 번째 카메라 역할을 하므로, 똑같은 triangulation과 똑같은 Z² 오차가 적용됩니다.
+@@ 168
+<strong>Time of flight (ToF)</strong> 카메라는 변조된 근적외선을 장면 전체에 비추고, 돌아오는 파동이 얼마나 지연됐는지 픽셀마다 측정합니다. 지금은 단종된 Azure Kinect가 이 <strong>amplitude-modulated continuous wave (AMCW)</strong> 방식을 썼습니다. narrow 모드에서 0.5–3.86 m, random error σ ≤ 17 mm, systematic error는 11 mm + 거리의 0.1% 미만이었습니다. 단, "multi-path 간섭이 없는 경우"입니다 <a class="src" href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/hardware-specification">Microsoft 2026</a>.
+@@ 169 attr
+0–5 m 거리에 따른 depth 오차(밀리미터). D435 stereo 곡선은 Z 제곱으로 올라가 4.6 m 근처에서 차트를 벗어납니다. ZED 2i급 stereo 곡선은 더 천천히 올라 5 m에서 37 mm입니다. ToF 카메라의 systematic 상한은 0.5–3.86 m에서 11.5–15 mm 사이에 머뭅니다. LiDAR 두 개는 평평한 선입니다. VLP-16은 30 mm, OS1은 12.5 mm이고 차트 밖으로 훨씬 멀리 이어집니다.
+@@ 170
+depth 오차 (mm)
+@@ 171
+거리 Z (m)
+@@ 172
+D435 stereo, 848 px: ∝ Z²
+@@ 173
+ZED 2i급 stereo: ∝ Z²
+@@ 174
+ToF 카메라: &lt; 11 mm + 0.1%
+@@ 175
+VLP-16 LiDAR: ±3 cm, 100 m까지
+@@ 176
+=
+@@ 177
+거리에 따른 depth 오차로, 각 제조사가 밝힌 수치입니다. stereo 오차는 Z²로 커집니다(848 px의 D435, 같은 δd를 쓴 ZED 2i급 카메라). ToF 카메라의 systematic 상한과 두 LiDAR의 정확도는 거의 일정하며, LiDAR 선은 90–100 m까지 이어집니다. 수치의 종류가 서로 다르므로(RMS 오차, 상한, 전형적 정확도) 정확한 교차점이 아니라 곡선의 모양을 비교하세요. <a class="src" href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">RealSense white paper</a> <a class="src" href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/depth-camera">Microsoft 2026</a> <a class="src" href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">Velodyne 2015</a> <a class="src" href="https://data.ouster.io/downloads/datasheets/datasheet-rev8-v4p0-os1.pdf">Ouster 2026</a>
+@@ 178
+두 계열은 거리에 따라 다르게 나빠집니다. triangulation은 1/Z로 줄어드는 disparity로 나누므로 오차가 Z²로 커집니다. timing은 Z에 비례해 커지는 지연을 재고, 고정된 시간 오차는 고정된 거리 오차입니다. 그래서 depth 카메라는 grasp이나 가까운 장애물을 다루는 처음 몇 미터에, LiDAR는 먼 영역에 어울립니다.
+@@ 179
+stereo는 두 눈으로 거리를 어림하는 것과 같아요. 바늘에 실을 꿸 때는 아주 훌륭하지만, 산이 10 km 떨어졌는지 12 km 떨어졌는지는 전혀 몰라요. time of flight는 절벽에 대고 소리치고 메아리가 돌아오는 시간을 재는 것과 같아요. 스톱워치가 조금 틀리면, 절벽이 가깝든 멀든 똑같은 거리만큼 틀려요.
+@@ 180
+6. LiDAR와 point cloud
+@@ 181 attr
+왼쪽, 옆에서 본 모습: VLP-16이 −15도에서 +15도까지 2도 간격으로 beam 16개를 10 m 떨어진 벽에 쏩니다. 이웃한 ring은 349 mm 떨어져 맺힙니다. 오른쪽: 같은 벽을 정면에서 본 모습으로, 1 m 정사각형 안에 촘촘한 점이 세 줄 있습니다. ring을 따라서는 35 mm, ring 사이는 349 mm 간격입니다. 아래: 100 m는 왕복 667 ns, 시간 오차 1 ns는 15 cm에 해당합니다.
+@@ 182
+=
+@@ 183
+beam 16개
+@@ 184
+=
+@@ 185
+ring 2°
+@@ 186
+간격
+@@ 187
+벽까지 10 m
+@@ 188
+정면에서 본 벽
+@@ 189
+ring 방향 35 mm 간격
+@@ 190
+ring 사이 349 mm
+@@ 191
+=
+@@ 192
+시간 1 ns ↔ 15 cm
+@@ 193
+=
+@@ 194
+VLP-16은 ±15° 범위에 2° 간격으로 beam 16개를 쏘면서 head를 회전시킵니다. 10 m에서 이웃한 ring은 349 mm 떨어져 있지만, ring을 따라 놓인 point는 35 mm 간격밖에 되지 않습니다(600 RPM에서 0.2° 간격). LiDAR cloud는 ring 방향으로 촘촘하고 ring을 가로지르는 방향으로 성깁니다. <a class="src" href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">Velodyne manual</a>
+@@ 195
+<strong>LiDAR</strong>(light detection and ranging)는 레이저 pulse가 목표까지 갔다 돌아오는 시간을 잽니다. Velodyne의 매뉴얼은 간단히 설명합니다. 전체 비행 시간을 반으로 나눈 뒤 공기 중 빛의 속도를 곱합니다 <a class="src" href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">Velodyne manual</a>:
+@@ 196
+=
+@@ 197
+회전식 LiDAR는 레이저–검출기 쌍 여러 개를 rotor에 쌓은 것입니다. Velodyne VLP-16은 수직 field of view 30°에 16개 채널을 갖고, 5–20 Hz로 회전하며, 최대 100 m까지 전형적으로 ±3 cm 정확도로 측정합니다 <a class="src" href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">Velodyne 2015</a>. 기본값 600 RPM에서 방위각 step은 0.2°입니다. 1800 step × 16 beam = 1회전당 28,800 point이고, 초당 10회전이면 약 288,000 points/s로, 매뉴얼의 single-return 모드 수치 289,344 points/s에 가깝습니다 <a class="src" href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">Velodyne manual</a>. 더 새로운 Ouster OS1은 더 촘촘하고 더 정밀합니다:
+@@ 198
+사양
+@@ 199
+=
+@@ 200
+=
+@@ 201
+채널 수
+@@ 202
+32, 64 또는 128
+@@ 203
+수직 field of view
+@@ 204
+30° (±15°), 2° 간격
+@@ 205
+측정 거리
+@@ 206
+최대 100 m
+@@ 207
+반사율 10%에서 90 m, 80%에서 170 m
+@@ 208
+정확도
+@@ 209
+전형적으로 ±3 cm
+@@ 210
+±1.25 cm (Lambertian 표적)
+@@ 211
+초당 point 수
+@@ 212
+=
+@@ 213
+최대 10,485,760
+@@ 214
+회전 속도
+@@ 215
+=
+@@ 216
+=
+@@ 217
+레이저
+@@ 218
+=
+@@ 219
+=
+@@ 220
+거리 수치는 주의해서 읽어야 합니다. OS1 datasheet는 반사율 10%에서 90 m, 80%에서 170 m라고 하지만, Ouster 제품 페이지는 250 m와 45° field of view를 내세웁니다. 제품군을 묶어 다루는 Ouster의 현재 "VLP-16" 페이지에는 원래 datasheet의 100 m 대신 200 m가 나와 있습니다. 표는 datasheet를 인용합니다 <a class="src" href="https://data.ouster.io/downloads/datasheets/datasheet-rev8-v4p0-os1.pdf">Ouster 2026</a> <a class="src" href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">Velodyne 2015</a>.
+@@ 221
+직접 해 보기: 각도 step을 0.2°로 두면(600 RPM의 VLP-16) 확대한 벽이 점으로 채워집니다. noise를 올리면 point가 벽 밖으로 흩어지고, max range를 줄이면 beam이 아무것도 돌려주지 못합니다. 로봇을 L자 방의 위쪽 구역으로 드래그해 보세요.
+@@ 222
+눈여겨볼 점: 기본값(1° step, σ = 2 cm, max range 8 m)에서 beam 360개 중 355개가 돌아오고 5개는 아무것도 돌려주지 않습니다. 가장 가까운 벽은 2.50 m 거리에 있고, 7.50 m 떨어진 벽에서는 point가 13.1 cm 간격으로 찍힙니다(r·Δθ). 0.2°에서는 이 간격이 2.6 cm로 줄어듭니다.
+@@ 223
+돌아오지 않는 beam 5개는 8.74 m 떨어진 먼 모서리 (10, 0)을 향하며, 8 m 한계를 넘습니다. return 하나하나가 3-D point이고, scan의 point들이 모여 <strong>point cloud</strong>(점군)를 이룹니다. depth 카메라는 <strong>organized point cloud</strong>를 줍니다. H × W 격자에 픽셀마다 point가 하나씩 있어, 각 point의 이웃을 공짜로 알 수 있습니다. 848 × 480, 30 fps의 D435는 프레임당 최대 407,040 point, 초당 약 1,220만 point를 냅니다. 회전식 LiDAR는 레이저마다 ring 하나를 줍니다. 1회전당 2048 sample, 10 Hz의 OS1-128은 초당 262만 point를 냅니다(datasheet 수치 기준). 흔한 첫 단계는 cloud를 잘라 내고, 솎아 내고, 바닥을 제거하고, 남은 것을 물체 단위로 묶는 것입니다. <a href="#d10">Day 10</a>에서는 연속된 cloud를 정합해 지도를 만듭니다.
+@@ 224
+7. 픽셀에서 물체로: box, IoU, NMS, mAP
+@@ 225 attr
+왼쪽: detection box 두 개, score 0.95의 A1과 score 0.60의 A4. 겹치는 영역은 16,500 제곱픽셀, union은 44,000이므로 IoU = 0.375로 0.5보다 낮아 NMS가 A4를 유지합니다. 오른쪽: threshold 0.5로 NMS를 적용한 뒤의 precision–recall 계단으로, recall 1까지 precision 1이고 면적은 1.000입니다. threshold 0.2에서는 recall 0.667에서 멈추고 면적은 0.663입니다.
+@@ 226
+=
+@@ 227
+=
+@@ 228
+=
+@@ 229
+0.5 미만이므로
+@@ 230
+NMS가 A4 유지
+@@ 231
+=
+@@ 232
+=
+@@ 233
+=
+@@ 234
+=
+@@ 235
+왼쪽: 아래 위젯에 나오는 detection 두 개의 IoU입니다. A1과 A4는 union 44,000 px² 중 16,500 px²가 겹쳐 IoU = 0.375입니다. 오른쪽: NMS를 0.5와 0.2로 적용한 뒤의 precision–recall입니다. AP50은 각 계단 아래 면적으로 1.000과 0.663입니다. <a class="src" href="https://cocodataset.org/dataset/detection-eval.htm">COCO</a>
+@@ 236
+<strong>object detector</strong>(물체 검출기)는 물체 후보마다 픽셀 단위의 box (x₁, y₁, x₂, y₂), class label, confidence score를 출력하는 네트워크입니다. 날것의 detector는 물체 하나에 겹치는 box를 여러 개 내놓으므로, 두 도구로 출력을 정리하고 채점합니다. <strong>Intersection over union (IoU)</strong>는 두 box가 얼마나 일치하는지를 측정합니다:
+@@ 237
+=
+@@ 238
+두 box가 같으면 1이고, 닿지 않으면 0입니다. <strong>Non-maximum suppression (NMS)</strong>는 중복을 greedy하게 제거합니다. box를 score 순으로 정렬해 가장 좋은 것을 남기고, 그 box와의 IoU가 threshold를 넘는 나머지 box를 모두 지운 뒤, 남은 것으로 반복합니다.
+@@ 239
+직접 해 보기: 처음부터 버튼을 누른 다음 한 step 버튼을 눌러 라운드마다 무슨 일이 일어나는지 보세요. 그다음 threshold를 움직여 보세요. 0.20에서는 실제 두 번째 컵인 B2가 B1의 "중복"으로 삭제되고, 0.80에서는 중복인 A2가 살아남습니다. 아무 box 두 개를 눌러 비교해 보세요.
+@@ 240
+눈여겨볼 점: 기본 threshold 0.50에서 NMS는 box 5개(A1, B1, B2, A4, C1)를 남기고 A2, A3, B3을 억제합니다. IoU(A1, A4) = 16,500 / 44,000 = 0.375로 0.5보다 낮아 중복인 A4가 살아남습니다. 남은 box들의 점수는 여전히 AP50 = 1.000(TP 3개, FP 2개), COCO AP@[.5:.95] = 0.866입니다.
+@@ 241
+detector는 어떻게 채점할까요? detection을 score 순으로 내려가면서 각각을 아직 매칭되지 않은 ground-truth box 중 IoU ≥ τ인 것에 매칭합니다. 매칭되면 <strong>true positive</strong>(TP), 그 외는 <strong>false positive</strong>(FP)입니다. 누적 precision(지금까지의 TP ÷ 지금까지의 detection)과 recall(지금까지의 TP ÷ ground-truth box 수)이 곡선을 그리고, 그 아래 면적이 <strong>average precision (AP)</strong>입니다. class별로 평균하면 <strong>mean average precision (mAP)</strong>입니다. COCO는 IoU threshold 열 개(0.50부터 0.95까지 0.05 간격)와 80개 class에 대해 평균하며, AP와 mAP를 구분하지 않습니다. AP50만 쓰는 것은 더 오래된 PASCAL VOC 지표입니다 <a class="src" href="https://cocodataset.org/dataset/detection-eval.htm">COCO</a>.
+@@ 242
+위젯을 보면 두 숫자가 모두 왜 중요한지 알 수 있습니다. 위젯의 false positive 두 개는 모든 true positive보다 순위가 낮아 AP50은 1.000을 유지합니다. τ = 0.90에서는 B2의 box(컵과의 IoU 0.89)가 더 이상 인정되지 않고, 0.95에서는 아무것도 인정되지 않아 COCO 평균이 0.866으로 내려갑니다. 공격적인 NMS threshold 0.20은 실제 컵 B2를 지웁니다. recall은 0.667로, AP50은 0.663으로 떨어집니다.
+@@ 243
+8. Foundation model: segment, ground, pose, depth
+@@ 244 attr
+로봇 팔을 위한 open-vocabulary pipeline. RGB 이미지와 prompt red mug가 open-vocabulary detector(Grounding DINO 52.5 AP, LVIS에서 OWL-ViT 34.6 AP)로 들어가 box가 나옵니다. box는 segmenter(11억 개 mask로 학습한 SAM, 43.8 FPS의 SAM 2)의 prompt가 되어 mask를 냅니다. mask와 RGB-D 카메라의 metric depth가 FoundationPose로 들어가 약 32 Hz로 6-DoF pose를 추적하고, 이 pose가 Day 7의 grasp 목표가 됩니다. 곁가지인 Depth Anything V2는 relative depth만 줍니다.
+@@ 245
+로봇 팔용 open-vocabulary pipeline (2026년 10월 기준)
+@@ 246
+RGB 이미지
+@@ 247
+=
+@@ 248
+=
+@@ 249
+1 · text → box
+@@ 250
+=
+@@ 251
+=
+@@ 252
+=
+@@ 253
+=
+@@ 254
+=
+@@ 255
+=
+@@ 256
+=
+@@ 257
+=
+@@ 258
+=
+@@ 259
+relative depth만
+@@ 260
+파라미터 25 M–1.3 B개
+@@ 261
+RGB-D 카메라
+@@ 262
+=
+@@ 263
+stereo 또는 ToF
+@@ 264
+4 · grasp
+@@ 265
+=
+@@ 266
+각 단계는 pretrained 네트워크이지만,
+@@ 267
+미터 값은 여전히 depth 센서에서 옵니다.
+@@ 268
+2026년 10월 기준으로 흔히 쓰는 open-vocabulary 연쇄입니다. text prompt가 box가 되고, box가 mask가 되고, mask와 metric depth가 gripper가 쓸 수 있는 6-DoF pose가 됩니다. 단일 이미지 depth 네트워크(점선 갈래)는 relative depth만 줍니다. 수치는 각 논문의 대표 결과입니다. <a class="src" href="https://arxiv.org/abs/2303.05499">Liu 2023</a> <a class="src" href="https://arxiv.org/abs/2408.00714">Ravi 2024</a> <a class="src" href="https://arxiv.org/abs/2312.08344">Wen 2024</a>
+@@ 269
+고전적인 detector는 고정된 class 목록만 압니다. 2022년 이후 대규모 pretrained 모델 덕분에 인식을 prompt로 제어할 수 있게 됐습니다. 알아 둘 만한 종류는 네 가지입니다(2026년 10월 기준):
+@@ 270
+<strong>Promptable segmentation</strong>: SAM은 point, box, 대략적인 mask를 픽셀 mask로 바꾸며, 모호함에 대처하기 위해 prompt마다 후보 3개를 돌려줍니다. 1,100만 장의 이미지에서 얻은 11억 개 mask로 학습했습니다 <a class="src" href="https://arxiv.org/abs/2304.02643">Kirillov 2023</a>. SAM 2는 streaming memory로 비디오를 지원하며, Hiera-B+ 버전은 A100에서 43.8 FPS로 동작합니다 <a class="src" href="https://arxiv.org/abs/2408.00714">Ravi 2024</a>. SAM은 물체의 윤곽을 그릴 뿐 이름을 붙이지는 않습니다.
+@@ 271
+<strong>Open-vocabulary detection</strong>: text를 넣으면 box가 나옵니다. Grounding DINO는 COCO로 학습하지 않고도 COCO에서 52.5 AP를 기록하며 <a class="src" href="https://arxiv.org/abs/2303.05499">Liu 2023</a>, OWL-ViT는 LVIS에서 zero-shot으로 34.6 AP를 기록합니다 <a class="src" href="https://arxiv.org/abs/2205.06230">Minderer 2022</a>.
+@@ 272
+<strong>Novel-object pose</strong>: FoundationPose는 학습한 적 없는 물체에 대해 RGB-D에 더해 CAD 모델 또는 참조 이미지 약 16장이 필요합니다. 약 1.3 s에 6-DoF pose를 찾고, 이후 RTX 3090에서 약 32 Hz로 추적합니다 <a class="src" href="https://arxiv.org/abs/2312.08344">Wen 2024</a>. <a href="#d7">Day 7</a>의 grasp planner에 필요한 입력이 바로 이것입니다.
+@@ 273
+<strong>Monocular depth</strong>: Depth Anything V2는 이미지 한 장에서 depth를 예측하지만, 결과는 상대적인 "affine-invariant inverse depth"입니다. 미터 값을 얻으려면 fine-tuning이나 depth 센서가 필요합니다 <a class="src" href="https://arxiv.org/abs/2406.09414">Yang 2024</a>.
+@@ 274
+이들을 이어 붙이면 로봇은 머그컵 전용 학습 없이도 "the red mug"를 대상으로 행동할 수 있습니다. vision-language model은 물체 이름을 말하는 데서 나아가 지시 전체를 따르는 단계로 한 걸음 더 갑니다. <a href="#d14">Day 14</a>에서 다시 다룹니다.
+@@ 275
+"픽셀 단위 focal length는 렌즈로 정해진다." → 해상도에 비례합니다. D435는 폭 848 px에서 424 px, 폭 1280 px에서 640 px입니다.
+@@ 276
+"Stereo depth 오차는 고정된 퍼센트다." → Z²로 커집니다. 2 m에서 15.1 mm, 4 m에서 60.4 mm입니다. "2 m에서 &lt;2%" 같은 사양은 한 거리에서만 성립합니다.
+@@ 277
+"baseline은 넓을수록 좋다." → 먼 거리의 오차는 줄지만 Min-Z(f·B/126)가 커지고, depth가 없는 이미지 가장자리 띠도 넓어집니다.
+@@ 278
+"NMS threshold를 높이면 box가 더 많이 지워진다." → 반대입니다. box는 IoU가 threshold를 넘을 때만 지워지므로, 0.5에서는 box 5개가 남고 0.7에서는 6개가 남습니다.
+@@ 279
+"reprojection error가 낮으면 좋은 calibration이다." → 단조가 아닌 distortion fitting은 중심 부근에서 멀쩡해 보여도 실패일 수 있습니다.
+@@ 280
+"Monocular depth 네트워크는 미터 값을 준다." → Depth Anything V2는 relative inverse depth를 출력하며, scale은 다른 곳에서 가져와야 합니다.
+@@ 281 attr
+치트 시트 타일 여섯 장. Pinhole camera: u = f_x X/Z + c_x, lambda [u v 1] = K [R | t] [X Y Z 1], K에는 f_x, f_y, c_x, c_y, s가 들어 있고 pose는 숫자 6개이며 Z로 나누면 depth가 사라집니다. 실제 렌즈: radial 1 + k1 r^2 + k2 r^4 + k3 r^6, tangential p1, p2, Zhang의 방법은 평평한 보드의 view 3개 이상이 필요하며 논문에서 0.335 px RMS. Stereo: Z = f B / d, 오차 Z^2 delta d / (f B), 거리가 두 배면 네 배, D435는 1, 2, 4 m에서 3.8, 15, 60 mm, Min-Z 약 17–20 cm. 빛의 시간 재기: range = c t / 2, 100 m는 667 ns, 오차는 거의 일정, VLP-16은 beam 16개, 100 m, 플러스마이너스 3 cm, OS1은 beam 32–128개, 플러스마이너스 1.25 cm. Detection: box, class, score, IoU, NMS, IoU 0.50–0.95에 대한 COCO AP. Foundation model: Grounding DINO 또는 OWL-ViT로 text에서 box, SAM으로 box에서 mask, FoundationPose로 mask와 depth에서 pose, Depth Anything V2로 이미지 한 장에서 relative depth.
+@@ 282
+=
+@@ 283
+u = f<tspan dy="3" font-size="11">x</tspan><tspan dy="-3">·X/Z + c</tspan><tspan dy="3" font-size="11">x</tspan><tspan dy="-3">  (닮은 삼각형)</tspan>
+@@ 284
+K: intrinsics 5개 · [R | t]: 6 DoF pose
+@@ 285
+÷ Z로 depth 소실: 픽셀 = ray
+@@ 286
+실제 렌즈
+@@ 287
+=
+@@ 288
+tangential: p₁, p₂ (기운 렌즈)
+@@ 289
+Zhang: 평평한 보드 view ≥ 3개
+@@ 290
+보정 fitting: 0.335 px RMS (논문)
+@@ 291
+=
+@@ 292
+δZ ≈ Z²·δd / (f·B): 거리 2배면 ×4
+@@ 293
+D435: 1 / 2 / 4 m에서 3.8 / 15 / 60 mm
+@@ 294
+=
+@@ 295
+빛의 시간 재기: ToF와 LiDAR
+@@ 296
+=
+@@ 297
+거리에 따른 오차가 거의 일정
+@@ 298
+VLP-16: beam 16개, 100 m, ±3 cm
+@@ 299
+OS1: beam 32–128개, ±1.25 cm
+@@ 300
+Detection
+@@ 301
+물체마다: box + class + score
+@@ 302
+=
+@@ 303
+NMS: 최고 유지, IoU &gt; τ 삭제, 반복
+@@ 304
+COCO AP: IoU 0.50 … 0.95 평균
+@@ 305
+Foundation model (2026년 10월)
+@@ 306
+=
+@@ 307
+=
+@@ 308
+=
+@@ 309
+이미지 1장 → relative depth (DA V2)
+@@ 310
+오늘 내용을 한 페이지에 담았습니다. projection 하나, 오차 곡선이 서로 다른 depth 센서 두 계열, 그리고 detector 출력을 읽는 어휘입니다.
+@@ 311
+Q1. 카메라가 f = 500 px, c<sub>x</sub> = 320 px입니다. 점이 camera frame에서 X = 0.5 m, Z = 2 m에 있습니다. 이 점은 어느 열 u에 떨어질까요?
+@@ 312
+u = f·X/Z + c<sub>x</sub> = 500·0.5/2 + 320 = 125 + 320 = 445입니다. 125는 principal point로부터의 offset일 뿐이고, 570은 Z로 나누는 것을 잊은 값입니다.
+@@ 313
+Q2. 카메라를 640 × 480에서 calibration한 뒤 이제 1280 × 960으로 구동합니다. f<sub>x</sub>, c<sub>x</sub>, k₁은 어떻게 될까요?
+@@ 314
+f<sub>x</sub>와 c<sub>x</sub>는 두 배가 되고, k₁은 그대로
+@@ 315
+셋 다 두 배가 됨
+@@ 316
+변하지 않음: 모두 렌즈의 속성
+@@ 317
+f<sub>x</sub>는 두 배가 되고, c<sub>x</sub>와 k₁은 그대로
+@@ 318
+f<sub>x</sub>와 c<sub>x</sub>는 픽셀 단위이므로 이미지와 함께 커집니다. distortion 계수는 normalized 좌표에 작용하므로 그대로입니다. OpenCV 자체 예제도 320 × 240 calibration을 640 × 480에서 재사용합니다. "렌즈의 속성이다"는 빠지기 쉬운 실수입니다. 픽셀 단위 focal length는 해상도에 따라 달라집니다.
+@@ 319
+Q3. stereo 카메라의 depth noise가 1 m에서 3.8 mm입니다. 4 m에서는 대략 얼마일까요?
+@@ 320
+=
+@@ 321
+=
+@@ 322
+=
+@@ 323
+약 60 mm
+@@ 324
+δZ ≈ Z²·δd/(f·B): 거리가 네 배면 오차는 4² = 16배이므로 3.77 × 16 = 60.4 mm입니다. 15 mm는 2 m에서의 값이거나, 오차가 Z에 비례한다고 했을 때의 값입니다.
+@@ 325
+Q4. pulse를 쏜 지 667 ns 뒤에 LiDAR echo가 돌아왔습니다. 목표물까지 거리는 얼마일까요?
+@@ 326
+약 200 m
+@@ 327
+약 100 m
+@@ 328
+약 50 m
+@@ 329
+약 667 m
+@@ 330
+range = c·t/2 = (3.0 × 10⁸ m/s × 667 × 10⁻⁹ s)/2 ≈ 100 m입니다. 200 m는 빛이 갔다가 돌아온다는 것을 잊은 값입니다.
+@@ 331
+Q5. NMS IoU threshold를 0.5에서 0.7로 올립니다. 남는 box 수는 어떻게 될까요?
+@@ 332
+늘어나거나 그대로
+@@ 333
+규칙이 엄격해져 줄어듦
+@@ 334
+그대로이지만 score가 바뀜
+@@ 335
+그대로이지만 box가 줄어듦
+@@ 336
+box는 유지된 box와의 IoU가 threshold를 넘을 때만 지워지며, threshold가 높을수록 그런 일은 드물어집니다. 위젯에서는 0.5에서 5개, 0.7에서 6개가 살아남습니다. A3(A1과의 IoU 0.68)이 더는 지워지지 않기 때문입니다. NMS는 score도, box 크기도 바꾸지 않습니다.
+@@ 337
+Q6. 로봇 팔이 RGB 이미지 한 장에 Depth Anything V2를 돌려 컵까지 얼마나 손을 뻗을지 정합니다. 가장 큰 문제는 무엇일까요?
+@@ 338
+컵의 CAD 모델이 필요함
+@@ 339
+단일 이미지가 아니라 비디오에서만 작동함
+@@ 340
+프레임마다 약 1.3 s가 걸림
+@@ 341
+depth에 metric scale이 없음
+@@ 342
+Depth Anything V2는 affine-invariant inverse depth를 예측합니다. 순서와 형상은 맞지만 scale과 offset을 알 수 없습니다. metric depth를 얻으려면 fine-tuning이나 depth 센서가 필요합니다. CAD 모델과 1.3 s는 FoundationPose의 이야기입니다.
+@@ 343
+카메라는 λ[u v 1]ᵀ = K[R | t][X Y Z 1]ᵀ입니다. K에는 intrinsics(f<sub>x</sub>, f<sub>y</sub>, c<sub>x</sub>, c<sub>y</sub>, s)가, [R | t]에는 카메라의 pose가 들어 있고, Z로 나누면 depth가 사라집니다.
+@@ 344
+렌즈 distortion은 이미지 구석에서 선을 가장 많이 휘게 합니다. Zhang의 checkerboard 방법은 K, k₁, k₂를 calibration하며, 원 논문에서는 약 3분의 1 픽셀 수준까지 도달했습니다.
+@@ 345
+Stereo는 Z = f·B/d와 δZ ≈ Z²·δd/(f·B)를 줍니다. 거리가 두 배가 되면 오차는 네 배가 되고, Min-Z ≈ f·B ÷ 탐색하는 최대 disparity입니다.
+@@ 346
+Time-of-flight 카메라와 LiDAR는 빛의 시간을 재므로(range = c·t/2) 오차가 거리에 따라 거의 일정합니다. LiDAR cloud는 ring 방향으로 촘촘하고 ring을 가로지르는 방향으로 성깁니다.
+@@ 347
+Detector는 box, class, score를 출력합니다. IoU는 box를 비교하고, NMS는 중복을 지우며, COCO AP는 recall, IoU threshold, class에 걸쳐 precision을 평균합니다.
+@@ 348
+Foundation model은 인식을 prompt로 다룰 수 있게 합니다(text → box → mask → pose). 하지만 이미지 한 장에서 얻은 depth는 여전히 상대적입니다.
+@@ 349
+OpenCV. "Camera Calibration and 3D Reconstruction (calib3d)", OpenCV 4.13.0 문서, 2025. <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">docs.opencv.org</a> (2026-10-26 접속).
+@@ 350
+OpenCV. "Camera Calibration", OpenCV-Python 튜토리얼, 2025. <a href="https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html">docs.opencv.org</a> (2026-10-26 접속).
+@@ 351
+=
+@@ 352
+RealSense. "Depth Camera D435i" 제품 페이지, 2026. <a href="https://realsenseai.com/products/depth-camera-d435i/">realsenseai.com</a> (2026-10-26 접속).
+@@ 353
+RealSense. "D400 Series Product Family Datasheet", Rev 023, 2026년 3월. <a href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">PDF</a> (2026-10-26 접속).
+@@ 354
+RealSense. "Tuning depth cameras for best performance" (white paper), 2026. <a href="https://dev.realsenseai.com/docs/tuning-depth-cameras-for-best-performance/">dev.realsenseai.com</a> (2026-10-26 접속).
+@@ 355
+Stereolabs. ZED 2 / ZED 2i 제품 페이지, 2026. <a href="https://www.stereolabs.com/products/zed-2">stereolabs.com</a> (2026-10-26 접속).
+@@ 356
+Microsoft. "Azure Kinect DK hardware specifications" 및 "Azure Kinect DK depth camera" (이전 버전 문서), 2026. <a href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/hardware-specification">hardware</a>; <a href="https://learn.microsoft.com/en-us/previous-versions/azure/kinect-dk/depth-camera">depth camera</a> (2026-10-26 접속).
+@@ 357
+Ouster. "OS1 Rev8 datasheet" 및 OS1 제품 페이지, 2026. <a href="https://data.ouster.io/downloads/datasheets/datasheet-rev8-v4p0-os1.pdf">datasheet PDF</a>; <a href="https://ouster.com/products/hardware/os1-lidar-sensor">제품 페이지</a> (2026-10-26 접속).
+@@ 358
+Velodyne Lidar. "VLP-16 User Manual", Rev F (Ouster 호스팅). <a href="https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf">PDF</a> (2026-10-26 접속).
+@@ 359
+Velodyne. "Puck VLP-16" datasheet 63-9229 Rev-A, 2015 (CMU MRSD 호스팅 사본). <a href="https://mrsdprojects.ri.cmu.edu/2022teami/wp-content/uploads/sites/62/2022/03/VLP-16-Puck.pdf">PDF</a>; Ouster의 현재 제품군 페이지 <a href="https://ouster.com/products/hardware/vlp-16">ouster.com</a> (2026-10-26 접속).
+@@ 360
+COCO Consortium. "Detection Evaluation". <a href="https://cocodataset.org/dataset/detection-eval.htm">cocodataset.org</a> (2026-10-26 접속).
+@@ 361
+=
+@@ 362
+=
+@@ 363
+=
+@@ 364
+=
+@@ 365
+=
+@@ 366
+=
+@@ 367
+R. Tedrake. "Robotic Manipulation", "Geometric Pose Estimation" 장, MIT, 2025. <a href="https://manipulation.csail.mit.edu/pose.html">manipulation.csail.mit.edu</a> (2026-10-26 접속).

@@ -1,0 +1,716 @@
+@@ 1
+<span class="eyebrow">Week 1 · Day 2</span>
+@@ 2
+Where is everything? Frames &amp; rotations
+@@ 3
+After today you can build, chain and invert 4×4 transforms, say why the order of rotations matters, move between yaw-pitch-roll, axis–angle and quaternions, and explain gimbal lock and slerp.
+@@ 4
+About 90 min · Needs Day 1
+@@ 5
+Every "where" in robotics is a pose: a rotation R and a position p, packed into one 4×4 matrix T that converts coordinates from one frame to another. Chaining frames means multiplying matrices, and the frame names in between cancel. Orientation has only 3 degrees of freedom, but every 3-number description of it, yaw-pitch-roll included, has a singular spot. That is why robot software stores unit quaternions and blends them with slerp.
+@@ 6
+1. Frames: an origin and three arrows
+@@ 7 attr
+Three panels. Left: a right-handed frame with x, y and z axes and a curled arrow from x to y around z. Middle: its mirror image, a left-handed frame, with x times y equal to minus z. Right: a top view with z pointing out of the page and a counterclockwise arrow marked plus theta.
+@@ 8
+right-handed frame
+@@ 9
+its mirror image
+@@ 10
+sign of an angle
+@@ 11
+thumb
+@@ 12
+fingers curl
+@@ 13
+from x to y
+@@ 14
+right-handed:
+@@ 15
+x × y = z, det = +1
+@@ 16
+left-handed: x × y = −z
+@@ 17
+det = −1, never used
+@@ 18
+z points out of the page:
+@@ 19
++θ turns counterclockwise
+@@ 20
+Left: a right-handed frame. Curl the fingers of your right hand from x toward y and your thumb points along z. Middle: the mirror image has x × y = −z and is never used. Right: when an axis points at you, a positive turn about it is counterclockwise. <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>
+@@ 21
+Where is the cup? "Two metres ahead" means nothing until you say ahead of what. A <strong>frame</strong> (short for coordinate frame) is an origin plus three perpendicular unit arrows x̂, ŷ and ẑ. A position is three numbers measured from the origin along those arrows, so coordinates mean nothing until you name the frame.
+@@ 22
+Robotics uses <strong>right-handed</strong> frames only: x̂ × ŷ = ẑ, as in the figure, and the same rule fixes the sign of angles. ROS requires right-handed frames and SI units, so lengths are in metres and angles in radians <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>. <a href="#d1">Day 1</a> showed that a rigid body in space has 6 degrees of freedom. Today is about writing those 6 numbers down, 3 for position and 3 for orientation, and converting them between frames.
+@@ 23 attr
+Top view. The world frame W is at the origin. The robot frame B stands at (2, 0), turned 90 degrees, so its x-axis points up. A cup sits at (2, 1) in W, which is (1, 0) in B. The cup's velocity arrow points left.
+@@ 24
+cup
+@@ 25
+world
+@@ 26
+at (2, 0), turned 90°
+@@ 27
+same cup, two descriptions
+@@ 28
+point p, a place (m):
+@@ 29
+vector v, a velocity (m/s):
+@@ 30
+a point needs origin + axes;
+@@ 31
+a vector needs only the axes
+@@ 32
+One cup, two lists of numbers. It sits at (2, 1) in the world frame W but at (1, 0) in the robot frame B, which stands at (2, 0) turned 90°. Its velocity gets new numbers only because B's axes are turned. Moving an origin never changes a vector.
+@@ 33
+A <strong>point</strong> is a location, and its coordinates depend on both the origin and the axes. A <strong>vector</strong> is a displacement, a velocity or a force: an arrow with a length and a direction but no fixed starting place, so its coordinates depend only on the axes. All course long, a raised letter in front names the frame: <sup>A</sup>p means "p written in frame A's coordinates". The same cup is <sup>W</sup>p = (2, 1, 0) m in the world and <sup>B</sup>p = (1, 0, 0) m for the robot. Before the robot can mark the cup on a map, it has to turn the second list into the first. Section 4 builds the machine that does that conversion.
+@@ 34 attr
+Left: a wheeled robot with its base_link frame: x forward, y to the robot's left, z up. Right: a camera with its optical frame: z forward out of the lens, x to the right, y down.
+@@ 35
+robot body: base_link
+@@ 36
+camera: optical frame
+@@ 37
+x forward
+@@ 38
+y left
+@@ 39
+z up
+@@ 40
+z forward
+@@ 41
+x right
+@@ 42
+y down
+@@ 43
+REP 103: right-handed frames, SI units; maps use x east, y north, z up
+@@ 44
+Two conventions from REP 103. A robot body uses x forward, y to its left and z up. A camera's optical frame uses z forward out of the lens, x to the right and y down, matching image pixels, whose rows count downward. Both frames are right-handed. <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>
+@@ 45
+2. Rotation matrices: the columns are the new axes
+@@ 46 attr
+Left: a unit circle with the old x and y axes dashed and the new axes x-prime and y-prime turned by theta, with the components cos theta and sin theta marked. Right: the matrix Rz of theta drawn as three coloured columns: the new x, y and z axes.
+@@ 47
+sin θ
+@@ 48
+cos θ
+@@ 49
+x̂′ = (cos θ, sin θ, 0)
+@@ 50
+ŷ′ = (−sin θ, cos θ, 0)
+@@ 51
+ẑ′ = ẑ = (0, 0, 1), out of the page
+@@ 52
+Rz(θ) = [ x̂′  ŷ′  ẑ′ ]
+@@ 53
+−sin θ
+@@ 54
+θ = 90°: the columns become
+@@ 55
+the new x points along the old y
+@@ 56
+Each new axis, written in the old frame's coordinates, becomes one column of R<sub>z</sub>(θ). At θ = 90° the new x-axis points along the old y.
+@@ 57
+Turn a frame by θ about z. Measured in the old frame, its new x-axis is x̂′ = (cos θ, sin θ, 0), its new y-axis is ŷ′ = (−sin θ, cos θ, 0), and z stays put. Stack the three new axes side by side as columns and you have the <strong>rotation matrix</strong>:
+@@ 58
+R<sub>z</sub>(θ) = [x̂′ ŷ′ ẑ′] = <span class="mx" style="--n:3"><span>cos θ</span><span>−sin θ</span><span>0</span><span>sin θ</span><span>cos θ</span><span>0</span><span>0</span><span>0</span><span>1</span></span>
+@@ 59
+Worked: R<sub>z</sub>(90°) has columns (0, 1, 0), (−1, 0, 0) and (0, 0, 1). The recipe holds for any orientation: column i of R is the turned frame's i-th axis, written in the fixed frame's coordinates <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.2</a>.
+@@ 60 attr
+The three elementary rotations. Each panel shows a coordinate plane with the rotation axis pointing out of the page, a counterclockwise arrow, and the matrix with the four entries of the turned plane highlighted. Rx turns y toward z, Ry turns z toward x, Rz turns x toward y.
+@@ 61
+Rx(θ): y turns toward z
+@@ 62
+Ry(θ): z turns toward x
+@@ 63
+Rz(θ): x turns toward y
+@@ 64
+c = cos θ, s = sin θ; the turned plane's four entries are shaded
+@@ 65
+The three elementary rotations. Each one turns one coordinate plane and leaves its own axis alone, always in the cyclic order x → y → z → x. That order is why Ry's minus sign sits in the bottom row.
+@@ 66
+The three <strong>elementary rotations</strong> about the coordinate axes come from the same recipe, with R<sub>z</sub> as above <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.2</a>:
+@@ 67
+R<sub>x</sub>(θ) = <span class="mx" style="--n:3"><span>1</span><span>0</span><span>0</span><span>0</span><span>cos θ</span><span>−sin θ</span><span>0</span><span>sin θ</span><span>cos θ</span></span>
+@@ 68
+R<sub>y</sub>(θ) = <span class="mx" style="--n:3"><span>cos θ</span><span>0</span><span>sin θ</span><span>0</span><span>1</span><span>0</span><span>−sin θ</span><span>0</span><span>cos θ</span></span>
+@@ 69
+Two facts follow from the columns. They are unit length and mutually perpendicular, so RᵀR = I and the inverse comes free: R⁻¹ = Rᵀ. And right-handed axes give det R = +1; −1 would be the mirror image at the top of this lesson. These matrices form <strong>SO(3)</strong>, the special orthogonal group: rotations keep lengths, and a product of rotations is again a rotation <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Def 3.1</a>. A rotation matrix has 9 numbers but only 3 degrees of freedom, because RᵀR = I imposes 6 conditions.
+@@ 70 attr
+Left, active view: the frame stays and the point p at (1, 0) is turned 30 degrees to (0.87, 0.50). Right, passive view: the point stays and the frame turns 30 degrees; in the turned frame the point reads (0.87, minus 0.50).
+@@ 71
+active: R moves the point
+@@ 72
+passive: R turns the frame
+@@ 73
+the frame stays put
+@@ 74
+0.87 on x′
+@@ 75
+−0.50 on y′
+@@ 76
+same point
+@@ 77
+in the turned frame: Rᵀp = (0.87, −0.50)
+@@ 78
+the point stays put
+@@ 79
+One matrix, two readings. Active: R<sub>z</sub>(30°) moves the point from (1, 0) to (0.87, 0.50). Passive: the point stays and the frame turns 30°. In the turned frame the same point reads (0.87, −0.50), as if it had moved the other way.
+@@ 80
+A rotation matrix can do three jobs: describe an orientation, convert a vector from one frame's coordinates to another's, and rotate a vector <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.2.1</a>. The last two are the <strong>active view</strong> and the <strong>passive view</strong> of one matrix. Active: R moves the point, so R<sub>z</sub>(30°) carries (1, 0, 0) to (0.866, 0.5, 0). Passive: the point stays put and you describe it from a turned frame. If frame B is turned by R relative to frame A, then:
+@@ 81
+<sup>A</sup>p = R·<sup>B</sup>p, &nbsp;so&nbsp; <sup>B</sup>p = Rᵀ·<sup>A</sup>p
+@@ 82
+The same point therefore reads <sup>B</sup>p = (0.866, −0.5, 0) in B. When a sign looks wrong, ask which reading you are in.
+@@ 83
+3. Order matters: fixed axes vs moving axes
+@@ 84 attr
+A frame at the start, then after a 90 degree turn about z, then two outcomes. Top: a further 90 degree turn about the frame's own new x-axis, giving R = Rz times Rx, with x-prime ending along y. Bottom: a further 90 degree turn about the fixed world x-axis, giving R = Rx times Rz, with x-prime ending along z. Faint dashed lines show the world axes.
+@@ 85
+Rz(90°)
+@@ 86
+after Rz(90°)
+@@ 87
+then 90° about
+@@ 88
+the moving x′:
+@@ 89
+R = Rz·Rx
+@@ 90
+postmultiply
+@@ 91
+x′ → along y
+@@ 92
+the fixed x:
+@@ 93
+R = Rx·Rz
+@@ 94
+premultiply
+@@ 95
+x′ → along z
+@@ 96
+The same two 90° turns, about two different x-axes. A turn about the body's own new x′ multiplies on the right; a turn about the world's fixed x multiplies on the left. The body's x-axis ends along y in one case and along z in the other.
+@@ 97
+Do the same two 90° turns in the other order and the result changes. In 3-D, rotations do not commute:
+@@ 98
+The first sends x̂ to (0, 1, 0), the second to (0, 0, 1). Planar rotations do commute, because their angles simply add <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Props 3.3–3.5</a>.
+@@ 99
+Which product means which motion? Say a body has orientation R in the space frame and you turn it by R′ = Rot(ω̂, θ), an angle θ about a unit axis ω̂ <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eqs 3.23–3.24</a>:
+@@ 100
+about an axis fixed in space, <strong>premultiply</strong>: R<sub>new</sub> = R′·R;
+@@ 101
+about the body's own axis, <strong>postmultiply</strong>: R<sub>new</sub> = R·R′.
+@@ 102
+So R<sub>z</sub>(90°)·R<sub>x</sub>(90°) tells two true stories. Read left to right, it is "z, then x about the moving x′", the top branch of the figure. Read right to left, it is "x, then z about the fixed z". Same matrix, two narrations.
+@@ 103
+Getting dressed: socks first, then shoes. Getting undressed reverses the order: shoes off first, then socks. Rotations behave the same way. The order of doing matters, and undoing reverses it: (AB)⁻¹ = B⁻¹A⁻¹. The next section uses this to undo a pose, and Section 5 to undo a whole chain of frames.
+@@ 104
+4. Homogeneous transforms: rotate and move in one matrix
+@@ 105 attr
+The 4 by 4 transform for a 90 degree turn about z followed by a shift of (2, 0, 0): the rotation block R in violet, the position column p in amber and the bottom row 0 0 0 1. Multiplying it by the point (1, 0, 0, 1) gives (2, 1, 0, 1).
+@@ 106
+R: turn, 3×3
+@@ 107
+p: shift
+@@ 108
+[0 0 0 1] keeps the last 1
+@@ 109
+the 1 at the bottom of x′
+@@ 110
+is what switches p on
+@@ 111
+point  (1, 0, 0, 1) → (2, 1, 0, 1): turned and shifted
+@@ 112
+vector (1, 0, 0, 0) → (0, 1, 0, 0): turned only, p drops out
+@@ 113
+inverse: T⁻¹ = [Rᵀ, −Rᵀp; 0, 1], not Tᵀ (the stepper below derives it)
+@@ 114
+Anatomy of a 4×4 transform, filled in with the worked example: turn 90° about z, then shift by (2, 0, 0). A point carries a 1 in its fourth slot and gets both the turn and the shift. A vector carries a 0, so the shift drops out.
+@@ 115
+A <strong>pose</strong> says where frame B sits as seen from frame A: its axes as a rotation R and its origin as a position p. A point with B-coordinates x′ has A-coordinates x = R·x′ + p: turn, then shift. One 4×4 matrix does both steps:
+@@ 116
+This is a <strong>homogeneous transform</strong>, and (x, y, z, 1) are <strong>homogeneous coordinates</strong>. The bottom row [0 0 0 1] keeps that trailing 1 alive through every product, so transforms chain by plain matrix multiplication. These matrices form <strong>SE(3)</strong>, the special Euclidean group <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §3.3</a>. A vector gets a 0 instead of a 1, so p drops out: directions turn but never shift.
+@@ 117
+Worked, as in the figure: turning (1, 0, 0) by 90° about z and then shifting it by (2, 0, 0) gives T·(1, 0, 0, 1) = (2, 1, 0, 1). Shift first and turn second, and the point lands at R<sub>z</sub>(90°)·(3, 0, 0) = (0, 3, 0) instead.
+@@ 118
+Try it: the widget runs this example in the plane. Change θ and t and watch the two orders drift apart, then make the second move a turn.
+@@ 119
+Notice: at the defaults (θ = 90°, t = (2, 0), p = (1, 0)), rotate-then-translate lands at p′ = (2.00, 1.00) and translate-then-rotate at p″ = (0.00, 3.00). The gap (2.00, −2.00) has length 2.83 = 2|t|·sin(θ/2).
+@@ 120
+The gap is (I − R)t, so its length is 2|t|·sin(θ/2): zero only when there is no turn or no shift. Two turns about the same point in the plane commute, but a turn and a shift do not. The widget's 3×3 matrices are the planar version of the 4×4, [R t; 0 1] with a 2×2 R.
+@@ 121
+Going the other way, from A's coordinates back to B's, means undoing T. You don't need a numerical matrix inverse. Solve x = R·x′ + p for x′ instead.
+@@ 122
+Try it: step through the derivation. Each step lights up the arrows it uses and fades the rest.
+@@ 123
+Notice: step 1 turns (1, 0) in B into (0, 1) + (2, 0) = (2, 1) in A, and step 6 sends it back: T⁻¹·(2, 1, 0, 1) = (1, 0, 0, 1). The inverse needs no matrix inversion, only a transpose and one matrix-vector product.
+@@ 124
+The shift part is −Rᵀp, not −p. It is A's origin seen from B, so it must be written in B's axes. And T⁻¹ is not Tᵀ. Tedrake's manipulation textbook warns about exactly this: "for transforms, we generally do not have that X⁻¹ is Xᵀ" <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake 2026</a>. The Python below checks the worked example both ways.
+@@ 125
+The "−0." entries are floating-point signed zeros. The last matrix is the default chain of the next widget.
+@@ 126
+5. Chains of frames and the TF tree
+@@ 127
+Try it: the widget chains world → base → tool. Drive the base around with x, y and yaw, and move the tool with its offset and its yaw, pitch and roll. Then set tool yaw to 90° and flip "Tool turns are about" between moving and fixed axes.
+@@ 128
+Notice: at the defaults, <sup>W</sup>T<sub>T</sub> = <sup>W</sup>T<sub>B</sub>·<sup>B</sup>T<sub>T</sub> puts the tool at (2.00, 1.60, 0.80) m with its z-axis pointing down, (0.00, 0.00, −1.00). The cup at <sup>W</sup>p = (2.50, 1.60, 0.00) m reads <sup>B</sup>p = (0.60, −0.50, 0.00) m in the base and <sup>T</sup>p = (0.00, 0.50, 0.80) m in the tool.
+@@ 129
+Writing the frame names on both sides makes chains check themselves. Inner names cancel, the way km/m · m/cm = km/cm, and inverting swaps them <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, eq 3.22</a> <a class="src" href="https://manipulation.csail.mit.edu/pick.html">Tedrake 2026</a>:
+@@ 130
+The last line is socks and shoes again: undoing a chain reverses its order. So the cup, seen from the tool, is <sup>T</sup>p = (<sup>W</sup>T<sub>T</sub>)⁻¹·<sup>W</sup>p: 0.8 m straight ahead along the tool's z-axis and 0.5 m along its y-axis, the number a gripper needs. With tool yaw 90°, the fixed and moving readings both point the tool's z-axis down but its x-axis opposite ways, 180° apart. Forward kinematics on <a href="#d3">Day 3</a> is this same chain, one joint at a time, in the notation of <a href="#p-dh">Denavit &amp; Hartenberg 1955</a>.
+@@ 131 attr
+A frame tree: earth, then map, then odom, then base_link. From base_link: tool0 through the arm joints, a laser, and camera_link, which leads to camera_optical, which sees a cup. Solid edges change over time, dashed edges are static, and the lookup path from map to the cup is highlighted.
+@@ 132
+earth
+@@ 133
+odom
+@@ 134
+base_link
+@@ 135
+tool0
+@@ 136
+laser
+@@ 137
+camera_link
+@@ 138
+camera_optical
+@@ 139
+fixed: where the map sits on Earth
+@@ 140
+from localization (Day 10): corrects
+@@ 141
+drift, so this edge can jump
+@@ 142
+from odometry (Day 8): smooth,
+@@ 143
+but drifts without bound
+@@ 144
+via the arm's joints (Day 3)
+@@ 145
+sees
+@@ 146
+/tf: changes over time
+@@ 147
+/tf_static: bolted on
+@@ 148
+a lookup: cup → map
+@@ 149
+A mobile manipulator's frame tree in the style of REP 105. Solid edges change over time; dashed edges are bolted-on (static) transforms. To put a cup seen by the camera on the map, tf2 multiplies the transforms along the amber path. <a class="src" href="https://reps.openrobotics.org/rep-0105/">REP 105</a> <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">ROS 2 docs: tf2</a>
+@@ 150
+A real robot has dozens of frames, one per sensor, joint and tool. ROS 2 keeps them in tf2, which tracks "multiple coordinate frames over time" in "a tree structure buffered in time" <a class="src" href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">ROS 2 docs: tf2</a>. REP 105 names the frames of a mobile base <a class="src" href="https://reps.openrobotics.org/rep-0105/">REP 105</a>:
+@@ 151
+<code>base_link</code> is rigidly attached to the robot's base.
+@@ 152
+<code>odom</code> is fixed to the world. The robot's pose in it is smooth but "can drift over time, without any bounds". Odometry publishes odom → base_link.
+@@ 153
+<code>map</code> is fixed to the world and should not drift significantly, but the robot's pose in it "can change in discrete jumps". Localization publishes map → odom, fixing the drift without disturbing the smooth odom → base_link.
+@@ 154
+A tree has exactly one path between any two frames, so every lookup is a single chain product. <a href="#d8">Day 8</a> builds the filters behind odometry, and <a href="#d10">Day 10</a> the SLAM behind map → odom.
+@@ 155
+6. Yaw, pitch, roll and gimbal lock
+@@ 156 attr
+Two drawings of a three-ring gimbal. Left, at pitch 0 degrees, the yaw, pitch and roll axes point three different ways. Right, at pitch 90 degrees, the middle ring lies in the plane of the outer ring and the roll axis lies along the yaw axis.
+@@ 157
+pitch β = 0°
+@@ 158
+pitch β = 90°
+@@ 159
+yaw
+@@ 160
+pitch
+@@ 161
+roll
+@@ 162
+three axes, three directions
+@@ 163
+yaw axis = roll axis: one direction lost
+@@ 164
+A three-gimbal mount: the blue ring yaws, the green ring pitches, the red ring rolls, and the amber body rides inside. Left, at pitch 0°, the three turning axes point three different ways. Right, at pitch 90°, the green ring has swung into the plane of the blue one and the roll axis lies along the yaw axis. Two gimbals now make the same motion.
+@@ 165
+Three numbers are the most natural way to say how something is turned. <strong>ZYX Euler angles</strong> turn by the yaw α about z, then by the pitch β about the new y, then by the roll γ about the newest x:
+@@ 166
+Read right to left as turns about fixed axes, the same product is roll about x, then pitch about y, then yaw about z. That is REP 103's fixed-axis roll/pitch/yaw: the same matrix with a different story <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a> <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>.
+@@ 167 attr
+ZYX Euler angles as three turns. From the start frame: yaw 30 degrees about z, then pitch 20 degrees about the new y, then roll 10 degrees about the newest x. Each step shows the previous frame dashed and the turning axis highlighted. Below: the resulting rotation matrix.
+@@ 168
+world axes
+@@ 169
+1 · yaw 30°
+@@ 170
+about z
+@@ 171
+2 · pitch 20°
+@@ 172
+about the new y
+@@ 173
+3 · roll 10°
+@@ 174
+about the newest x
+@@ 175
+R = Rz(30°)·Ry(20°)·Rx(10°) =
+@@ 176
+ZYX Euler angles as three turns, each about an axis of the frame left by the turn before. The dashed frame is the previous step, and the highlighted arrow is the axis being turned about. The worked example, yaw 30°, pitch 20° and roll 10°, ends at the matrix below.
+@@ 177
+Multiplied out, with c and s short for cos and sin, the rows of R are:
+@@ 178
+To read the angles back: β = atan2(−r<sub>31</sub>, √(r<sub>11</sub>² + r<sub>21</sub>²)), α = atan2(r<sub>21</sub>, r<sub>11</sub>) and γ = atan2(r<sub>32</sub>, r<sub>33</sub>). This works only while r<sub>31</sub> ≠ ±1 <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a>, the first hint of trouble.
+@@ 179
+Try it: move the three rings. Then press "Lock it" and "Same R? Try another (α, γ)" a few times, and watch the readout.
+@@ 180
+Notice: at the defaults (α = 30°, β = 60°, γ = 10°) the lock meter |cos β| reads 0.500, the yaw and roll axes are 150.0° apart, and "yaw +10°" vs "roll −10°" end 5.17° apart. At β = 90° the meter reads 0.000, the two axes lie on one line, and (30°, 10°), (40°, 20°) and (0°, −20°) give the same R.
+@@ 181
+Why does the meter hit zero? Put β = 90° into the product:
+@@ 182
+R<sub>z</sub>(α)·R<sub>y</sub>(90°)·R<sub>x</sub>(γ) = <span class="mx" style="--n:3"><span>0</span><span>−sin(α−γ)</span><span>cos(α−γ)</span><span>0</span><span>cos(α−γ)</span><span>sin(α−γ)</span><span>−1</span><span>0</span><span>0</span></span>
+@@ 183
+Only the difference α − γ survives. Yaw and roll have become the same motion, and one of the three directions you could turn in is gone: this is <strong>gimbal lock</strong>. At β = −90°, only α + γ survives.
+@@ 184 attr
+Plot of the lock meter, the absolute value of cos beta, against the middle-gimbal angle from 0 to 90 degrees. Marked: the Apollo lunar module warning at 70 degrees (0.342) and the frozen platform at 85 degrees (0.087). A box quotes Michael Collins: How about sending me a fourth gimbal for Christmas.
+@@ 185
+LM warning at 70°: 0.342
+@@ 186
+IMU frozen at 85°: 0.087
+@@ 187
+lock meter |cos β|
+@@ 188
+middle-gimbal angle β
+@@ 189
+“How about sending
+@@ 190
+me a fourth gimbal
+@@ 191
+for Christmas.”
+@@ 192
+Michael Collins,
+@@ 193
+Apollo 11, Columbia,
+@@ 194
+105:00:30 elapsed time
+@@ 195
+NASA transcript, 1969
+@@ 196
+The lock meter against the middle-gimbal angle, with the Apollo lunar module's limits: a gimbal-lock warning at 70° and a frozen IMU at 85°. The meter is already down to 0.342 at the warning. <a class="src" href="https://www.apollojournals.org/alsj/gimbals.html">Jones &amp; Fjeld 2011</a> <a class="src" href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA 1969</a>
+@@ 197
+The meter is the determinant of the three gimbal axes seen in the world, a<sub>yaw</sub> = (0, 0, 1), a<sub>pitch</sub> = (−sin α, cos α, 0) and a<sub>roll</sub> = (cos α cos β, sin α cos β, −sin β), which works out to −cos β. Their smallest singular value tells the same story: 1.0 at β = 0°, 0.2456 at 70°, 0.0617 at 85° and 0 at 90°.
+@@ 198
+Apollo's guidance platform, the inertial measurement unit (IMU), hung in three gimbals. If the middle one reached 90°, the inner and outer axes would line up, so the lunar module's computer flashed a "gimbal lock" warning at 70° and froze the IMU at 85°. MIT's David Hoag had proposed a fourth gimbal in 1963, but the simpler three-gimbal unit flew <a class="src" href="https://www.apollojournals.org/alsj/gimbals.html">Jones &amp; Fjeld 2011</a>. On Apollo 11, about two hours after the landing, Houston told Michael Collins in Columbia: "We noticed you are maneuvering very close to gimbal lock." <a class="src" href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA 1969</a> Collins said he was steering around it <a class="src" href="https://www.apollojournals.org/alsj/gimbals.html">Jones &amp; Fjeld 2011</a>, then added: "How about sending me a fourth gimbal for Christmas." <a class="src" href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA 1969</a>
+@@ 199
+Stretch your arm straight out in front of you. You can swing it left and right (yaw), raise and lower it (pitch), and twist it like turning a doorknob (roll). Now raise it until it points straight up at the ceiling and try to swing it left and right: your arm just twists, exactly like the doorknob move. Two of your three moves have become the same move. That is gimbal lock.
+@@ 200
+Gimbal lock is not a broken part. Every 3-number description of orientation has such a spot: no choice of three angles covers all of SO(3) without a singularity somewhere <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, §2.3</a>. LaValle notes that for yaw-pitch-roll "a continuum of values ... yield the same rotation matrix", and puts it bluntly: "These problems destroy the topology." <a class="src" href="http://lavalle.pl/planning/node149.html">LaValle 2006</a> Engineers keep β away from ±90°, since most vehicles never point straight up, or they switch to four numbers.
+@@ 201
+7. Axis–angle, quaternions and slerp
+@@ 202 attr
+A unit cube with the x, y and z axes along three edges and its diagonal from the origin to the far corner. A circle around the diagonal passes through the tips of x, y and z, with arrows carrying x to y, y to z and z to x: a 120 degree turn about the diagonal.
+@@ 203
+axis
+@@ 204
+Rz(90°)·Rx(90°) =
+@@ 205
+trace = 0, so
+@@ 206
+θ = arccos((0 − 1)/2) = 120°
+@@ 207
+q = (cos 60°, sin 60°·(1, 1, 1)/√3)
+@@ 208
+two 90° turns make one 120° turn
+@@ 209
+R<sub>z</sub>(90°)·R<sub>x</sub>(90°) from Section 3 is one 120° turn about the cube's diagonal: it carries x to y, y to z and z to x. Any rotation, however it was built, is a single turn about a single axis.
+@@ 210
+However many turns you chain, the result is a single turn by some angle θ about some unit axis û. The pair (û, θ) is the <strong>axis–angle</strong> representation, and <strong>Rodrigues' formula</strong> turns it into a matrix <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Prop 3.11</a>:
+@@ 211
+Rot(û, θ) = I + sin θ·[û] + (1 − cos θ)·[û]²
+@@ 212
+Here [û] is the skew-symmetric matrix with [û]v = û × v. The figure below shows where the formula comes from.
+@@ 213 attr
+Rodrigues' formula as a picture. A vertical unit axis u and a vector v. The part of v along the axis stays put; the part across it, v-perp, turns by theta on a circle around the axis, ending at cos theta times v-perp plus sin theta times u cross v.
+@@ 214
+turned
+@@ 215
+origin
+@@ 216
+split v = v∥ + v⊥:
+@@ 217
+v∥ = (û·v)û stays put
+@@ 218
+v⊥ turns by θ in its own plane
+@@ 219
+turned v⊥ = cos θ·v⊥ + sin θ·(û × v)
+@@ 220
+with [û]v = û × v and [û]²v = −v⊥:
+@@ 221
+R = I + sin θ[û] + (1 − cos θ)[û]²
+@@ 222
+Rodrigues' formula from a picture. The part of v along the axis stays put. The part across it turns by θ on a circle around the axis and ends at cos θ·v⊥ + sin θ·(û × v), because û × v is v⊥ turned by 90°.
+@@ 223
+Split v into v∥ = (û·v)û along the axis, which does not move, and v⊥ = v − v∥ across it, which turns by θ in the plane perpendicular to û. The turned part is cos θ·v⊥ + sin θ·(û × v), and writing û × v = [û]v and −v⊥ = [û]²v gives the formula. Worked: û = (0, 0.866, 0.5) and θ = 30° give rows (0.8660, −0.2500, 0.4330), (0.2500, 0.9665, 0.0580) and (−0.4330, 0.0580, 0.8995) <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, Ex 3.12</a>. Going back, θ = arccos((tr R − 1)/2), where tr R is the sum of the diagonal. For R<sub>z</sub>(90°)·R<sub>x</sub>(90°) the trace is 0, so θ = 120°.
+@@ 224
+A <strong>unit quaternion</strong> stores the same axis and angle as four numbers whose squares add up to 1:
+@@ 225
+q = (w, x, y, z) = (cos θ/2, û·sin θ/2)
+@@ 226 attr
+A unit quaternion carries half the turn angle. On a half circle, the point at angle theta over 2 from the w-axis has w equal to cos of theta over 2 and the vector part of size sin of theta over 2. Turns of 0, 90, 120, 180 and 360 degrees are marked; a 360 degree turn lands at w equal to minus 1.
+@@ 227
+w = cos(θ/2)
+@@ 228
+size of v = sin(θ/2)
+@@ 229
+a quaternion carries half the angle
+@@ 230
+q = (cos θ/2, û sin θ/2), |q| = 1
+@@ 231
+0°: (1, 0, 0, 0), no turn
+@@ 232
+90° about z: (0.7071, 0, 0, 0.7071)
+@@ 233
+120° about the cube diagonal:
+@@ 234
+180° about z: (0, 0, 0, 1)
+@@ 235
+360° about any axis: (−1, 0, 0, 0)
+@@ 236
+the same rotation as no turn
+@@ 237
+so q and −q mean the same turn
+@@ 238
+A unit quaternion carries half the turn angle. As a turn grows from 0° to 360°, its quaternion swings only halfway round the circle, from (1, 0, 0, 0) to (−1, 0, 0, 0). A full turn changes nothing, so q and −q must be the same rotation.
+@@ 239
+A 90° turn about z is q = (cos 45°, 0, 0, sin 45°) = (0.7071, 0, 0, 0.7071). Two quaternions compose with the <strong>Hamilton product</strong> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a>:
+@@ 240
+Worked: q<sub>z90</sub> ⊗ q<sub>x90</sub> = (0.5, 0.5, 0.5, 0.5). That is R<sub>z</sub>(90°)·R<sub>x</sub>(90°), the 120° turn of the cube figure, since cos 60° = 0.5 and sin 60°/√3 = 0.5. The other order gives (0.5, 0.5, −0.5, 0.5), so the order rule is the same as for matrices. To rotate a vector v, write it as (0, v) and compute q v q*, where q* = (w, −x, −y, −z). For example, q<sub>z90</sub> turns (0, 1, 0, 0) into (0, 0, 1, 0): x̂ goes to ŷ.
+@@ 241 attr
+One great circle of the four-dimensional sphere of unit quaternions. Points q0 and q1 are more than 90 degrees apart; minus q1, opposite q1, is close to q0. The long arc from q0 to q1 is dashed red; the short arc from q0 to minus q1 is green. A dashed diameter joins q1 and minus q1, which are the same rotation.
+@@ 242
+a great circle of unit quaternions
+@@ 243
+no flip: the long way
+@@ 244
+flip: short way
+@@ 245
+same rotation
+@@ 246
+slerp(q₀, q₁; t) =
+@@ 247
+[sin((1 − t)Ω)·q₀
+@@ 248
++ sin(tΩ)·q₁] / sin Ω
+@@ 249
+with cos Ω = q₀·q₁
+@@ 250
+if q₀·q₁ &lt; 0, use −q₁ instead
+@@ 251
+the body turns by 2Ω:
+@@ 252
+quaternions carry half angles
+@@ 253
+preset C below: q₀·q₁ = −0.985
+@@ 254
+no flip: 340° turn; flip: 20° turn
+@@ 255
+Unit quaternions live on a 4-D sphere; one great circle is drawn here, not to scale. q and −q are opposite points but the same rotation, because a quaternion carries half the turn angle. Slerp must take the short arc, so if q₀·q₁ &lt; 0 it flips q₁ first.
+@@ 256
+Because of the half angle, every rotation has exactly two unit quaternions, q and −q: the <strong>double cover</strong> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017, App B</a> <a class="src" href="http://lavalle.pl/planning/node149.html">LaValle 2006</a>. Four numbers with one constraint have no singular spot anywhere, and REP 103 lists quaternions first among its preferred rotation representations <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>. <a href="#d8">Day 8</a> uses them to track an IMU's orientation.
+@@ 257
+To move smoothly from q<sub>0</sub> to q<sub>1</sub>, <strong>slerp</strong> (spherical linear interpolation, from Shoemake's 1985 paper on animating rotations) walks the great circle between them at constant speed <a class="src" href="https://api.crossref.org/works/10.1145/325165.325242">Shoemake 1985</a>:
+@@ 258
+slerp(q<sub>0</sub>, q<sub>1</sub>; t) = [sin((1 − t)Ω)·q<sub>0</sub> + sin(tΩ)·q<sub>1</sub>] / sin Ω
+@@ 259
+cos Ω = q<sub>0</sub>·q<sub>1</sub>
+@@ 260
+The result turns about one fixed axis at a constant rate: the shortest way between the two orientations, called the <strong>geodesic</strong>. If q<sub>0</sub>·q<sub>1</sub> &lt; 0, replace q<sub>1</sub> with −q<sub>1</sub> first, or it goes the long way round.
+@@ 261
+Try it: press Play or drag t, then try presets B and C. In preset C, switch the sign check off.
+@@ 262
+Notice: preset A turns from (0°, 0°, 0°) to yaw 90°, roll 90°. Slerp turns 120.00° in total, the true angle, at a constant 120.0 °/unit t. Euler-linear blending turns 127.28°, and at t = 0.50 the two orientations are 19.47° apart: slerp is 60.00° from the start, Euler-linear 62.80°.
+@@ 263
+Blending yaw, pitch and roll linearly is right at both ends and wrong in between. In preset A it turns 127.28° (90√2°) instead of 120° and strays 19.47° from the geodesic at the midpoint. In preset B its speed swings between 81.6 and 150.1 °/unit t, so a robot following it would speed up and slow down for no reason. In preset C, yaw 170° → −170°, it spins 340° the long way, while slerp turns the true 20°. With the sign check off, slerp takes the long way too, because q<sub>0</sub>·q<sub>1</sub> = −0.985.
+@@ 264
+Representation
+@@ 265
+Numbers
+@@ 266
+Use it for
+@@ 267
+Watch out for
+@@ 268
+Rotation matrix R
+@@ 269
+9 (3 free)
+@@ 270
+composing turns, rotating points, the math in between
+@@ 271
+rounding slowly breaks RᵀR = I; re-orthonormalize now and then
+@@ 272
+4×4 transform T
+@@ 273
+16 (6 free)
+@@ 274
+poses, chains of frames, TF lookups
+@@ 275
+T⁻¹ is not Tᵀ
+@@ 276
+Yaw, pitch, roll
+@@ 277
+reading and typing angles; vehicles that stay roughly level
+@@ 278
+gimbal lock at pitch ±90°; 24 possible conventions; wrap-around at ±180°; poor interpolation
+@@ 279
+Axis–angle (û, θ)
+@@ 280
+3 or 4
+@@ 281
+describing one turn; small orientation errors
+@@ 282
+the axis is undefined at θ = 0
+@@ 283
+Unit quaternion q
+@@ 284
+4 (3 free)
+@@ 285
+storing and sending orientations, slerp, IMU filters
+@@ 286
+q and −q are the same rotation; renormalize; check whether w comes first or last
+@@ 287
+When to use which. REP 103 ranks quaternions first, then rotation matrices, then fixed-axis roll/pitch/yaw, then Euler angles, which it calls "generally discouraged due to having 24 'valid' conventions". <a class="src" href="https://reps.openrobotics.org/rep-0103/">REP 103</a>
+@@ 288
+<em>"Rotation order doesn't matter."</em> In 3-D it does: R<sub>z</sub>(90°)·R<sub>x</sub>(90°) sends x̂ to ŷ, while R<sub>x</sub>(90°)·R<sub>z</sub>(90°) sends it to ẑ. Only planar rotations commute.
+@@ 289
+<em>"The inverse of a transform is its transpose."</em> That holds only for R. For a pose, T⁻¹ = [Rᵀ, −Rᵀp; 0, 1].
+@@ 290
+<em>"Gimbal lock is a hardware fault that quaternions repair."</em> It is a singularity of every 3-number description, Euler angles included. Quaternions avoid it by using 4 numbers with one constraint.
+@@ 291
+<em>"q and −q are opposite orientations."</em> They are the same rotation. Slerp must flip the sign when q₀·q₁ &lt; 0, or it turns 340° instead of 20°.
+@@ 292
+<em>"Interpolating yaw, pitch and roll is fine."</em> It leaves the shortest path: 127.28° of turning instead of 120°, 19.47° off at the midpoint, and at an uneven speed.
+@@ 293
+<em>"The odom frame is where the robot really is."</em> Odometry is smooth but drifts without bound. The map → odom transform corrects it, sometimes in jumps.
+@@ 294 attr
+Cheat sheet with eight cards: frames, rotation matrices, order of turns, transforms, yaw-pitch-roll and gimbal lock, axis-angle, unit quaternions, and slerp.
+@@ 295
+1 · Frames
+@@ 296
+2 · Rotation matrix R
+@@ 297
+3 · Order of turns
+@@ 298
+4 · Transforms T
+@@ 299
+5 · Yaw, pitch, roll (ZYX)
+@@ 300
+6 · Axis–angle (û, θ)
+@@ 301
+7 · Unit quaternion q
+@@ 302
+8 · Slerp
+@@ 303
+right-handed: x × y = z
+@@ 304
+ROS body: x forward, y left, z up
+@@ 305
+optical: z forward, x right, y down
+@@ 306
+columns = the turned axes
+@@ 307
+RᵀR = I, det R = +1, R⁻¹ = Rᵀ
+@@ 308
+Rz(θ) = [c −s 0; s c 0; 0 0 1]
+@@ 309
+fixed axes: premultiply, R′·R
+@@ 310
+moving axes: postmultiply, R·R′
+@@ 311
+3-D turns don't commute
+@@ 312
+T⁻¹ = [Rᵀ −Rᵀp; 0 1], not Tᵀ
+@@ 313
+chain: ᴬT<tspan dy="4" font-size="11">B</tspan><tspan dy="-4"> · ᴮT</tspan><tspan dy="4" font-size="11">C</tspan><tspan dy="-4"> = ᴬT</tspan><tspan dy="4" font-size="11">C</tspan>
+@@ 314
+R = Rz(α)·Ry(β)·Rx(γ)
+@@ 315
+lock at β = ±90°: only α ∓ γ counts
+@@ 316
+any 3-number chart has such a spot
+@@ 317
+θ = arccos((tr R − 1)/2)
+@@ 318
+Rz90·Rx90 = 120° about (1,1,1)/√3
+@@ 319
+q and −q: the same rotation
+@@ 320
+one fixed axis, constant speed
+@@ 321
+if q₀·q₁ &lt; 0, use −q₁ (short way)
+@@ 322
+Euler-linear (A): 127.28° vs 120°
+@@ 323
+The whole day on one card.
+@@ 324
+Q1. Rotate the point (1, 0, 0) by 90° about z, then translate it by (2, 0, 0). Where does it end up?
+@@ 325
+R<sub>z</sub>(90°)·(1, 0, 0) = (0, 1, 0), then adding (2, 0, 0) gives (2, 1, 0). (0, 3, 0) is what you get by translating first and rotating second: R<sub>z</sub>(90°)·(3, 0, 0).
+@@ 326
+Q2. A drone has orientation R in the world frame. It yaws 30° about its own body z-axis. What is its new orientation?
+@@ 327
+A turn about the body's own (moving) axis multiplies on the right. R<sub>z</sub>(30°)·R would turn it about the world's fixed z-axis instead. The two agree only when the body's z-axis happens to point straight up, as for a drone flying level.
+@@ 328
+Q3. With ZYX Euler angles at pitch β = +90°, the rotation matrix depends only on…
+@@ 329
+yaw minus roll, α − γ
+@@ 330
+yaw plus roll, α + γ
+@@ 331
+the yaw α alone
+@@ 332
+the roll γ alone
+@@ 333
+R<sub>z</sub>(α)·R<sub>y</sub>(90°)·R<sub>x</sub>(γ) contains only α − γ, so (30°, 10°) and (40°, 20°) give the same matrix. α + γ is the answer at β = −90°.
+@@ 334
+Q4. Which unit quaternion (w, x, y, z) is a 90° turn about z?
+@@ 335
+q = (cos 45°, ẑ·sin 45°) = (0.7071, 0, 0, 0.7071). (0, 0, 0, 1) is a 180° turn about z, (1, 0, 0, 0.7071) is not even unit length, and (0.5, 0.5, 0.5, 0.5) is the 120° turn about the cube diagonal.
+@@ 336
+Q5. What is the inverse of the transform T = [R p; 0 1]?
+@@ 337
+Solve x = R·x′ + p for x′ to get x′ = Rᵀx − Rᵀp. The shift −p must be rewritten in the other frame's axes. In the worked example, [Rᵀ, −p] would send (2, 1, 0) to (−1, −2, 0) instead of back to (1, 0, 0).
+@@ 338
+Q6. Slerp from yaw 170° to yaw −170° has q₀·q₁ = −0.985. What happens if you skip the sign check?
+@@ 339
+Nothing changes: it still turns the short way, 20°
+@@ 340
+It turns the long way, 340°, through yaw 0°
+@@ 341
+It fails, because slerp needs q₀·q₁ &gt; 0
+@@ 342
+It turns 180°, halfway between the two
+@@ 343
+Without the flip, slerp follows the long arc to q₁ on the quaternion sphere, which is a 340° turn through yaw 0°. Flipping q₁ to −q₁, the same rotation, gives the 20° turn through yaw 180°.
+@@ 344
+A frame is an origin plus three right-handed axes. A point's numbers depend on the whole frame, a vector's only on its axes.
+@@ 345
+The columns of R are the turned axes: RᵀR = I, det R = +1, R⁻¹ = Rᵀ. Turns about fixed axes premultiply; turns about moving axes postmultiply.
+@@ 346
+T = [R p; 0 1] turns and shifts in one product, and T⁻¹ = [Rᵀ, −Rᵀp; 0, 1]. In a chain the inner names cancel: <sup>A</sup>T<sub>B</sub>·<sup>B</sup>T<sub>C</sub> = <sup>A</sup>T<sub>C</sub>.
+@@ 347
+ROS keeps frames in a tf2 tree. In map → odom → base_link, odom is smooth but drifts, and map corrects it in jumps.
+@@ 348
+Yaw-pitch-roll locks at pitch ±90°, where only α ∓ γ matters. Every 3-number description of orientation has such a spot.
+@@ 349
+A unit quaternion (cos θ/2, û sin θ/2) has no singularity. q and −q are the same rotation, and slerp takes the short great-circle path at constant speed.
+@@ 350
+<a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Modern Robotics: Mechanics, Planning, and Control</a>, K. M. Lynch and F. C. Park, Cambridge University Press, 2017 (preprint of May 3, 2017), Ch. 2–3 and App. B (accessed 2026-10-26).
+@@ 351
+<a href="https://manipulation.csail.mit.edu/pick.html">Robotic Manipulation, Ch. 3 "Basic Pick and Place"</a>, R. Tedrake, MIT, 2020–2026 (accessed 2026-10-26).
+@@ 352
+<a href="http://lavalle.pl/planning/node149.html">Planning Algorithms, §4.2.2 "3D Rigid Bodies: SE(3)"</a>, S. M. LaValle, Cambridge University Press, 2006 (accessed 2026-10-26).
+@@ 353
+<a href="https://reps.openrobotics.org/rep-0103/">REP 103: Standard Units of Measure and Coordinate Conventions</a>, T. Foote and M. Purvis, Open Robotics, 2010, updated 2026 (accessed 2026-10-26).
+@@ 354
+<a href="https://reps.openrobotics.org/rep-0105/">REP 105: Coordinate Frames for Mobile Platforms</a>, W. Meeussen, Open Robotics, 2010, updated 2025 (accessed 2026-10-26).
+@@ 355
+<a href="https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst">tf2 concept page</a>, ROS 2 documentation (rolling), Open Robotics, 2026 (accessed 2026-10-26).
+@@ 356
+<a href="https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">Apollo 11 Technical Air-to-Ground Voice Transcription</a>, NASA, 1969 (accessed 2026-10-26).
+@@ 357
+<a href="https://www.apollojournals.org/alsj/gimbals.html">Gimbal Angles, Gimbal Lock, and a Fourth Gimbal for Christmas</a>, E. M. Jones and P. Fjeld, Apollo Lunar Surface Journal, 2000, revised 2011 (accessed 2026-10-26).
+@@ 358
+<a href="https://api.crossref.org/works/10.1145/325165.325242">Animating rotation with quaternion curves</a>, K. Shoemake, ACM SIGGRAPH Computer Graphics 19(3):245–254, 1985; Crossref record (accessed 2026-10-26).

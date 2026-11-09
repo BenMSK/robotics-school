@@ -1,0 +1,206 @@
+@@ 1
+<span class="eyebrow">1999 · Dellaert, Fox, Burgard &amp; Thrun · ICRA</span>
+@@ 2
+Monte Carlo Localization for Mobile Robots
+@@ 3
+Keep a few thousand random guesses of where the robot is, and let every sensor reading kill the bad ones.
+@@ 4
+Monte Carlo Localization (MCL) stores the robot's belief about its pose as a set of random samples, moves every sample with the odometry, weights it by how well it explains the latest sensor reading, and resamples, so the cloud of samples follows the true belief even when that belief has several peaks.
+@@ 5
+You wake up in a dark museum with a map but no idea where you are. Put a thousand tiny toy copies of yourself all over the map. Each time you take a step, every copy takes the same step, a bit wobbly. Each time you touch a wall, every copy checks: "would I touch a wall here too?" Copies that say no are taken away, and copies that say yes get twins. After a few steps all the copies are standing in one spot, and that spot is where you are.
+@@ 6 attr
+The same two-peaked belief stored three ways. A corridor has two identical doors, A and B. A Kalman filter draws one bump centred between the doors. A grid stores a number for every cell and shows two peaks. A particle set piles samples up at the two doors.
+@@ 7
+corridor with
+@@ 8
+two equal doors
+@@ 9
+door A
+@@ 10
+door B
+@@ 11
+one Gaussian
+@@ 12
+can't split in two
+@@ 13
+one bump, centred on neither door
+@@ 14
+Grid (Markov)
+@@ 15
+a number per cell
+@@ 16
+works, but heavy
+@@ 17
+a number for every cell, likely or not
+@@ 18
+Particles (MCL)
+@@ 19
+random samples
+@@ 20
+light, any shape
+@@ 21
+samples pile up where the belief is
+@@ 22
+One belief, "I am at one of two identical doors", stored three ways. The single Gaussian puts its peak where the robot certainly is not. The grid is right but pays for every empty cell. The samples are right and cost nothing where the probability is zero. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 23
+A robot with a map can ask "where am I?" in three ways. In <strong>position tracking</strong> the start is known and small odometry errors have to be corrected. In <strong>global localization</strong> the robot is switched on somewhere unknown. In the <strong>kidnapped robot</strong> problem a robot that believes it knows its pose is carried elsewhere without being told. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 24
+In 1999 there were two families of answers, and each failed one test. Kalman-filter trackers (<a href="#p-kalman">Kalman 1960</a>, <a href="#d8">Day 8</a>) are cheap and precise, but a single Gaussian "cannot represent ambiguities", so they cannot start from scratch. Grid-based Markov localization can: it stores a probability for every cell of an (x, y, θ) grid. The price was memory "in excess of 100MB", a resolution fixed in advance, and up to 120 s to digest one scan during global localization. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 25 attr
+Three maps of an office floor. Left: samples scattered over all free space. Middle: two small clusters at mirror-image places along the corridor. Right: a single cluster at the robot position.
+@@ 26
+<a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Figures 2–4, Fox 1999</a> The robot RHINO localizing in an office building with sonar. Left: it knows nothing, so the samples cover all free space. Middle: after about 1 m of motion two clusters are left, because the corridor looks the same from both. Right: about 2 m later a distinctive room breaks the tie.
+@@ 27
+Do not store the belief. Store N random samples drawn from it, each a complete pose guess (x, y, θ). Where the belief is high there are many samples, and where it is zero there are none. The same list of samples can be spread over a whole building, sit in two clusters, or collapse onto one spot, so one data structure covers tracking, global localization and everything in between.
+@@ 28
+The companion ICRA paper lists what this buys: beliefs with several peaks, far less memory than a grid, a higher measurement rate, no discretization error, and code that is easy to write. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 29 attr
+One MCL step in three panels on a one-dimensional corridor. Predict: five samples move right by one metre and spread out. Weight: samples near the door the sensor saw become large dots, the others small. Resample: the heavy samples are copied, the light ones are dropped, and all weights are equal again.
+@@ 30
+1 · Predict
+@@ 31
+2 · Weight
+@@ 32
+3 · Resample
+@@ 33
+before
+@@ 34
+after: wider cloud
+@@ 35
+sensor: door here
+@@ 36
+bigger dot = more weight
+@@ 37
+equal weights again
+@@ 38
+copied
+@@ 39
+dropped
+@@ 40
+move each sample by
+@@ 41
+odometry + noise
+@@ 42
+weight = how well it
+@@ 43
+explains the scan
+@@ 44
+copy heavy samples,
+@@ 45
+drop light ones
+@@ 46
+One MCL step with five samples on a line. Prediction can only blur the cloud; the sensor reading sharpens it again. Resampling moves the samples to where the weight is, which is how computation follows probability.
+@@ 47
+MCL is the Bayes filter of <a href="#d8">Day 8</a>, run on samples instead of on a formula. The belief over the pose x<sub>t</sub>, given controls u and measurements z, is
+@@ 48
+Bel(x<sub>t</sub>) = η · p(z<sub>t</sub> | x<sub>t</sub>) · ∫ p(x<sub>t</sub> | x<sub>t−1</sub>, u<sub>t</sub>) · Bel(x<sub>t−1</sub>) dx<sub>t−1</sub>
+@@ 49
+No computer can evaluate that integral over a building. Samples can:
+@@ 50
+<strong>Initialize.</strong> For global localization, draw N poses uniformly over free space (the ICRA experiment used 20,000). For tracking, draw them around the known start.
+@@ 51
+<strong>Predict.</strong> Move each sample with the odometry reading, and add a random draw from the motion noise. This is the integral, done by sampling.
+@@ 52
+<strong>Weight.</strong> Give each sample the probability of the real sensor reading, had the robot been at that sample's pose.
+@@ 53
+<strong>Resample.</strong> Draw N new samples from the old ones, each with probability proportional to its weight. All weights go back to 1/N.
+@@ 54
+A quick health check is the effective sample size, ESS = 1 / Σ w<sub>i</sub>². Weights (0.7, 0.1, 0.1, 0.1) give 1 / (0.49 + 0.03) = 1.92 useful samples out of 4. <a class="src" href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">Doucet 2008</a>
+@@ 55
+The AAAI version adds one refinement: the number of samples adapts. It keeps drawing samples until the sum of their unnormalized weights passes a threshold. When the reading is what the samples expected, a few are enough; when the reading is a surprise, the set grows. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 56
+Try it: press Next phase a few times and watch predict, weight and resample on a 2-D floor plan. Then press Play, kidnap the robot, and switch injection on.
+@@ 57
+Notice: at the start the 1000 particles cover the free floor; their mean is 4.48 m from the robot, and only 13 particles are within 0.5 m. Press Next phase three times: the first scan leaves an ESS of 2.9 of 1000, and only 22 distinct particles survive the resampling. Run 50 seeds prints 44 of 50 runs (88%) within 0.5 m after 5 steps with N = 1000, but only 18 (36%) with N = 200. These are numbers from this page's simulation, not from the paper.
+@@ 58 attr
+Two plots of average estimation error in centimetres for sonar and laser. Left: error of grid localization rises with cell size from 4 to 64 cm. Right: error of MCL falls as the number of samples grows from 10 to about 1,000, stays flat to about 5,000, then creeps up for laser.
+@@ 59
+<a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Figure 6, Fox 1999</a> Left: the grid method gets accurate only with very small cells. Right: MCL, run in real time, reaches the same few centimetres with 1,000 to 5,000 samples. Look at the laser curve (dashed) rising again on the far right: more samples are not always better.
+@@ 60
+<strong>Accuracy.</strong> Against 22 reference positions, the grid method matched MCL's accuracy only with 4 cm cells, <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a> and grids finer than 8 cm could not be updated in real time. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 61
+<strong>Cost.</strong> A 20 cm grid needed about ten times the memory of MCL with 5,000 samples. In global localization one scan took up to 120 s on the grid and under 3 s with MCL. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 62
+<strong>In public.</strong> The tour-guide robot MINERVA, in the Smithsonian's National Museum of American History, was tracked with laser data at up to 1.6 m/s for 75 minutes and more than 2,200 m without ever being lost, using 5,000 samples. Global localization took under 10 seconds. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 63
+<strong>With a camera.</strong> Using only a camera pointed at the ceiling, at up to 163 cm/s over a 700 m path, MCL kept track with occasional errors above 1 m and recovered. The grid method lost the robot. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 64
+<strong>Adaptive sampling.</strong> When the robot was "teleported" at random (probability 0.01 per metre), the adaptive version spent less time lost than every fixed sample size. <a class="src" href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Fox 1999</a>
+@@ 65
+MCL made global localization something a real robot could do, in real time, among museum visitors. It also changed what a robot's belief could look like: any shape, at a cost you choose by picking N. The particle filter of <a href="#d8">Day 8</a> is this algorithm.
+@@ 66
+The same trick soon moved from localization to mapping. <a href="#p-fastslam">FastSLAM</a> lets each particle carry its own map, and the question "is one Gaussian enough?" has been asked of every estimator since.
+@@ 67
+<strong>Resampling loses diversity.</strong> Each resampling step throws samples away; the paper lists this as future work. <a class="src" href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">Dellaert 1999</a>
+@@ 68
+<strong>Kidnapping.</strong> Once the cloud has collapsed, there may be no sample near a new pose, so nothing can be weighted up. The authors later wrote that regular MCL "is also unfit for the kidnapped robot problem". <a class="src" href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Thrun 2001</a> In this page's widget, after a kidnap at step 30, plain MCL is back within 0.5 m at step 60 in 0 of 50 runs; with 2% random particles injected per step it recovers in 42 (84%).
+@@ 69
+<strong>Too-good sensors.</strong> A very sharp likelihood gives almost every sample zero weight, so plain MCL gets worse as sensors get more accurate. Mixture-MCL, which also samples poses from the sensor reading, fixed this and worked with as few as 50 samples. <a class="src" href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">Thrun 2001</a>
+@@ 70
+<strong>It needs a map.</strong> MCL finds the robot in a known, static map. Building the map at the same time is SLAM (<a href="#d10">Day 10</a>).
+@@ 71
+There are two 1999 papers by the same four authors. Start with the AAAI one ("Monte Carlo Localization: Efficient Position Estimation for Mobile Robots"): it explains adaptive sampling and has the strongest numbers.
+@@ 72
+Then read the ICRA paper's "Graphical Example" (its Figure 1 walks through one step with a ring-shaped belief) and its results section.
+@@ 73
+Notation: the AAAI paper writes l for the pose ("location") and s for a sensor reading, so P(l | s) is the belief after sensing. Most later texts write x and z.
+@@ 74
+A trap: the AAAI text calls the museum the "Museum of Natural History", but its own Figure 7 and the ICRA paper say National Museum of American History.
+@@ 75
+Finish with Thrun et al. 2001 for the failure cases and their fixes.
+@@ 76
+Q1. Why can a Kalman filter not solve global localization in a corridor with two identical doors?
+@@ 77
+It is too slow to run in real time
+@@ 78
+It ignores the odometry
+@@ 79
+It keeps a single Gaussian, which cannot hold two separate hypotheses
+@@ 80
+It needs a grid map with 4 cm cells
+@@ 81
+One Gaussian has one peak. Faced with "door A or door B" it can only put its mean between them, where the robot is not. Speed is the Kalman filter's strength, not its problem.
+@@ 82
+Q2. In one MCL step, what does the sensor reading change?
+@@ 83
+The weights: each sample is scored by how well it explains the reading
+@@ 84
+The positions: every sample jumps to the measured place
+@@ 85
+The map: cells the sensor saw are updated
+@@ 86
+The motion noise: it is reduced after each reading
+@@ 87
+The reading only re-weights the samples; resampling then moves the population towards the heavy ones. A range scan does not name a place to jump to, and the map is fixed in localization.
+@@ 88
+Q3. In the paper's real-time test, the laser error is lowest between 1,000 and 5,000 samples and rises again beyond that. Why?
+@@ 89
+Large sample sets overfit the map
+@@ 90
+The random number generator repeats itself
+@@ 91
+Resampling stops working above 5,000 samples
+@@ 92
+Each update takes longer, so fewer sensor readings can be used
+@@ 93
+The robot keeps moving while the filter computes. With too many samples it has to skip readings, and the skipped information costs more than the extra samples give. There is no overfitting in a filter that learns no parameters.
+@@ 94
+Q4. A robot is kidnapped after MCL has converged. What happens with plain MCL, and why?
+@@ 95
+It recovers at once, because the weights are recomputed every step
+@@ 96
+It usually stays lost: no samples are left near the new pose, so none can gain weight
+@@ 97
+It recovers after one resampling step, which spreads the samples out again
+@@ 98
+It crashes, because all weights become negative
+@@ 99
+Resampling only copies samples that exist. If none is near the true pose, every sample explains the readings about equally badly, and the cloud stays where it was. Injecting a few random samples each step gives the filter something to weight up.
+@@ 100
+F. Dellaert, D. Fox, W. Burgard, S. Thrun, "Monte Carlo Localization for Mobile Robots", Proc. IEEE ICRA 1999, vol. 2, pp. 1322–1328. <a href="https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dellaert1999ICRA.pdf">PDF</a> · <a href="https://publications.ri.cmu.edu/monte-carlo-localization-for-mobile-robots">CMU record</a> (accessed 2026-10-26)
+@@ 101
+D. Fox, W. Burgard, F. Dellaert, S. Thrun, "Monte Carlo Localization: Efficient Position Estimation for Mobile Robots", Proc. AAAI-99, pp. 343–349. <a href="https://cdn.aaai.org/AAAI/1999/AAAI99-050.pdf">Official PDF</a> · <a href="https://aaai.org/?p=75597">AAAI page</a> (accessed 2026-11-09)
+@@ 102
+S. Thrun, D. Fox, W. Burgard, F. Dellaert, "Robust Monte Carlo Localization for Mobile Robots", Artificial Intelligence 128(1):99–141, 2001. <a href="https://publications.ri.cmu.edu/robust-monte-carlo-localization-for-mobile-robots">CMU record</a> (accessed 2026-10-26)
+@@ 103
+A. Doucet, A. M. Johansen, "A Tutorial on Particle Filtering and Smoothing: Fifteen years later", 2008. <a href="https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf">PDF</a> (accessed 2026-10-26)

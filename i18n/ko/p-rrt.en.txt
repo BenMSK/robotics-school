@@ -1,0 +1,162 @@
+@@ 1
+<span class="eyebrow">1998 · Steven M. LaValle · Technical Report 98-11, Iowa State University</span>
+@@ 2
+Rapidly-Exploring Random Trees: A New Tool for Path Planning
+@@ 3
+Grow a tree from the start by stepping, again and again, from its nearest vertex toward a random point: the tree is pulled into unexplored space, even for robots that cannot move in every direction.
+@@ 4
+Pick a random state, find the tree vertex nearest to it, and extend that vertex a small step toward the sample by applying a control input; repeating this grows a tree that spreads quickly through the free space and never has to connect two given states exactly. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 5
+Picture a vine growing in a dark room. Someone keeps throwing a ball to a random spot, and each time, the twig that is closest to the ball grows a little toward it. The twigs on the outside of the vine are the closest ones to most of the empty room, so they are chosen most often, and the vine reaches every corner fast. A vine that just grew in random directions would keep curling around the place where it started.
+@@ 6
+By 1998 the <a href="#p-prm">probabilistic roadmap</a> had made planning for many-jointed arms practical. But a roadmap is built by a local planner that joins pairs of configurations exactly, and for many robots that step is the hard part. A car cannot slide sideways into a pose; a hovercraft or a satellite has momentum, so its <strong>state</strong> includes velocities as well as positions. For such systems, LaValle writes, "the connection problem can be as difficult as designing a nonlinear controller", and a roadmap asks for it thousands of times. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 7
+The other randomized planner of the day, the randomized potential field, depended on a well-chosen potential function, which the report calls "a daunting task" once obstacles, differential constraints and dynamics are all present. What was missing was a planner that only needs to simulate the robot forward: apply this input for a short time, see where it ends up.
+@@ 8 attr
+Three square frames showing the same tree at three stages of growth. In the first it is a small cross with four arms reaching from the centre toward the corners. In the second the arms have branched. In the third the tree fills the square evenly with fine branches.
+@@ 9
+<a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">Section 3, LaValle 1998</a> An RRT growing in an empty 100 × 100 square from its centre, with unit steps. It first shoots a few arms toward the corners, then fills in the gaps. A tree that extended a randomly chosen vertex in a random direction would stay bunched around the centre.
+@@ 10
+The rule that produces this growth takes one line: extend the vertex <em>nearest to a random sample</em>, not a random vertex. Which vertex is nearest to a uniformly random point? Divide the space into <strong>Voronoi regions</strong>, one per vertex, each holding the points closer to that vertex than to any other. A vertex is chosen with probability equal to its region's share of the space. Vertices on the outside of the tree border the unexplored space and own large regions; vertices in the interior are hemmed in by their neighbours and own small ones. So the frontier is extended most often, and each extension cuts a large region into smaller ones. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 11 attr
+Left: one iteration. A small tree, a random sample marked with a cross, a dashed line from the sample to the nearest tree vertex, and a short new edge from that vertex toward the sample. Right: a 30-vertex tree in a square with the Voronoi region of every vertex drawn. The regions of the 8 tip vertices are shaded and cover 70 percent of the square.
+@@ 12
+One iteration
+@@ 13
+random sample
+@@ 14
+nearest vertex
+@@ 15
+new vertex
+@@ 16
+1 random sample · 2 nearest vertex
+@@ 17
+3 step toward the sample; keep it if free
+@@ 18
+Who is nearest? Voronoi regions
+@@ 19
+amber: the 8 tips own 70% of the area
+@@ 20
+Left: the whole algorithm. Right: a 30-vertex tree computed for this page, with each vertex's Voronoi region. The 8 tips are 27% of the vertices but are nearest to 70% of the square, so about 7 samples in 10 extend a tip; a tip's region is on average 6.3 times the size of an inner vertex's.
+@@ 21
+LaValle's own summary, on his RRT page, is that the method is "a Monte-Carlo way of biasing search into largest Voronoi regions". <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle, About RRTs</a>
+@@ 22
+The report states the algorithm for a general state space X, so that x can hold velocities too. The robot's physics enters through one function, ẋ = f(x, u): the rate of change of the state under control input u.
+@@ 23
+<strong>Sample</strong> (line 3). Draw a random state from the whole space, free or not.
+@@ 24
+<strong>Nearest vertex</strong> (line 4). Find the tree vertex closest to the sample under a distance function ρ that you choose.
+@@ 25
+<strong>Choose an input</strong> (line 5). Among the inputs the robot has, pick the one that brings x<sub>near</sub> closest to the sample while keeping the motion collision-free.
+@@ 26
+<strong>Simulate</strong> (line 6). Integrate ẋ = f(x, u) over the short time Δt. The simplest version is one Euler step:
+@@ 27
+x<sub>new</sub> ≈ x<sub>near</sub> + f(x<sub>near</sub>, u) Δt
+@@ 28
+<strong>Grow</strong> (lines 7 and 8). Add the new state as a vertex. The edge stores the input u that produced it, so a branch of the tree is already a list of commands the robot can execute.
+@@ 29
+For a robot that can move freely in any direction, f(x, u) = u with ‖u‖ ≤ 1, and steps 3 and 4 reduce to "take a straight step of fixed length toward the sample". That is the version in <a href="#d11">Day 11</a> and in the widget, where the step is η = 0.5 m. For a car, the inputs might be "forward and steer left", "forward and steer right" and so on; the planner never needs to know how to drive from one given pose to another.
+@@ 30
+The tree is a way of exploring, not yet a planner. The report's last section suggests two ways to aim it at a goal: bias a small share of the samples toward the goal, or grow a second tree from the goal and join the two. With too strong a bias, it warns, the tree "could suffer the same pitfalls as a potential field method". <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a> LaValle's later textbook suggests sampling the goal about once in a hundred iterations, and the two-tree variant became RRT-Connect. <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a> <a class="src" href="https://doi.org/10.1109/ROBOT.2000.844730">Kuffner &amp; LaValle 2000</a>
+@@ 31
+Try it: press ▶ Play and watch the left tree, the RRT, spread before it finds the goal (the right one is RRT*, grown from the same samples). Then change the seed a few times: the first path differs every time, and it is never the shortest.
+@@ 32
+Notice: with seed 14 the tree first reaches the goal at iteration 541, and RRT's path is 26.9 m, 1.48 times the 18.15 m optimum. It is still 26.89 m at iteration 3,000, with 2,609 vertices in the tree: RRT never revises a path it has found. The second tree in the widget, <a href="#p-rrtstar">RRT*</a>, starts at 25.8 m and has shortened its path to 19.45 m (1.072×) by then.
+@@ 33 attr
+Four planning examples. Top left: a rectangle is moved through a narrow slot in a thick wall, with a tree of right-angled branches on both sides. Top right: a car that can only turn one way traces large spiralling arcs. Bottom left: a tangle of looping curves around a hexagon and several blocks, with one path highlighted. Bottom right: a car's smooth path winding through a maze of rectangular obstacles.
+@@ 34
+<a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">Section 4, LaValle 1998</a> Four of the report's examples, each a rigid body moving in the plane with its tree and one solution. Top left: a tight passage for a body that can move freely. Top right: a car that can only drive forward and turn right. Bottom left: a car that can only go forward and turn left, among obstacles. Bottom right: a car model with dynamics (a five-dimensional state) in a cluttered scene.
+@@ 35
+The report is four pages long and shows results in pictures, not tables. Its claims are: <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 36
+<strong>Range.</strong> RRTs had been applied "to holonomic, nonholonomic, and kinodynamic planning problems of up to twelve degrees of freedom", including a 3D rigid body with dynamics (a 12-dimensional state space).
+@@ 37
+<strong>Coverage.</strong> In the empty square the tree's vertices spread out evenly; the report says their uniformity was confirmed repeatedly by chi-square tests.
+@@ 38
+<strong>Path quality.</strong> In experiments in convex 2D spaces, the path through the tree to a vertex was on average 1.3 to 2.0 times as long as the straight optimum. The widget's world has walls, but its 1.48 is of the same order.
+@@ 39
+<strong>Cost per step.</strong> One nearest-neighbour query and one incremental collision check per iteration, with far fewer edges than a roadmap needs.
+@@ 40
+It makes no speed claim against roadmaps: "it is difficult to make a conclusive experimental comparison". In the tests behind this page (500 random seeds of the widget's world, our computation), the first path arrived at a median of 550 iterations and was 1.49 times the optimum.
+@@ 41
+RRT became the default family of planners for a single query in a scene not seen before. When no planner is configured, MoveIt falls back to RRT-Connect (as of Oct 2026). <a class="src" href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">MoveIt source</a> Because it only needs forward simulation, it opened planning for cars, aircraft and spacecraft with real dynamics; LaValle and Kuffner's "Randomized Kinodynamic Planning" (2001) is the full journal treatment. <a class="src" href="https://doi.org/10.1177/02783640122067453">LaValle &amp; Kuffner 2001</a> And its known weakness, paths that never improve, is what <a href="#p-rrtstar">RRT*</a> repaired thirteen years later.
+@@ 42
+<a href="#d11">Day 11</a> builds RRT and RRT* side by side, and <a href="#d12">Day 12</a> introduces the wheeled robots whose constraints the method was designed for.
+@@ 43
+<strong>Paths are jagged and stay that way.</strong> More iterations add branches but do not shorten the path already found: the cost of RRT's best path converges, almost surely, to a value above the optimum. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman &amp; Frazzoli 2011</a> Real systems smooth the result afterwards. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt docs</a>
+@@ 44
+<strong>The distance function matters.</strong> "Nearest" needs a metric ρ. The report admits that the ideal one, the true cost of travelling between two states, is as hard to compute as the planning problem itself, so simple metrics are used and hoped to work.
+@@ 45
+<strong>No convergence rate.</strong> The report calls the rate of convergence "a crucial piece of analysis that remains open" and expects it to be slower in spaces with obstacles. A narrow passage can take very long to enter.
+@@ 46
+<strong>Nearest-neighbour search grows with the tree.</strong> Every iteration searches all vertices unless a spatial data structure is used, and for some planners this search rivals collision checking as the bottleneck. <a class="src" href="https://arxiv.org/abs/1607.04800">Kleinbort 2016</a>
+@@ 47
+<strong>It cannot say "impossible".</strong> Like PRM it is probabilistically complete: if a path exists the chance of finding it tends to 1, but a run that fails proves nothing.
+@@ 48
+The report is free on LaValle's site and takes fifteen minutes. Its PDF has no usable text layer, so search and copy do not work; read it on screen. <a class="src" href="https://lavalle.pl/papers/Lav98c.pdf">LaValle 1998</a>
+@@ 49
+Section 2, with the nine-line algorithm. Note how little it assumes.
+@@ 50
+Section 3, "Nice Properties of RRTs": the three growth frames and the Voronoi argument, in two paragraphs.
+@@ 51
+Section 4 for the pictures; Section 5, "Research Issues", which lists goal bias, two trees and the missing convergence analysis.
+@@ 52
+Then the one-page "About RRTs" on the same site, and Section 5.5 of LaValle's free textbook for clean pseudocode and the two-tree planner. <a class="src" href="https://lavalle.pl/rrt/about.html">LaValle, About RRTs</a> <a class="src" href="https://lavalle.pl/planning/ch5.pdf">LaValle 2006</a>
+@@ 53
+Notation traps. x is a state and may include velocities, so the "space" being explored can have twice the dimension of the configuration space. Δt is a time step, not a distance; the step length in metres follows from it. On the web page the same algorithm is written BUILD_RRT with configurations q and a step Δq. And the name covers only the exploring tree: "usually, an RRT alone is insufficient to solve a planning problem", the page says, and a planner is the tree plus a way of reaching the goal.
+@@ 54
+Q1. Why are the vertices at the edge of the tree extended most often?
+@@ 55
+The algorithm keeps a list of frontier vertices and picks from it
+@@ 56
+They are nearest to the largest share of the space, so a uniform random sample most often selects them
+@@ 57
+Samples are drawn only from unexplored regions
+@@ 58
+Goal bias pulls the tree outward
+@@ 59
+Nothing in the algorithm knows about a frontier. Samples are uniform over the whole space; outer vertices simply own the big Voronoi regions. In the 30-vertex example, 8 tips collect about 70% of the samples.
+@@ 60
+Q2. A car can only drive forward and turn left. Why can an RRT plan for it when a roadmap with a straight-line local planner cannot?
+@@ 61
+RRT uses a finer grid
+@@ 62
+RRT samples only poses the car can reach
+@@ 63
+RRT checks collisions more carefully
+@@ 64
+RRT only simulates forward from a vertex under an allowed input; it never has to join two given states exactly
+@@ 65
+Lines 5 and 6 of the algorithm apply one of the car's own inputs for a short time. The new vertex is wherever the car ends up, so every edge is drivable by construction. Samples are still drawn from everywhere; they only steer the choice.
+@@ 66
+Q3. In the widget, RRT's first path is 26.9 m against an optimum of 18.15 m. What happens to it if you run 100,000 more iterations?
+@@ 67
+It stays far from optimal: RRT keeps adding branches but never rewires the ones it has
+@@ 68
+It converges to 18.15 m
+@@ 69
+It gets longer as the tree fills up
+@@ 70
+The tree is rebuilt from scratch every 1,000 iterations
+@@ 71
+Each vertex keeps the parent it was born with. Karaman and Frazzoli proved that RRT's cost converges to a non-optimal value almost surely; RRT* adds parent selection and rewiring, and reaches 19.45 m here by iteration 3,000.
+@@ 72
+Q4. The step length is 0.5 m. The nearest vertex is at (2, 2) and the random sample at (5, 6). Where is the new vertex?
+@@ 73
+The sample is 5 m away in the direction (3, 4)/5 = (0.6, 0.8). Half a metre along it is (2 + 0.3, 2 + 0.4). The sample itself is only a direction to pull toward; (3.5, 4) is the midpoint, and (2.5, 2.5) adds 0.5 to each coordinate.
+@@ 74
+S. M. LaValle (1998). Rapidly-Exploring Random Trees: A New Tool for Path Planning. Technical Report 98-11, Computer Science Department, Iowa State University. <a href="https://lavalle.pl/papers/Lav98c.pdf">PDF</a> (accessed 2026-11-09); <a href="https://lavalle.pl/papers.html">publication list</a>.
+@@ 75
+S. M. LaValle. About RRTs. <a href="https://lavalle.pl/rrt/about.html">lavalle.pl</a> (accessed 2026-11-09).
+@@ 76
+S. M. LaValle (2006). <em>Planning Algorithms</em>, Chapter 5. <a href="https://lavalle.pl/planning/ch5.pdf">PDF</a>.
+@@ 77
+S. M. LaValle &amp; J. J. Kuffner (2001). Randomized Kinodynamic Planning. <em>IJRR</em> 20(5):378–400. <a href="https://doi.org/10.1177/02783640122067453">doi:10.1177/02783640122067453</a> (not read; cited for the reference only).
+@@ 78
+J. J. Kuffner &amp; S. M. LaValle (2000). RRT-Connect: An Efficient Approach to Single-Query Path Planning. ICRA 2000, pp. 995–1001. <a href="https://doi.org/10.1109/ROBOT.2000.844730">doi:10.1109/ROBOT.2000.844730</a> (not read).
+@@ 79
+S. Karaman &amp; E. Frazzoli (2011). Sampling-based Algorithms for Optimal Motion Planning. <em>IJRR</em> 30(7):846–894. <a href="https://arxiv.org/abs/1105.1186">arXiv:1105.1186</a>.
+@@ 80
+M. Kleinbort, O. Salzman &amp; D. Halperin (2016). Collision detection or nearest-neighbor search? On the computational bottleneck in sampling-based motion planning. <a href="https://arxiv.org/abs/1607.04800">arXiv:1607.04800</a>.
+@@ 81
+MoveIt documentation: <a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">OMPL Planner</a> and <a href="https://moveit.picknik.ai/main/api/html/ompl__interface_8cpp_source.html">ompl_interface.cpp source</a> (accessed 2026-10-26).

@@ -1,0 +1,162 @@
+@@ 1
+<span class="eyebrow">2002 · Montemerlo, Thrun, Koller &amp; Wegbreit · AAAI</span>
+@@ 2
+FastSLAM: A Factored Solution to the Simultaneous Localization and Mapping Problem
+@@ 3
+If you knew the robot's path, every landmark could be mapped on its own, so sample the path and give each sample its own small map.
+@@ 4
+FastSLAM splits SLAM into a particle filter over the robot's path and, inside each particle, one tiny independent Kalman filter per landmark, which cuts the cost of an update from quadratic in the number of landmarks to M·log K for M particles and K landmarks.
+@@ 5
+A hundred explorers walk through a forest, each keeping a diary of where they think they walked. Each explorer also draws their own map of the trees, and each tree is a separate little note: "big oak, about here". When a tree shows up where an explorer's map says it should be, that explorer is probably right about the path too. Explorers whose maps keep being wrong are sent home, and the good ones are copied. Nobody ever has to redraw the whole forest at once.
+@@ 6 attr
+Left: EKF-SLAM keeps one dense covariance matrix linking every landmark to every other, drawn as a fully filled grid. Right: FastSLAM keeps M particles, each a row of K small separate filters, with one highlighted per row. For 50,000 landmarks the EKF stores about ten to the ten numbers and FastSLAM with 100 particles about thirty million, 0.3 percent.
+@@ 7
+EKF-SLAM
+@@ 8
+one joint covariance: ≈ (2K)² numbers
+@@ 9
+one observation touches all of it
+@@ 10
+FastSLAM
+@@ 11
+each particle: its own K small filters
+@@ 12
+one observation touches one per particle
+@@ 13
+K = 50,000: EKF ≈ 10¹⁰ numbers · FastSLAM with M = 100 ≈ 3 × 10⁷, about 0.3%
+@@ 14
+Why EKF-SLAM stalls and FastSLAM does not. Blue dots are pose samples, green squares are 2×2 landmark filters, and orange marks the one landmark just seen. The bottom line is our own count (3 pose numbers, plus 2 for the mean and 4 for the covariance of each landmark); it matches the paper's "approximately 0.3%". <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a>
+@@ 15
+SLAM means building a map while finding yourself in it (<a href="#d10">Day 10</a>). The standard method in 2002 was one extended Kalman filter (<a href="#p-kalman">Kalman 1960</a>) over the robot pose and all K landmark positions together. Its covariance matrix has on the order of K² entries, "all of which must be updated even if just a single landmark is observed".
+@@ 16
+The paper states the consequence plainly: this quadratic cost limits maps to "a few hundred" landmarks, while natural environments "frequently contain millions of features". <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a>
+@@ 17 attr
+A dynamic Bayes network of SLAM. Poses s1, s2, s3 form a chain driven by controls u2 and u3. Landmark theta 1 is observed through readings z1 and z3, landmark theta 2 through z2. Every route between the two landmarks passes through the highlighted path of poses, so given the path the landmarks are independent.
+@@ 18
+coloured ring: unknown (s, θ)
+@@ 19
+grey ring: measured (u, z)
+@@ 20
+every route from θ₁ to θ₂
+@@ 21
+runs through the path
+@@ 22
+so, given the path, the
+@@ 23
+landmarks are independent
+@@ 24
+SLAM as a network of causes, redrawn after the paper's Figure 1. Controls u move the pose s; each reading z depends on one pose and one landmark θ. The two landmarks are linked only through the poses. Fix the poses and the link is cut. <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002, Fig. 1</a>
+@@ 25
+Landmark estimates are tangled together only because the robot's own position is uncertain: every landmark was measured from an uncertain pose. If the whole path were known, mapping each landmark would be a separate, easy problem. The paper writes this as an exact factorization of the SLAM posterior:
+@@ 26
+Here s<sup>t</sup> is the path up to time t, θ<sub>k</sub> is landmark k, and n<sup>t</sup> says which landmark each reading came from. Nobody knows the path, but a particle filter (<a href="#p-mcl">Monte Carlo Localization</a>) can sample many candidate paths. Inside one particle the path is fixed, so the map is K separate 2×2 Kalman filters. Sampling one part of the state and solving the rest exactly is called a <strong>Rao-Blackwellized particle filter</strong>. <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a>
+@@ 27 attr
+A balanced binary tree holding eight landmark Gaussians at its leaves. When a particle is copied and only landmark 3 changes, the new particle builds just the path from the root to leaf 3, three decision nodes and one leaf, and points to the old particle's untouched subtrees for everything else.
+@@ 28
+a new particle builds only this path: 3 tests + 1 leaf
+@@ 29
+pointer only
+@@ 30
+new Gaussian
+@@ 31
+pointer only (7 nodes)
+@@ 32
+One particle's map of K = 8 landmarks, stored as a balanced tree (after the paper's Figures 2 and 3). A copied particle differs from its parent in one Gaussian, here landmark 3. It builds the blue path and the orange leaf, and for the dashed subtrees it just points at the parent's nodes. <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a>
+@@ 33
+For each new control and measurement, every one of the M particles does four things:
+@@ 34
+<strong>Sample a pose.</strong> Draw the new pose from the motion model, exactly as in MCL, and append it to the particle's path.
+@@ 35
+<strong>Update one landmark.</strong> Run an EKF update on the 2×2 filter of the landmark that was seen, in this particle's map. The other K − 1 filters are untouched.
+@@ 36
+<strong>Weight.</strong> Score the particle by how likely the reading was under its own map.
+@@ 37
+<strong>Resample.</strong> Copy heavy particles and drop light ones.
+@@ 38
+Step 4 hides a trap. Copying a particle means copying its K Gaussians, which would cost M·K per step. The tree above removes it: a copy shares everything except one root-to-leaf path, so the step costs M·log K. For K = 50,000 a path has log₂ 50,000 ≈ 16 nodes, instead of 50,000 Gaussians to copy.
+@@ 39
+<strong>Data association</strong>, deciding which landmark a reading belongs to, is made by each particle for itself, by maximum likelihood. Different particles may disagree, and particles that guessed wrong tend to lose weight and vanish. An EKF has to commit to one answer for everybody. <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a>
+@@ 40
+Try it: this widget is the localization half of FastSLAM, with the map already known. Press Next phase to watch pose particles being predicted, weighted and resampled. In FastSLAM each dot would also carry its own map.
+@@ 41
+Notice: at the start the 1000 particles cover the free floor; their mean is 4.48 m from the robot, and only 13 particles are within 0.5 m. Press Next phase three times: the first scan leaves an ESS of 2.9 of 1000, and only 22 distinct particles survive the resampling. In FastSLAM that would be 22 surviving maps out of 1000, which is the diversity problem listed under Limitations.
+@@ 42 attr
+Left: a small wheeled robot among rocks in an indoor test arena. Middle: raw laser points and the robot path. Right: the map from FastSLAM, crosses, against hand-measured rock positions, circles.
+@@ 43
+<a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Figure 4, Montemerlo 2002</a> The real-robot test: (a) a Pioneer robot with a laser scanner in a Mars-rover test arena, (b) the raw range data along its path, (c) FastSLAM's rock positions (crosses) against hand-measured ones (circles). This map used only 10 particles.
+@@ 44
+<strong>Real data.</strong> The average residual map error in the rock arena was 8.3 cm against the hand-made map.
+@@ 45
+<strong>Scale.</strong> In simulation the map grew to 50,000 landmarks, mapped "with as few as 100 particles", using about 0.3% of the numbers an EKF would need. The authors call maps of that size out of range for the EKF.
+@@ 46
+One caution on those two figures. They are from the official AAAI proceedings version; a widely copied preprint of the same paper says 250 particles and 0.1%. <a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Montemerlo 2002</a>
+@@ 47 attr
+Two plots of position error with error bars. Left: error against the number of landmarks from 10 to 5,000; the robot error falls slightly, the landmark error stays flat. Right: error against the number of particles from 10 to 250; both errors drop sharply up to 50 particles and then flatten.
+@@ 48
+<a class="src" href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Figure 6, Montemerlo 2002</a> Left: more landmarks make the robot's own position slightly better and leave the map error flat. Right: more particles help a lot up to about 50, then little. Bars are 95% confidence intervals. Follow the arrows, not the colours: the two panels swap line styles.
+@@ 49
+FastSLAM showed that SLAM does not have to be one large Gaussian. A filter could keep many path hypotheses alive, let each make its own data-association choices, and still handle maps far larger than the EKF could. A second version, FastSLAM 2.0, followed, and the same one-map-per-particle design was later used with occupancy grids (<a href="#d10">Day 10</a>). <a class="src" href="https://doi.org/10.1109/MRA.2006.1638022">Durrant-Whyte 2006</a>
+@@ 50
+The field then moved on to graph optimization, which keeps the whole path and re-solves it when a loop closes; <a href="#p-orbslam">ORB-SLAM</a> is the example in this collection. The insight that survives is the factorization: given the path, the map is easy.
+@@ 51
+<strong>Particles forget.</strong> Every resampling step deletes path hypotheses and they never come back, so after a long run few distinct histories remain. Closing a large loop needs exactly the diversity that was thrown away. <a class="src" href="https://doi.org/10.1109/MRA.2006.1638022">Durrant-Whyte 2006</a>
+@@ 52
+<strong>Particle count.</strong> The paper itself warns that in some situations the number of particles needed "may be prohibitively large".
+@@ 53
+<strong>Still linearized.</strong> Each landmark update is an EKF step, so the measurement model is still approximated by a straight line. <a class="src" href="https://doi.org/10.1109/MRA.2006.1638022">Durrant-Whyte 2006</a>
+@@ 54
+<strong>Point landmarks.</strong> The method assumes the world breaks into separate, recognizable landmarks, here rocks seen by a laser.
+@@ 55
+It is six pages. Read the abstract, then the introduction's argument for the factorization with Figure 1.
+@@ 56
+Next read "FastSLAM with Known Data Association", then "Efficient Implementation" with Figures 2 and 3 (the tree). The experiments are short.
+@@ 57
+Skip the long derivation of the importance weights on a first pass; the result is "weight by the likelihood of the reading".
+@@ 58
+Notation: a superscript means a whole history (s<sup>t</sup> = s<sub>1</sub>, …, s<sub>t</sub>), a subscript one time step. θ are landmarks, n<sub>t</sub> is the index of the landmark seen at time t, M counts particles and K landmarks. Later texts write x for poses and m for the map.
+@@ 59
+Q1. What makes the landmark estimates independent of each other in FastSLAM?
+@@ 60
+Assuming the sensor noise is Gaussian
+@@ 61
+Conditioning on the robot's whole path
+@@ 62
+Keeping landmarks far apart
+@@ 63
+Resampling the particles at every step
+@@ 64
+Landmarks are correlated only through the uncertain poses they were seen from. Fix the path, as each particle does, and each landmark becomes its own small problem. Gaussian noise alone gives EKF-SLAM, with its fully correlated covariance.
+@@ 65
+Q2. With M = 100 particles and K = 50,000 landmarks, how many 2×2 landmark filters exist in total?
+@@ 66
+Every particle has its own copy of every landmark: M × K = 100 × 50,000 = 5 million. 2.5 × 10⁹ is K², the size of the EKF's joint covariance, which is what FastSLAM avoids.
+@@ 67
+Q3. Why does FastSLAM store each particle's landmarks in a balanced tree?
+@@ 68
+A copied particle then rebuilds only one root-to-leaf path, about log K nodes, instead of K Gaussians
+@@ 69
+A tree makes the Kalman update of one landmark more accurate
+@@ 70
+A tree removes the need for resampling
+@@ 71
+A tree sorts landmarks by distance from the robot
+@@ 72
+Resampling copies particles, and a naive copy costs K per particle. With shared subtrees the copy costs log K, which gives the M·log K total. The tree does not change any estimate; it only changes who owns the memory.
+@@ 73
+Q4. Two particles assign the same laser reading to different landmarks. What does FastSLAM do?
+@@ 74
+It stops with an error, because the map must be unique
+@@ 75
+It averages the two landmark positions
+@@ 76
+Nothing special: each particle keeps its own choice, and wrong choices tend to die in resampling
+@@ 77
+It asks the EKF to pick the most likely assignment for all particles
+@@ 78
+Data association is decided per particle. A particle that matched the reading to the wrong landmark will predict later readings badly, lose weight and disappear. A single EKF cannot do this: one wrong match corrupts its only map.
+@@ 79
+M. Montemerlo, S. Thrun, D. Koller, B. Wegbreit, "FastSLAM: A Factored Solution to the Simultaneous Localization and Mapping Problem", Proc. AAAI 2002, pp. 593–598. <a href="https://cdn.aaai.org/AAAI/2002/AAAI02-089.pdf">Official PDF</a> · <a href="https://aaai.org/papers/00593-AAAI02-089-fastslam-a-factored-solution-to-the-simultaneous-localization-and-mapping-problem/">AAAI page</a> · <a href="https://mlanthology.org/aaai/2002/montemerlo2002aaai-fastslam">ML Anthology</a> (accessed 2026-11-09)
+@@ 80
+The same paper, preprint copy with slightly different numbers (250 particles, 0.1%). <a href="https://people.csail.mit.edu/ruijie/6834/FastSLAM_thrun_AAAI02.pdf">MIT course copy</a> (accessed 2026-10-26)
+@@ 81
+H. Durrant-Whyte, T. Bailey, "Simultaneous Localisation and Mapping (SLAM): Part I", IEEE Robotics &amp; Automation Magazine 13(2):99–110, 2006. <a href="https://doi.org/10.1109/MRA.2006.1638022">DOI</a> · <a href="https://pages.cs.wisc.edu/~jphanna/teaching/25spring_cs639/resources/SLAM-tutorial-I.pdf">PDF</a> (accessed 2026-10-26)

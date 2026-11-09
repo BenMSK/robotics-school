@@ -1,0 +1,148 @@
+@@ 1
+=
+@@ 2
+=
+@@ 3
+이미지 모델이 그림을 만들어 내는 방식으로 로봇의 다음 action을 생성합니다. noise에서 시작해 한 step씩 denoising하면 짧은 action sequence가 됩니다.
+@@ 4
+로봇 policy를 짧은 action sequence에 대한 diffusion model로 만들 수 있습니다. 그러면 좋은 답이 여러 개 섞여 있는 demonstration을 따라 할 때도, 그 답들을 평균 내어 나쁜 답으로 만드는 일이 없습니다.
+@@ 5
+두 친구가 웅덩이를 지나가는 법을 보여 줘요. 한 친구는 왼쪽으로 돌아가고, 다른 친구는 오른쪽으로 돌아가요. 둘의 평균을 따라 하면 웅덩이 한가운데로 곧장 걸어 들어가게 돼요. Diffusion Policy는 아무렇게나 그린 낙서 같은 움직임에서 시작해서 조금씩 다듬어요. 낙서가 깔끔해질수록 왼쪽이나 오른쪽 중 하나로 정해지고, 가운데로는 절대 가지 않아요.
+@@ 6
+카메라 이미지와 demonstration으로 학습하는 policy는 세 가지를 한꺼번에 해내야 합니다. <strong>multimodal</strong> 행동(observation 하나에 유효한 action이 여러 개)을 표현해야 하고, 결정 한 번에 많은 숫자(6-DoF action의 sequence)를 출력해야 하고, 안정적으로 학습되어야 합니다. 2023년 이전에는 방법 계열마다 이 셋 중 하나에서 탈락했습니다. squared-error loss를 쓰는 regression은 mode들의 평균을 출력합니다. mixture of Gaussians와 이산화한 bin은 차원이 몇 개일 때는 버티지만 sequence로는 잘 확장되지 않습니다. energy-based "implicit" policy는 어떤 분포든 표현할 수 있지만, 학습에 negative sample이 필요하고 불안정합니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> <a class="src" href="https://arxiv.org/abs/2109.00137">Florence 2021</a>
+@@ 7 attr
+세 가지 policy 유형. a: explicit policy는 regression, mixture of Gaussians 또는 범주를 통해 observation을 action으로 매핑합니다. b: implicit policy는 observation과 action에 대한 energy를 학습하고 energy가 최소인 action을 고릅니다. c: diffusion policy는 학습한 gradient field를 K번 반복해 따라가며 noise를 action으로 다듬습니다
+@@ 8
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 1, Chi 2023</a> policy를 쓰는 세 가지 방법. (a) action을 직접 출력합니다. (b) energy landscape를 학습하고 가장 낮은 점을 찾아 탐색합니다. (c) 화살표(오른쪽의 gradient field)만 학습하고, 무작위 시작점에서 K step 동안 화살표를 따라갑니다. 화살표는 demonstration의 action을 나타내는 검은 곡선 쪽을 가리킵니다.
+@@ 9
+action을 학습하지 않습니다. 확률 landscape 전체를 학습하지도 않습니다. 그 기울기를 학습합니다. noise가 낀 어떤 action이 주어지든, 어느 쪽이 "demonstration에 더 가까운" 방향인지를 배우는 것입니다. 그런 다음 순수한 noise에서 시작해 작은 step을 하나씩 밟으며 오르막을 올라 action을 만듭니다. 무작위 시작점이 다르면 도착하는 mode도 달라집니다. 그래서 policy는 좋은 답 하나를 sampling하고 그 답을 끝까지 따릅니다.
+@@ 10 attr
+개요: 최근 몇 step의 이미지 observation과 로봇 pose가 diffusion policy에 들어가고, policy는 noise가 낀 action sequence를 K번 반복해 denoising합니다. action sequence는 prediction horizon 전체를 덮고, 그중 일부가 실행됩니다. 오른쪽: CNN 기반과 transformer 기반의 noise 예측 신경망
+@@ 11
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 2, Chi 2023</a> 파이프라인. 왼쪽 아래: 같은 action sequence를 denoising의 세 단계에서 본 모습으로, noise 구름(A<sup>K</sup>)에서 깔끔한 밀기 동작(A<sup>0</sup>)까지입니다. 가운데: observation이 들어가고 action sequence가 나옵니다. 오른쪽: 논문이 denoiser로 시도한 두 신경망입니다.
+@@ 12
+<strong>denoiser를 학습합니다.</strong> demonstration의 action sequence A<sup>0</sup>에 무작위 level k(100개 중 하나)의 Gaussian noise ε<sup>k</sup>를 더합니다. 그리고 최근 observation O<sub>t</sub>가 주어졌을 때, 더해진 noise를 예측하도록 신경망을 학습합니다:
+@@ 13
+=
+@@ 14
+<strong>denoising으로 sampling합니다.</strong> 실행 시에는 noise A<sup>K</sup> ~ N(0, I)에서 시작해 다음을 반복합니다
+@@ 15
+각 step은 예측한 noise를 조금 빼고 새 noise를 조금 더합니다. 예측한 noise는 action 밀도의 내리막 방향을 가리킵니다. 그러므로 이 과정은 "이 action sequence가 얼마나 그럴듯한가"에 대한 noise 섞인 gradient ascent입니다.
+@@ 16
+<strong>receding horizon으로 행동합니다.</strong> 최근 T<sub>o</sub> = 2 step을 관측하고, action T<sub>p</sub> = 16개를 예측하고, T<sub>a</sub> = 8개를 실행한 뒤 다시 계획합니다.
+@@ 17 attr
+제어 step을 t 빼기 1부터 t 더하기 15까지 나타낸 타임라인. policy는 최근 2 step을 관측하고 action 16개를 예측해 처음 8개를 실행합니다. t 더하기 8에서 새 observation 2개를 받아 다음 action 16개를 예측하고, 예측만 하고 실행하지 않은 8개를 대체합니다.
+@@ 18
+관측
+@@ 19
+=
+@@ 20
+예측
+@@ 21
+=
+@@ 22
+실행 Ta = 8
+@@ 23
+예측 후 교체됨
+@@ 24
+재계획
+@@ 25
+t+8에서
+@@ 26
+새 observation 2개
+@@ 27
+다음 action 16개 (8개 표시) …
+@@ 28
+논문이 주로 쓰는 horizon 값으로 그린 receding-horizon control입니다. 최근 observation 2개를 보고, 앞으로의 action 16개를 denoising하고, 그중 8개를 실행한 뒤 다시 계획합니다. action 8개를 그대로 실행하기 때문에 움직임이 일관되고, 8개마다 다시 계획하기 때문에 반응이 빠릅니다. window를 step t에 정확히 어떻게 맞추는지는 여기서 개략적으로만 그렸습니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 29
+<strong>중요한 엔지니어링.</strong> denoiser는 FiLM layer를 통해 observation을 조건으로 받는 1-D temporal CNN(권장 출발점)이거나 transformer입니다. ResNet-18 이미지 encoder는 end-to-end로 학습합니다. 위치를 명령하는 편이 속도를 명령하는 것보다 잘 작동합니다. 더 빠른 sampler(DDIM)를 쓰면 실행 시 step 수가 줄어듭니다. RTX 3080에서 10 step에 0.1 s가 걸립니다.
+@@ 30 attr
+같은 시작점에서 출발한 Push-T task의 네 가지 policy rollout. Diffusion Policy의 path는 왼쪽 묶음과 오른쪽 묶음으로 깔끔하게 갈립니다. LSTM-GMM과 IBC는 대체로 한쪽만 고릅니다. BET의 path는 양쪽을 오갑니다
+@@ 31
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 3, Chi 2023</a> Push-T에서의 multimodality. 파란 점(로봇의 끝)은 회색 T의 왼쪽으로도 오른쪽으로도 지나갈 수 있습니다. Diffusion Policy는 깔끔한 두 묶음을 보이고 rollout마다 한 묶음 안에 머뭅니다. LSTM-GMM과 IBC는 한쪽으로 치우치고, BET는 둘 사이를 오갑니다.
+@@ 32
+직접 해 보기: 네 패널을 비교해 보세요. 그런 다음 "완료한 denoising step"을 0으로 끌어 놓고 재생을 눌러, noise가 낀 path들이 곧게 펴지면서 한쪽으로 갈라지는 모습을 지켜보세요. 16-step DDIM sampler도 써 보세요.
+@@ 33
+눈여겨볼 점: MSE path는 충돌합니다(w = −0.067 m, ±1.021 m 위험 구역 안). single Gaussian의 sample 100,000개 중에서는 39.5%가 충돌합니다. two-mode mixture는 0.001%만 충돌합니다. diffusion sampler의 path 1,000개는 하나도 충돌하지 않고, 51%가 왼쪽으로 지나갑니다. 그려진 path 40개 중 19개는 왼쪽으로, 21개는 오른쪽으로 갑니다. 강조 표시된 sample이 깨끗한 path를 처음 추측한 값은 w = −0.07 m로, 이번에도 평균입니다. diffusion이 평균에서 벗어나는 까닭은 그 첫 추측을 절대 실행하지 않기 때문일 뿐입니다.
+@@ 34 attr
+실제 로봇 Push-T rollout을 시간 순서로 보여 주는 행들. 위에서부터 end-to-end Diffusion Policy, pretrained R3M encoder를 쓴 Diffusion Policy, LSTM-GMM, IBC이고, 마지막 열은 끝 상태들을 평균한 것입니다. Diffusion Policy는 목표 위에서 끝나 체크 표시가 붙고, LSTM-GMM과 IBC는 X 표시와 흐릿한 평균 끝 상태로 끝납니다
+@@ 35
+<a class="src" href="https://arxiv.org/abs/2303.04137">Figure 7, Chi 2023</a> 실제 로봇 Push-T. 마지막 열부터 보세요. 여러 시행의 마지막 카메라 프레임을 평균한 것입니다. 선명한 빨간 T(맨 위 행)는 블록이 매번 같은 올바른 자리에서 끝난다는 뜻이고, 흐릿하면 아무 데서나 끝난다는 뜻입니다.
+@@ 36
+벤치마크: 4개 벤치마크의 12개 task에서 이전 최고 방법보다 평균 46.9% 향상되었습니다(abstract).
+@@ 37
+긴 task: Franka Kitchen에서 sub-task 네 개를 완료하는 성공률은 0.99이고 BET는 0.44입니다. Block Push에서 블록 두 개를 모두 미는 성공률은 0.94 대 0.71입니다.
+@@ 38
+실제 로봇 Push-T: 성공률 95%입니다. 가장 좋은 LSTM-GMM 변형은 20%, IBC는 0%입니다.
+@@ 39
+그 밖의 실제 로봇 task: 머그 뒤집기 90%(20회 시행), 소스 붓기 79%, 소스 펴 바르기 100%.
+@@ 40
+확장판(arXiv v5, 2024)은 양팔 task를 추가합니다. 달걀 거품기 55%, 매트 펼치기 75%, 셔츠 개기 75%이고 각각 20회 시행입니다.
+@@ 41
+diffusion은 imitation learning의 기본 policy 계열이 되었습니다. 같은 저자들이 만든 손에 쥐는 데이터 수집 gripper인 UMI도 그 데이터로 Diffusion Policy를 학습합니다. <a class="src" href="https://arxiv.org/abs/2402.10329">Chi 2024</a> <a href="#p-pi0">π0</a>의 action expert는 diffusion의 가까운 친척인 flow matching을 써서, 로봇 foundation model 안에서 action chunk를 생성합니다. 이 논문은 <a href="#p-aloha">ACT</a>와 함께 요즘 policy의 두 가지 습관을 굳혔습니다. sequence를 예측한다는 것, 그리고 그 sequence를 생성 모델에서 sampling한다는 것입니다. <a href="#d13">Day 13</a>은 평균 내기가 왜 실패하는지를 유도합니다. RL School은 <a href="https://benmsk.github.io/rl-school/#d10">Day 10</a>에서 generative policy를 다룹니다.
+@@ 42
+여전히 behaviour cloning입니다. 저자들은 충분하고 좋은 demonstration이 필요하다는 점을 그대로 물려받는다고 적습니다.
+@@ 43
+forward pass 한 번에 비하면 추론이 느립니다. 저자들은 "빠른 주기의 제어가 필요한 task에는 충분하지 않을 수 있다"고 말합니다. 계획 한 번에 action 8개를 실행하는 방식이 이 비용의 일부를 가려 줍니다.
+@@ 44
+논문에서는 task마다 policy를 하나씩 둡니다.
+@@ 45
+46.9%는 서로 다른 벤치마크의 서로 다른 지표를 평균한 값입니다. 개별 task의 결과는 표에서 직접 확인하세요.
+@@ 46
+transformer 변형은 하이퍼파라미터에 더 민감합니다. CNN이 권장 출발점인 이유입니다.
+@@ 47
+Fig. 1을 읽은 다음, 위의 두 식이 나오는 Section 2("Diffusion Policy Formulation")와 Fig. 2가 있는 Section 3("Key Design Decisions")을 읽으세요. 이어서 Section 4("Intriguing Properties of Diffusion Policy")를 Fig. 3(multimodality), Fig. 4(위치 제어 대 속도 제어), Fig. 5(얼마나 긴 horizon을 실행할지)와 함께 읽으세요. 그다음은 Tables 1–4와 Fig. 7이 있는 실제 로봇 절입니다. task별 horizon은 부록 Tables 7–8에 있습니다.
+@@ 48
+시계 두 개가 동시에 돕니다. 아래 첨자 t는 로봇 시간입니다. 위 첨자 k는 denoising 반복 횟수를 세며, K에서 0으로 거꾸로 갑니다.
+@@ 49
+horizon은 세 가지입니다. T<sub>o</sub>(들어가는 observation), T<sub>p</sub>(예측하는 action), T<sub>a</sub>(실행하는 action)입니다. 2, 16, 8은 흔히 쓰는 값일 뿐 어디서나 통하는 값은 아닙니다. 실제 로봇 Push-T는 6개를 실행합니다.
+@@ 50
+"100 steps"는 학습 때 쓰는 noise level의 개수입니다. 시뮬레이션 표는 100 step으로 sampling하고, 실제 로봇은 DDIM 16 step을 쓰며, 0.1 s라는 지연 시간 수치는 10 step 기준입니다. 실제 로봇은 100 step을 돌리지 않습니다.
+@@ 51
+abstract는 task를 12개로 셉니다. v5 본문은 변형과 실제 로봇 task까지 넣어 15개라고 말합니다. RSS 2023 논문은 v1이고 v5는 확장된 저널 버전입니다. 여기에 적은 절 번호는 v5 기준입니다.
+@@ 52
+Q1. T<sub>o</sub> = 2, T<sub>p</sub> = 16, T<sub>a</sub> = 8일 때, policy가 다시 계획하기 전에 예측한 action 몇 개가 실행됩니까?
+@@ 53
+T<sub>a</sub> = 8개가 실행됩니다. 예측한 나머지 8개는 버려지고 다음 계획으로 대체됩니다. 16은 예측하는 개수이고, 2는 들어가는 observation의 개수입니다.
+@@ 54
+Q2. demonstration의 절반은 장애물을 왼쪽으로, 절반은 오른쪽으로 지나갑니다. squared-error regression policy는 왜 충돌합니까?
+@@ 55
+demonstration action들의 평균이 loss를 최소화하는데, 그 평균이 한가운데에 있기 때문입니다
+@@ 56
+신경망이 너무 작아 두 path를 표현하지 못하기 때문입니다
+@@ 57
+squared error 때문에 학습이 발산하기 때문입니다
+@@ 58
+매 step마다 왼쪽이나 오른쪽을 무작위로 고르기 때문입니다
+@@ 59
+squared error를 최소화하는 값은 조건부 평균입니다. 신경망을 키워도 그 평균을 더 정확히 맞출 뿐입니다. 양쪽을 무작위로 오가는 것은 regression이 아니라 Fig. 3에 나온 BET의 실패입니다.
+@@ 60
+Q3. denoising step 수에 관한 설명으로 옳은 것은 무엇입니까?
+@@ 61
+실제 로봇은 action마다 denoising을 100 step 돌립니다
+@@ 62
+학습이 수렴하고 나면 한 step이면 충분합니다
+@@ 63
+학습 때보다 로봇에서 더 많은 step을 씁니다
+@@ 64
+학습은 noise level 100개를 쓰고, 실제 로봇은 DDIM 16 step으로 sampling합니다
+@@ 65
+DDIM 덕분에 sampler는 학습 때의 noise level 100개보다 적은 step을 쓸 수 있습니다. 실제 로봇에서는 16 step이고, RTX 3080에서 10 step에 0.1 s가 걸립니다. step이 하나뿐이면 평균에 가까운 값이 나옵니다.
+@@ 66
+Q4. 예측한 action 16개를 모두 실행한 뒤에 다시 계획하면 무엇을 잃습니까?
+@@ 67
+multimodality: policy가 평균을 내기 시작합니다
+@@ 68
+반응성: 새 observation이 두 배 오래 무시됩니다
+@@ 69
+없습니다. 길수록 항상 좋습니다
+@@ 70
+학습 안정성
+@@ 71
+실행 horizon이 길면 움직임이 일관되지만 예상 밖의 일에 반응이 느려집니다. 아주 짧으면 빨리 반응하지만 mode 사이에서 떨릴 수 있습니다. 논문의 ablation(Fig. 5)은 중간 값이 가장 좋다는 것을 보여 줍니다.
+@@ 72
+C. Chi, Z. Xu, S. Feng, E. Cousineau, Y. Du, B. Burchfiel, R. Tedrake, S. Song. "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion." Robotics: Science and Systems (RSS), 2023; 확장판 arXiv v5, 2024. <a href="https://arxiv.org/abs/2303.04137">arXiv 2303.04137</a> (그림 출처: v5 PDF와 <a href="https://arxiv.org/html/2303.04137v5">HTML rendering</a>).
+@@ 73
+=
+@@ 74
+=

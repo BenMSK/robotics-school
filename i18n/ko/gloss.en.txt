@@ -1,0 +1,598 @@
+@@ 1
+<span class="eyebrow">Glossary</span>
+@@ 2
+Every term, in plain words.
+@@ 3
+Tap a term for its meaning and the day that introduces it.
+@@ 4 attr
+Search terms, e.g. Jacobian, ZMP, SLAM
+@@ 5 attr
+Search the glossary
+@@ 6
+All
+@@ 7
+Space &amp; kinematics
+@@ 8
+Dynamics &amp; control
+@@ 9
+Estimation &amp; perception
+@@ 10
+Planning &amp; locomotion
+@@ 11
+Learning &amp; foundation models
+@@ 12
+Actuator
+@@ 13
+A part that turns energy into motion, such as a wheel motor, a joint motor or the gripper.
+@@ 14
+Day 1
+@@ 15
+Common normal
+@@ 16
+The one line that meets two neighbouring joint axes at right angles. The DH link length is measured along it, so it need not match the length of the physical link.
+@@ 17
+Day 3
+@@ 18
+Configuration space (C-space)
+@@ 19
+A robot's configuration says where every one of its points is. The set of all its configurations is its configuration space, or C-space; for a planar arm with two joints it is a torus, because each joint angle lives on a circle.
+@@ 20
+Control loop
+@@ 21
+A cycle that reads a measurement, computes a command and sends it, over and over at a fixed rate. A robot runs many at once, nested inside each other: the slow loops can afford to think because the fast ones keep the robot steady in between.
+@@ 22
+Damped least squares (DLS)
+@@ 23
+An inverse-kinematics step that minimises ‖JΔθ − e‖² + λ²‖Δθ‖², so it also charges for long joint steps. Near a singularity the pseudoinverse's step explodes, while the damped step stays bounded.
+@@ 24
+Day 4
+@@ 25
+Degrees of freedom (DOF)
+@@ 26
+The minimum number of real-valued coordinates needed to describe a configuration. One rigid body has 3 in the plane and 6 in space, and the UR5e's 6 revolute joints give it 6.
+@@ 27
+Dexterous workspace
+@@ 28
+The part of the workspace the tool can reach in every orientation. The reachable workspace is larger: every position the tool can reach in at least one orientation.
+@@ 29
+DH parameters
+@@ 30
+Four numbers per joint (joint angle, link offset, link length and link twist) that carry one link frame onto the next, provided every frame is placed by fixed rules. Two conventions are in daily use: standard DH puts frame i at the far end of link i, modified DH at the near end.
+@@ 31
+Euler angles (ZYX)
+@@ 32
+Three angles that describe an orientation as a yaw about z, then a pitch about the new y, then a roll about the newest x.
+@@ 33
+Day 2
+@@ 34
+Forward kinematics (FK)
+@@ 35
+The map from joint values to the pose of the tool frame. It always has exactly one answer.
+@@ 36
+Frame
+@@ 37
+Short for coordinate frame: an origin plus three perpendicular unit arrows x̂, ŷ and ẑ. Coordinates mean nothing until you name the frame they are measured in, and robotics uses right-handed frames only.
+@@ 38
+Gimbal lock
+@@ 39
+The loss of one turning direction in Euler angles: at a pitch of ±90°, yaw and roll become the same motion.
+@@ 40
+Grübler's formula
+@@ 41
+A count of a mechanism's degrees of freedom: dof = m(N − 1 − J) + Σf<sub>i</sub>, with m = 3 in the plane or 6 in space, N links including the ground, J joints and f<sub>i</sub> the freedoms of joint i. It undercounts when one constraint repeats another, and it does not cover nonholonomic constraints.
+@@ 42
+Homogeneous transform
+@@ 43
+A 4×4 matrix that holds a pose's rotation and position, so turning and shifting a point is one matrix product and transforms chain by plain multiplication. A point is written (x, y, z, 1), its homogeneous coordinates, and the matrices form the group SE(3).
+@@ 44
+Inverse kinematics (IK)
+@@ 45
+Finding joint angles that place the hand at a given pose. Unlike forward kinematics, it can have no answer, one, two (elbow-up and elbow-down for a two-link arm) or infinitely many.
+@@ 46
+Jacobian
+@@ 47
+The matrix of partial derivatives of the hand position with respect to the joint angles. Column j is the hand velocity when only joint j turns at 1 rad/s, and its transpose turns a hand force into joint torques, τ = JᵀF.
+@@ 48
+Manipulability
+@@ 49
+One number, w = √det(JJᵀ), proportional to the area of the manipulability ellipse: the hand velocities produced by joint speeds of length 1 rad/s. For the two-link arm it is largest with the elbow at ±90° and zero when the arm is stretched or folded.
+@@ 50
+Newton–Raphson IK
+@@ 51
+Inverse kinematics as root finding: near the current guess the hand position is almost linear in the joint angles, so solve JΔθ = e for a step, update, and repeat until the error e is tiny. It ends at the solution whose basin of attraction holds the starting guess.
+@@ 52
+Nonholonomic constraint
+@@ 53
+A constraint that limits a robot's velocities but not the poses it can reach. A car cannot slide sideways, yet it can reach every pose.
+@@ 54
+Pose
+@@ 55
+Where one frame sits as seen from another: its axes as a rotation R and its origin as a position p.
+@@ 56
+Product of exponentials (PoE)
+@@ 57
+Forward kinematics without link frames: record the flange pose at the home position and each joint's screw axis in the base frame, then multiply one screw motion per joint.
+@@ 58
+Redundant
+@@ 59
+An arm with more joints than its task needs. The 7-joint Franka Research 3 doing a 6-D task can swing its elbow while the hand stays still.
+@@ 60
+ROS 2
+@@ 61
+Robot Operating System 2, the framework this course uses to wire a robot's software together. Each node does one logical thing, and nodes talk through topics (continuous data streams), services (quick calls that return) and actions (long-running tasks with feedback, which can be cancelled). The tf2 library keeps track of the coordinate frames over time.
+@@ 62
+Rotation matrix
+@@ 63
+A 3×3 matrix whose columns are a turned frame's three axes, written in the old frame. Its inverse is its transpose and its determinant is +1; these matrices form the group SO(3).
+@@ 64
+Sensor
+@@ 65
+A part that measures something, either the world (laser scanners, cameras) or the robot itself (encoders, the IMU).
+@@ 66
+Singularity
+@@ 67
+A pose where the Jacobian loses rank, so the hand has lost at least one direction of instantaneous motion. Near one, the same hand speed takes very large joint speeds.
+@@ 68
+Slerp
+@@ 69
+Spherical linear interpolation: moving smoothly between two quaternions by walking the great circle between them at constant speed. The result turns about one fixed axis at a constant rate, the shortest way between the two orientations.
+@@ 70
+Underactuated
+@@ 71
+A system whose inputs cannot command an acceleration in every direction. A quadrotor has 6 degrees of freedom but only 4 rotor thrusts.
+@@ 72
+Unit quaternion
+@@ 73
+Four numbers, whose squares add up to 1, that store a rotation's axis and angle. Every rotation has exactly two of them, q and −q (the double cover), and there is no singular spot anywhere.
+@@ 74
+Workspace
+@@ 75
+The set of places the end-effector, the tool at the tip of the arm, can reach. It differs from the task space, the space in which the task is described, and from the C-space, which holds every configuration of the whole robot.
+@@ 76
+Admittance control
+@@ 77
+Impedance control with the loop turned around: a wrist force–torque sensor measures the contact force, the controller computes the motion a virtual mass–spring–damper would make, and a stiff position loop tracks it. It suits stiff, highly geared industrial arms.
+@@ 78
+Day 6
+@@ 79
+Backdrivable
+@@ 80
+A joint you can move by pushing on its output side. Doing so means fighting the rotor's reflected inertia, plus motor friction multiplied by the gear ratio.
+@@ 81
+Day 5
+@@ 82
+Cascade control
+@@ 83
+Nested loops in a joint: a fast current loop, a velocity loop around it that asks for current, and a position loop around that which asks for velocity.
+@@ 84
+Computed torque control
+@@ 85
+Also called inverse-dynamics control: the robot's model picks the torque that will produce a chosen acceleration, which is set to the planned acceleration plus PD feedback. The planned acceleration is feedforward, torque sent before any error appears.
+@@ 86
+Coulomb friction
+@@ 87
+A friction model with one number, the coefficient of friction μ: a contact sticks as long as the tangential force stays within μ times the normal force, |f<sub>t</sub>| ≤ μf<sub>n</sub>, and slides beyond that.
+@@ 88
+Day 7
+@@ 89
+Damping ratio
+@@ 90
+The number ζ that sets the shape of a response, while the natural frequency ω<sub>n</sub> sets its speed. ζ &lt; 1 overshoots, ζ = 1 (critical damping) is the fastest response without overshoot, and ζ &gt; 1 leaves one slow pole.
+@@ 91
+Encoder
+@@ 92
+A sensor that measures a joint angle. An absolute encoder knows the angle the moment it powers up; an incremental encoder counts steps from a reference mark, which it must find first.
+@@ 93
+Feedback
+@@ 94
+Measure where the joint is, compare it with the setpoint (the target), push in proportion to the error (the difference), and repeat a millisecond later.
+@@ 95
+Force closure
+@@ 96
+A grasp whose contacts, using friction, can resist any wrench on the object, given enough squeeze.
+@@ 97
+Force/torque (F/T) sensor
+@@ 98
+A sensor between wrist and tool that measures the full wrench: three forces and three torques.
+@@ 99
+Form closure
+@@ 100
+A grasp that holds by geometry alone: the contacts hem the object in so it cannot move at all, even without friction. To first order it takes at least 4 point contacts in the plane and 7 in space.
+@@ 101
+Friction cone
+@@ 102
+The force directions a contact can apply without sliding: a cone around the surface normal whose half-angle grows with the coefficient of friction (μ = 0.3 gives 16.7°, μ = 1 gives 45°).
+@@ 103
+Gear ratio
+@@ 104
+A reduction with gear ratio N multiplies torque by N and divides speed by N. An ideal gear passes the power through; a real one keeps a fraction η ≤ 1.
+@@ 105
+Grasp quality
+@@ 106
+A margin for a grasp: the radius ε of the largest ball of wrenches around the origin that fits inside the hull of the contacts' primitive wrenches. It is the worst-direction disturbance the grasp resists per newton of total squeeze.
+@@ 107
+Gravity compensation
+@@ 108
+A model supplies the torque that holds the arm against gravity in its current pose, and PD control handles only the rest.
+@@ 109
+Hybrid force/position control
+@@ 110
+Splitting a contact task by direction: force control along the surface normal, position control along the surface. In each direction the controller sets a desired motion or a desired force, never both.
+@@ 111
+Impedance control
+@@ 112
+Making the robot behave like a chosen spring, damper and mass, F = K(x<sub>d</sub> − x) + D(ẋ<sub>d</sub> − ẋ), instead of controlling position or force alone. It needs good torque control, from backdrivable joints or joint torque sensors.
+@@ 113
+Inertial measurement unit (IMU)
+@@ 114
+Three gyroscopes, which measure turn rates, plus three accelerometers, which measure specific force (acceleration minus gravity). A gyro offset integrates into drift.
+@@ 115
+Integrator windup
+@@ 116
+While the motor is saturated, the integral term keeps adding error the motor cannot act on, and the stored push is later unwound by overshooting. Anti-windup limits the integral, for example by not integrating while the output is saturated and the error pushes the same way.
+@@ 117
+Manipulator equation
+@@ 118
+The equation of motion of an arm with n joints, read as a budget for the motor torques. Its terms are the mass matrix M(q), the inertia the joints feel; the Coriolis and centrifugal torques; the gravity torque g(q); and a term for any force the world applies at the tool.
+@@ 119
+Overshoot
+@@ 120
+How far a response's peak passes its final value, in percent.
+@@ 121
+Parallel-jaw gripper
+@@ 122
+Two fingers driven by one motor, with one degree of freedom. It is cheap and predictable, and most robot grasping uses it.
+@@ 123
+PD control
+@@ 124
+A controller that pushes with one term proportional to the error and one that opposes the speed. The proportional gain K<sub>p</sub> acts as a virtual spring and the derivative gain K<sub>d</sub> as a virtual damper.
+@@ 125
+Quasi-direct drive (QDD)
+@@ 126
+An actuator that pairs a large motor with a low gear ratio, such as the Mini Cheetah's 6:1. Its joints stay backdrivable, and motor current is a usable torque reading.
+@@ 127
+Reflected inertia
+@@ 128
+The rotor's inertia as the joint feels it through a gear of ratio N: N² times the rotor's own. For large N it can match the links' inertia.
+@@ 129
+Series elastic actuator (SEA)
+@@ 130
+An actuator with a deliberately soft spring between gearbox and link; the spring's measured twist gives the torque. The spring protects the gear from shocks and makes the joint soft to touch, at the price of complexity and fast motion.
+@@ 131
+Steady-state error
+@@ 132
+The gap left between output and target at the end of a response. Integral action goes after it with a term that keeps growing as long as any error remains.
+@@ 133
+Tactile sensor
+@@ 134
+A sensor that measures the contact at the fingertip. GelSight does it with a camera that watches the inside of a soft elastomer and turns the shading into a height map.
+@@ 135
+Torque
+@@ 136
+What turns a joint: a force times its lever arm, the perpendicular distance from the axis to the force's line of action.
+@@ 137
+Wrench
+@@ 138
+A force and the moment it produces about a reference point, packed into one vector: six numbers in 3-D, three in the plane.
+@@ 139
+Bayes filter
+@@ 140
+The recursion that turns a stream of commands and measurements into a belief, with two moves per step. Predict pushes the belief through the motion model; update multiplies it by the sensor model and normalizes.
+@@ 141
+Day 8
+@@ 142
+Bayes' rule
+@@ 143
+P(x | z) = η·P(z | x)·P(x). The belief after a reading (the posterior) is the belief before it (the prior) times how probable the reading is in each state (the likelihood), rescaled to sum to 1.
+@@ 144
+Belief
+@@ 145
+A probability distribution over every state the robot could be in, given all its commands and measurements so far.
+@@ 146
+Camera calibration
+@@ 147
+Fitting a camera's intrinsics and distortion coefficients to images of a known pattern, such as a flat printed checkerboard. The fit minimizes the reprojection error, the pixel distance between each detected corner and where the model puts it.
+@@ 148
+Day 9
+@@ 149
+Complementary filter
+@@ 150
+A light tool for estimating tilt from an IMU. The gyro is precise over short times and the accelerometer's gravity direction is right on average, so it high-passes one, low-passes the other and adds the results.
+@@ 151
+Dead reckoning
+@@ 152
+Estimating position by counting the robot's own motion with wheel encoders or an inertial sensor. It is smooth and fast, but every small error adds to the earlier ones, so the estimate drifts without limit.
+@@ 153
+Extended Kalman filter (EKF)
+@@ 154
+A Kalman filter for curved models: at the current estimate it replaces the motion and measurement functions by their Jacobians and runs the usual equations. A bad first guess can make it diverge. The unscented Kalman filter (UKF) needs no Jacobians: it pushes a few sigma points through the true nonlinearity.
+@@ 155
+Extrinsics
+@@ 156
+The rotation R and translation t that say where the camera is: they move a world point into the camera frame.
+@@ 157
+Factor graph
+@@ 158
+A drawing of an estimation problem: the variables (poses, landmarks) are nodes, and each factor is one measurement term, linked only to the variables it involves.
+@@ 159
+Day 10
+@@ 160
+FastSLAM
+@@ 161
+A SLAM method built on one observation: if you knew the path, the landmarks would be independent of each other. A particle filter samples paths, and each particle carries one small EKF per landmark.
+@@ 162
+ICP (iterative closest point)
+@@ 163
+Aligning a scan to a map without known point pairs: pair each scan point with its nearest map point, solve the best fit for those pairs, and repeat until the error stops changing. It always settles, but where it settles depends on where it starts.
+@@ 164
+Intersection over union (IoU)
+@@ 165
+How well two boxes agree: the area of their overlap divided by the area of their union. It is 1 for identical boxes and 0 for boxes that do not touch.
+@@ 166
+Intrinsics
+@@ 167
+The numbers that describe the camera itself, kept in the 3×3 intrinsic matrix K: the focal lengths in pixels, the principal point, and a skew that is zero for almost every modern sensor.
+@@ 168
+A Bayes filter that fixes the belief's shape to a Gaussian, so only a mean and a variance (a covariance matrix, with several numbers) travel round the predict–update loop. Predicting adds variance; updating removes it.
+@@ 169
+Kalman gain
+@@ 170
+The share of the surprise that the filter believes when it updates. The surprise, also called the innovation, is the part of the reading the prediction did not expect.
+@@ 171
+Kidnapped robot problem
+@@ 172
+Pick the robot up and set it down elsewhere. A particle filter may have no particle left near the new pose, and resampling can only copy what exists.
+@@ 173
+Light detection and ranging: a sensor that times a laser pulse to the target and back. Half the flight time multiplied by the speed of light is the distance.
+@@ 174
+Log odds
+@@ 175
+A way to store each map cell's occupancy, ℓ = ln[p / (1 − p)], so that updates are sums instead of products of probabilities. Clamping ℓ to a fixed range keeps the map updatable.
+@@ 176
+Loop closure
+@@ 177
+A factor between the current pose and one from long ago, added because the robot recognized the place. Without loop closures, SLAM reduces to odometry.
+@@ 178
+Monte Carlo localization (MCL)
+@@ 179
+A particle filter applied to a robot's pose in a known map. It can do global localization: finding the pose from scratch with samples spread over the whole map.
+@@ 180
+Non-maximum suppression (NMS)
+@@ 181
+Removing duplicate detections greedily: keep the best-scoring box, delete every remaining box whose IoU with it is above a threshold, and repeat with what is left.
+@@ 182
+Occupancy grid
+@@ 183
+A map that chops the floor into square cells and stores for each the probability that something occupies it.
+@@ 184
+A visual SLAM system for a single camera (2015) with three parallel threads (tracking, local mapping, loop closing) and the same ORB features for every task. Later versions added stereo and RGB-D cameras, then an IMU and a multi-map atlas.
+@@ 185
+Particle filter
+@@ 186
+A filter that stores the belief as N particles, each a complete guess of the state. Each step moves every particle by sampling the motion model, weights it by how probable the measurement is from there, and resamples.
+@@ 187
+Pinhole camera
+@@ 188
+The model almost all robot vision starts from: each point of the scene sends exactly one ray through a tiny hole onto the image. A real camera, once calibrated, projects the same way.
+@@ 189
+Point cloud
+@@ 190
+The 3-D points of a scan, one per sensor return. A depth camera gives an organized point cloud, one point per pixel, so every point's neighbours are known for free.
+@@ 191
+Pose graph
+@@ 192
+A factor graph that keeps only poses and relative-pose factors.
+@@ 193
+Resampling
+@@ 194
+Drawing N new particles with probabilities equal to their weights, so good guesses multiply and bad ones vanish. The price is that diversity drains away.
+@@ 195
+RGB-D camera
+@@ 196
+A camera that pairs a colour image with a depth image, one depth value per pixel. The three main technologies are active stereo, structured light and time of flight.
+@@ 197
+SLAM (simultaneous localization and mapping)
+@@ 198
+Estimating the robot's poses and the map together, for a robot that starts with neither. Online SLAM estimates the current pose and the map; full SLAM estimates the whole trajectory.
+@@ 199
+Stereo vision
+@@ 200
+Depth from two cameras a baseline B apart. A nearby point shifts more between the two images than a distant one, and that shift, the disparity d, gives the depth Z = f·B/d.
+@@ 201
+TSDF (truncated signed distance field)
+@@ 202
+A map that stores in every voxel the distance to the nearest surface, positive in front and negative behind, cut off a few voxels away. The surface is where the value crosses zero.
+@@ 203
+A graph search that expands the node with the smallest f = g + h: the cost from the start plus a heuristic guess of the remaining cost. With an admissible heuristic it always finds an optimal path.
+@@ 204
+Day 11
+@@ 205
+Ackermann steering
+@@ 206
+Steering a car's two front wheels by different angles so that all four wheels roll around the same centre.
+@@ 207
+Day 12
+@@ 208
+Admissible heuristic
+@@ 209
+A heuristic that never overestimates the true remaining cost. If it is also consistent, h(m) ≤ c(m, n) + h(n) on every edge, A* never reopens a closed node.
+@@ 210
+C-obstacle
+@@ 211
+Every configuration at which the robot overlaps something. The rest of the configuration space is free space, and a path is a curve through it.
+@@ 212
+Capture point
+@@ 213
+In the linear inverted pendulum model, the point ξ = x + ẋ/ω<sub>0</sub>: put the centre of pressure there and the centre of mass glides to a stop right above it. If it lies on the foot, the ankle can move the centre of pressure onto it; if not, the robot must step onto it.
+@@ 214
+Centre of pressure (CoP)
+@@ 215
+The force-weighted average of the contact points. The ground can push but not pull, so it must stay inside the support polygon.
+@@ 216
+Differential drive
+@@ 217
+A base with two wheels on one axle, each with its own motor, plus a caster for balance. If neither wheel slips, the body turns at each instant about a point on the axle line, the instantaneous centre of curvature (ICC).
+@@ 218
+Differential flatness
+@@ 219
+The property that makes quadrotor planning easy: every state and input is an algebraic function of four flat outputs (x, y, z and yaw) and their derivatives, so any smooth path for those four can be flown.
+@@ 220
+Dijkstra's algorithm
+@@ 221
+A graph search that keeps an open list of discovered nodes and always expands the one with the smallest cost from the start.
+@@ 222
+Gait
+@@ 223
+A repeating pattern of footfalls. Each leg is described by its duty factor, the fraction of the cycle its foot spends on the ground, and its phase offset, the moment in the cycle when it touches down.
+@@ 224
+Kinematic bicycle model
+@@ 225
+A car model that lumps the two front wheels into one steered wheel and the two rear wheels into one fixed wheel. Its turning radius is the wheelbase divided by tan δ, for steering angle δ, so it cannot turn on the spot.
+@@ 226
+Linear inverted pendulum model (LIPM)
+@@ 227
+A walking robot shrunk to a point mass at constant height on a massless telescoping leg, whose foot is the centre of pressure.
+@@ 228
+Model predictive control (MPC)
+@@ 229
+At every tick, choose the next N inputs that minimise a cost over the predicted trajectory, subject to the dynamics and to limits on inputs and states. Apply only the first input, then solve again at the next tick.
+@@ 230
+Model predictive path integral control (MPPI)
+@@ 231
+A sampling version of MPC that needs no gradients, only a model it can run forward and a cost it can evaluate. Each tick it rolls out noisy variations of the plan and averages them with weights that favour low cost; the temperature λ sets how picky the average is.
+@@ 232
+Motion planning
+@@ 233
+Finding a motion from a start to a goal that avoids obstacles and respects the robot's limits.
+@@ 234
+Path
+@@ 235
+The geometric half of a motion: a curve q(s) of collision-free configurations, with s running from 0 at the start to 1 at the goal.
+@@ 236
+Probabilistic roadmap (PRM)
+@@ 237
+A multi-query planner in two phases. A learning phase samples configurations, keeps the free ones and joins each to nearby nodes; a query phase connects start and goal to this roadmap and searches it.
+@@ 238
+Pure pursuit
+@@ 239
+A path-tracking controller that picks the point on the path one lookahead distance ahead and steers onto the circle through it.
+@@ 240
+Rapidly-exploring random tree (RRT)
+@@ 241
+A single-query planner that grows a tree: draw a random sample, find the nearest tree vertex, step a fixed distance toward the sample, and keep the new vertex if the segment is free.
+@@ 242
+An RRT with two extra moves after each insertion: choose the best parent among nearby vertices, and rewire neighbours whose route through the new vertex is cheaper. It is asymptotically optimal: its cost converges to the optimum as samples accumulate.
+@@ 243
+Support polygon
+@@ 244
+The convex hull of the feet on the ground. A legged robot is statically stable when the ground projection of its centre of mass lies inside it; a dynamically stable gait stays up only because it keeps moving.
+@@ 245
+Time scaling
+@@ 246
+Choosing s(t), where on the path the robot is at each moment, so that velocities, accelerations and torques stay within limits.
+@@ 247
+Trajectory
+@@ 248
+A path plus a time scaling s(t): where on the path the robot is at each moment.
+@@ 249
+Trajectory optimiser
+@@ 250
+A planner that improves an initial guess, even a colliding one, the way a stretched rubber band settles. It needs that guess and can get stuck. CHOMP, STOMP and TrajOpt are examples.
+@@ 251
+Unicycle model
+@@ 252
+The motion model of a differential-drive robot's pose (x, y, θ): it moves along its heading at speed v and turns at rate ω, so ẋ = v cos θ, ẏ = v sin θ and θ̇ = ω.
+@@ 253
+Zero-moment point (ZMP)
+@@ 254
+The point on the ground about which gravity and inertia produce no tipping moment. On flat ground it coincides with the centre of pressure.
+@@ 255
+ACT (Action Chunking with Transformers)
+@@ 256
+The learning half of ALOHA, a low-cost two-arm rig for fine tasks. It fights compounding error by making fewer decisions, and it is trained as a conditional variational autoencoder (CVAE) because human demonstrations vary in style.
+@@ 257
+Day 13
+@@ 258
+Action chunking
+@@ 259
+The policy predicts the next k actions in one go, so an episode needs k times fewer decisions. Temporal ensembling smooths the result: query the policy at every step and average all the predictions made for the current step.
+@@ 260
+Action tokenization
+@@ 261
+Writing a robot action as tokens a language model can output. RT-2 cuts each continuous action dimension into 256 equal bins and emits the bin's index.
+@@ 262
+Day 14
+@@ 263
+Behaviour cloning (BC)
+@@ 264
+The simplest form of imitation learning: ordinary supervised learning that fits a policy to the observation–action pairs recorded in demonstrations.
+@@ 265
+Compounding error
+@@ 266
+The snowball in behaviour cloning: one slip carries the robot to a state no demonstration covered, where it errs more often and drifts further.
+@@ 267
+Covariate shift
+@@ 268
+The mismatch between training states, which come from the expert's distribution, and test states, which come from the learner's own.
+@@ 269
+Cross-embodiment training
+@@ 270
+Fitting one policy to data from many robot bodies, even though the same action vector can mean very different motions on two robots.
+@@ 271
+Dataset Aggregation: let the learner drive, have the expert label every visited state with what it should have done, add the labels to the dataset, retrain, and repeat. It needs an expert who can label in every round.
+@@ 272
+Diffusion Policy
+@@ 273
+A policy that generates a whole action sequence the way image models generate pictures: it starts from pure noise and denoises it step by step. Its small steps towards each answer keep separate modes of the demonstrations apart.
+@@ 274
+Domain randomization
+@@ 275
+Randomizing what the simulator cannot get right, so that the real world looks like one more variation to the policy. Automatic domain randomization (ADR) widens each range where the policy does well and narrows it where it does poorly.
+@@ 276
+Dual-system design
+@@ 277
+A split used by humanoid models: a slow "System 2" vision-language model that runs a few times a second, and a small, fast "System 1" model that turns its output into motor commands.
+@@ 278
+Flow matching
+@@ 279
+A close cousin of diffusion, used by π0: the network learns a velocity field that carries Gaussian noise to clean action chunks, and samples by integrating that field. In π0 this network is the action expert, a second, smaller set of transformer weights that attends to the VLM's tokens.
+@@ 280
+Imitation learning
+@@ 281
+Learning from demonstrations: a person drives the robot through the task several times, and a policy is fitted to the recordings.
+@@ 282
+Policy
+@@ 283
+A network that maps observations, such as camera images and joint angles, to actions, such as the next joint targets.
+@@ 284
+Reality gap
+@@ 285
+Every way the simulator differs from the world. System identification narrows it by measuring the real parameters and modelling them; domain randomization makes the policy indifferent to it.
+@@ 286
+Reinforcement learning (RL)
+@@ 287
+Learning that needs only a reward, a number that scores each step. It finds behaviour by trial and error, maximizing the expected discounted sum of rewards.
+@@ 288
+Robot foundation model
+@@ 289
+Also called a generalist policy: one large network trained on many tasks, scenes and often many robot bodies. It is then prompted directly, or fine-tuned with a little task data.
+@@ 290
+Teacher–student training
+@@ 291
+First a teacher policy that sees privileged information (what the simulator knows but the robot cannot sense, such as the true terrain, friction and contacts) is trained with RL. Then a student that sees only the robot's own sensors learns to imitate it.
+@@ 292
+Teleoperation
+@@ 293
+A person drives the robot from a distance to record demonstrations. In kinesthetic teaching, by contrast, the person pushes a backdrivable arm through the motion by hand.
+@@ 294
+Vision-language model (VLM)
+@@ 295
+A transformer trained on huge numbers of image–text pairs from the web, so it can describe a photo, answer questions about it and read the text in it.
+@@ 296
+Vision-language-action model (VLA)
+@@ 297
+A vision-language model fine-tuned to answer with robot actions instead of words. RT-2 (2023) gave the name.
+@@ 298
+Wilson interval
+@@ 299
+A 95% range for the true success rate, given k successes in n trials. With few trials it is wide: a "70% vs 60%" claim from 10 trials each is two heavily overlapping intervals.

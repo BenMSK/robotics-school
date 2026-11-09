@@ -1,0 +1,464 @@
+@@ pendulum
+"Torque-limited pendulum: push flat out, or pump"
+==
+"Torque 제한 진자: 최대로 밀기, 또는 펌핑"
+@@ pendulum
+"A 1 kg bob on a 1 m rod with a motor limited to ±τmax. The run is simulated with RK4 at 1 ms steps; the animation replays it."
+==
+"1 m 막대에 달린 1 kg 추와 ±τmax로 제한된 모터입니다. 전체 실행을 RK4(1 ms step)로 시뮬레이션하고, 애니메이션은 그 결과를 다시 보여 줍니다."
+@@ pendulum
+"The pendulum on the left; on the right its phase portrait, angle across and angular speed up, with the run's trajectory and the orbit through upright"
+==
+"왼쪽은 진자, 오른쪽은 phase portrait입니다. 가로축은 각도, 세로축은 각속도이고, 이번 실행의 trajectory와 직립을 지나는 궤도를 표시합니다"
+@@ pendulum
+"catch zone"
+==
+"잡기 구간"
+@@ pendulum
+"angular speed ω (rad/s)"
+==
+"각속도 ω (rad/s)"
+@@ pendulum
+"angle θ, wrapped to ±180° (0 = hanging)"
+==
+"각도 θ, ±180°로 wrap (0 = 매달림)"
+@@ pendulum
+"E = mgl: just reaches upright"
+==
+"E = mgl: 직립에 딱 도달"
+@@ pendulum
+"The pendulum's energy (top) and the motor torque (bottom) over the 15 s run; a cursor marks the current time"
+==
+"15 s 실행 동안의 진자 에너지(위)와 모터 torque(아래). 커서가 현재 시간을 표시합니다"
+@@ pendulum
+"time (s)"
+==
+"시간 (s)"
+@@ pendulum
+"energy"
+==
+"에너지"
+@@ pendulum
+"upright: E = mgl"
+==
+"직립: E = mgl"
+@@ pendulum
+"Controller"
+==
+"제어기"
+@@ pendulum
+"pump energy, then catch"
+==
+"에너지 펌핑 후 잡기"
+@@ pendulum
+"push flat out (constant τmax)"
+==
+"최대로 밀기 (τmax 일정)"
+@@ pendulum
+"Motor limit τmax (N·m)"
+==
+"모터 한계 τmax (N·m)"
+@@ pendulum
+"Bob mass m (kg)"
+==
+"추 질량 m (kg)"
+@@ pendulum
+"Time t"
+==
+"시간 t"
+@@ pendulum
+", … ("+A.turns.length+" swings)"
+==
+", … (총 "+A.turns.length+"회 흔들림)"
+@@ pendulum
+"Hold horizontal needs"
+==
+"수평 유지에 필요"
+@@ pendulum
+"mgl; τmax = "+tm.toFixed(1)+" N·m is "+Math.round(100*tm/mgl)+"% of it"
+==
+"mgl; τmax = "+tm.toFixed(1)+" N·m는 그 "+Math.round(100*tm/mgl)+"%"
+@@ pendulum
+"Push flat out"
+==
+"최대로 밀기"
+@@ pendulum
+"over the top at "+f2(B.over)+" s"
+==
+f2(B.over)+" s에 꼭대기 통과"
+@@ pendulum
+"stalls at "+d5_fx(B.peak*R2D,1)+"°"
+==
+d5_fx(B.peak*R2D,1)+"°에서 멈춤"
+@@ pendulum
+"then it keeps spinning; no catch"
+==
+"이후 계속 회전; 잡기 없음"
+@@ pendulum
+"highest at "+f2(B.tpk)+" s; balance angle "+d5_fx(Math.asin(Math.min(1,tm/mgl))*R2D,1)+"°"
+==
+f2(B.tpk)+" s에 최고점; 균형 각도 "+d5_fx(Math.asin(Math.min(1,tm/mgl))*R2D,1)+"°"
+@@ pendulum
+"Pump, then catch"
+==
+"펌핑 후 잡기"
+@@ pendulum
+"catch zone at "+f2(A.caught)+" s"
+==
+f2(A.caught)+" s에 잡기 구간"
+@@ pendulum
+"no catch in 15 s"
+==
+"15 s 안에 잡기 실패"
+@@ pendulum
+"swings to "+tps
+==
+tps+"까지 흔들림"
+@@ pendulum
+"straight up, no back-and-forth"
+==
+"왕복 없이 곧장 위로"
+@@ pendulum
+"energy peaks at "+f2(A.emax)+" J, short of "+f2(mgl)+" J"
+==
+"에너지 최대 "+f2(A.emax)+" J, "+f2(mgl)+" J에 못 미침"
+@@ pendulum
+"Peak catch torque"
+==
+"잡기 최대 torque"
+@@ pendulum
+"near upright, gravity's lever arm is short"
+==
+"직립 근처에서는 중력의 lever arm이 짧음"
+@@ pendulum
+"the bob never reaches the top"
+==
+"추가 꼭대기에 도달하지 못함"
+@@ gravity
+"Holding torque: pose, payload and motor limits"
+==
+"Holding torque: pose, payload, 모터 한계"
+@@ gravity
+"The course arm holding still. Each joint has the 3 N·m motor of section 6 behind the gear you pick. Drag the hand, or click the map of all poses."
+==
+"정지해 있는 코스 팔입니다. 각 joint에는 6절의 3 N·m 모터가 고른 기어를 거쳐 연결됩니다. 손을 드래그하거나 모든 pose의 지도를 클릭해 보세요."
+@@ gravity
+"The arm with its weights and horizontal lever arms, and each joint's torque as a share of its limit"
+==
+"무게와 수평 lever arm이 표시된 팔, 그리고 각 joint의 torque가 한계에서 차지하는 비율"
+@@ gravity
+"Map of all poses, shoulder angle across and elbow angle up, shaded by how much of a joint's torque limit holding that pose needs"
+==
+"모든 pose의 지도. 가로축은 어깨 각도, 세로축은 팔꿈치 각도이고, 그 pose를 유지하는 데 joint torque 한계의 얼마가 필요한지를 색으로 표시합니다"
+@@ gravity
+"shoulder angle θ₁"
+==
+"어깨 각도 θ₁"
+@@ gravity
+"elbow angle θ₂"
+==
+"팔꿈치 각도 θ₂"
+@@ gravity
+"Shoulder θ₁"
+==
+"어깨 θ₁"
+@@ gravity
+"Elbow θ₂"
+==
+"팔꿈치 θ₂"
+@@ gravity
+"Payload in the hand (kg)"
+==
+"손의 payload (kg)"
+@@ gravity
+"Shoulder gear"
+==
+"어깨 기어"
+@@ gravity
+"Elbow gear"
+==
+"팔꿈치 기어"
+@@ gravity
+"shoulder τ₁"
+==
+"어깨 τ₁"
+@@ gravity
+"elbow τ₂"
+==
+"팔꿈치 τ₂"
+@@ gravity
+Math.round(100*u[j])+"% of "+limTxt(lim[j])
+==
+limTxt(lim[j])+"의 "+Math.round(100*u[j])+"%"
+@@ gravity
+"limit"
+==
+"한계"
+@@ gravity
+"Shoulder torque"
+==
+"어깨 torque"
+@@ gravity
+Math.round(100*u[0])+"% of its "+limTxt(lim[0])+" limit"
+==
+"한계 "+limTxt(lim[0])+"의 "+Math.round(100*u[0])+"%"
+@@ gravity
+"Elbow torque"
+==
+"팔꿈치 torque"
+@@ gravity
+Math.round(100*u[1])+"% of its "+limTxt(lim[1])+" limit"
+==
+"한계 "+limTxt(lim[1])+"의 "+Math.round(100*u[1])+"%"
+@@ gravity
+"Largest payload, this pose"
+==
+"이 pose의 최대 payload"
+@@ gravity
+"none"
+==
+"없음"
+@@ gravity
+"no limit"
+==
+"제한 없음"
+@@ gravity
+"a joint is over its limit even without one"
+==
+"payload 없이도 어떤 joint가 한계를 넘음"
+@@ gravity
+"the weights sit above or below the joints"
+==
+"무게가 joint 바로 위나 아래에 있음"
+@@ gravity
+(mx.j?"the elbow":"the shoulder")+" gives out first"
+==
+(mx.j?"팔꿈치":"어깨")+"가 먼저 한계에 도달"
+@@ gravity
+"Poses it can hold"
+==
+"유지할 수 있는 pose"
+@@ gravity
+"of the map, with "+mp.toFixed(1)+" kg in the hand"
+==
+"지도 전체 중, 손에 "+mp.toFixed(1)+" kg을 들었을 때"
+@@ gravity
+"↺ Reset"
+==
+"↺ 초기화"
+@@ gravity
+"50–75% of a limit"
+==
+"한계의 50–75%"
+@@ gravity
+"over a limit"
+==
+"한계 초과"
+@@ gravity
+"this pose"
+==
+"이 pose"
+@@ gear
+"Gear ratio: torque, speed and felt inertia"
+==
+"Gear ratio: torque, 속도, 체감 inertia"
+@@ gear
+"MIT's Mini Cheetah motor model (3 N·m, 24 V, rotor 6.3×10⁻⁵ kg·m²) behind an ideal N:1 gear."
+==
+"이상적인 N:1 기어 뒤에 놓인 MIT의 Mini Cheetah 모터 모델(3 N·m, 24 V, rotor 6.3×10⁻⁵ kg·m²)입니다."
+@@ gear
+"Output torque against output speed on log–log axes for gear ratios 1, 6, 30 and 100, with the current ratio highlighted and a dashed line of constant power"
+==
+"log–log 축에 gear ratio 1, 6, 30, 100의 출력 torque와 출력 속도를 그린 그림. 현재 ratio를 강조하고 일률이 일정한 점선을 표시합니다"
+@@ gear
+"output speed (rad/s)"
+==
+"출력 속도 (rad/s)"
+@@ gear
+"output torque (N·m)"
+==
+"출력 torque (N·m)"
+@@ gear
+"same power at every N"
+==
+"모든 N에서 같은 일률"
+@@ gear
+"Inertia on a log scale: the rotor alone, the rotor as felt through the gear, and the forearm for comparison; below, the share of the felt inertia that is the rotor"
+==
+"log 눈금의 inertia: rotor 단독, 기어를 통해 느껴지는 rotor, 비교용 아래팔. 그 아래는 체감 inertia에서 rotor가 차지하는 비율"
+@@ gear
+"forearm 0.49 kg·m²"
+==
+"아래팔 0.49 kg·m²"
+@@ gear
+"rotor alone"
+==
+"rotor 단독"
+@@ gear
+"pushing the forearm by hand, what you feel is"
+==
+"아래팔을 손으로 밀 때 느끼는 것은"
+@@ gear
+p3(ct)+" N·m up to "+p3(cw)+" rad/s"
+==
+p3(cw)+" rad/s까지 "+p3(ct)+" N·m"
+@@ gear
+"rotor felt at the joint: "+d5_sci(Jr)+" kg·m²"
+==
+"joint에서 체감하는 rotor: "+d5_sci(Jr)+" kg·m²"
+@@ gear
+"Peak output torque"
+==
+"최대 출력 torque"
+@@ gear
+"N × the motor's 3 N·m"
+==
+"N × 모터의 3 N·m"
+@@ gear
+"No-load output speed"
+==
+"무부하 출력 속도"
+@@ gear
+p3(W0/N*60/(2*Math.PI))+" rpm; full torque up to "+p3(cw)+" rad/s"
+==
+p3(W0/N*60/(2*Math.PI))+" rpm; "+p3(cw)+" rad/s까지 최대 torque"
+@@ gear
+"of the inertia felt at the forearm: "+(sh<0.5?"the link dominates":"the rotor dominates")
+==
+"아래팔에서 체감하는 inertia 중: "+(sh<0.5?"link가 지배적":"rotor가 지배적")
+@@ gear
+"9.33:1 its knee"
+==
+"9.33:1 knee"
+@@ d5derive
+"Pendulum at 35 degrees. "
+==
+"35도로 기운 진자. "
+@@ d5derive
+"l cos θ below"
+==
+"아래로 l cos θ"
+@@ d5derive
+"Coordinate"
+==
+"좌표"
+@@ d5derive
+"q = θ, from hanging straight down;  ω = dθ/dt,  α = dω/dt"
+==
+"q = θ, 수직 아래 방향에서 잰 각도;  ω = dθ/dt,  α = dω/dt"
+@@ d5derive
+"bob position: x = l sin θ,  y = −l cos θ"
+==
+"추의 위치: x = l sin θ,  y = −l cos θ"
+@@ d5derive
+"one joint, one coordinate"
+==
+"joint 하나, 좌표 하나"
+@@ d5derive
+"with θ = 35° and l = 1 m:"
+==
+"θ = 35°, l = 1 m이면:"
+@@ d5derive
+"Kinetic energy"
+==
+"운동 에너지"
+@@ d5derive
+"the bob moves along the circle"
+==
+"추는 원을 따라 움직임"
+@@ d5derive
+"speed v = l ω, along the tangent"
+==
+"속도 v = l ω, 접선 방향"
+@@ d5derive
+"cos² θ + sin² θ = 1 tidies it up"
+==
+"cos² θ + sin² θ = 1로 정리됨"
+@@ d5derive
+"Potential energy"
+==
+"위치 에너지"
+@@ d5derive
+"V = m g y = −m g l cos θ    (zero at the pivot's height)"
+==
+"V = m g y = −m g l cos θ    (회전축 높이에서 0)"
+@@ d5derive
+"hanging: V = −9.81 J"
+==
+"매달림: V = −9.81 J"
+@@ d5derive
+"rod horizontal: V = 0"
+==
+"막대 수평: V = 0"
+@@ d5derive
+"upright: V = +9.81 J"
+==
+"직립: V = +9.81 J"
+@@ d5derive
+"two scalar energies, no forces"
+==
+"스칼라 에너지 둘, 힘은 없음"
+@@ d5derive
+"subtracting V turns −mgl cos θ"
+==
+"V를 빼면 −mgl cos θ가"
+@@ d5derive
+"into + mgl cos θ"
+==
+"+ mgl cos θ로 바뀜"
+@@ d5derive
+"Differentiate"
+==
+"미분"
+@@ d5derive
+"m l² is the inertia I of section 1"
+==
+"m l²은 1절의 inertia I"
+@@ d5derive
+"m g l sin θ is gravity's torque:"
+==
+"m g l sin θ는 중력의 torque:"
+@@ d5derive
+"weight mg × lever arm l sin θ"
+==
+"무게 mg × lever arm l sin θ"
+@@ d5derive
+"right side: torques not in V,"
+==
+"우변: V에 없는 torque,"
+@@ d5derive
+"the motor τ and friction −b ω"
+==
+"모터 τ와 마찰 −b ω"
+@@ d5derive
+"= the pendulum equation, section 1"
+==
+"= 1절의 pendulum equation"
+@@ d5derive
+"Check: hold still"
+==
+"확인: 정지 유지"
+@@ d5derive
+"m = 1 kg, l = 1 m:  4.91 N·m at 30°,  9.81 N·m at 90°"
+==
+"m = 1 kg, l = 1 m:  30°에서 4.91 N·m,  90°에서 9.81 N·m"
+@@ d5derive
+"the motor must cancel gravity"
+==
+"모터가 중력을 상쇄해야 함"
+@@ d5derive
+"a 3 N·m motor holds up to 17.8°"
+==
+"3 N·m 모터는 17.8°까지 유지"
+@@ d5derive
+"section 3 gets around that"
+==
+"3절이 이를 우회함"
+@@ d5derive
+"Derivation: the pendulum equation from L = K − V"
+==
+"유도: L = K − V에서 pendulum equation까지"
+@@ d5derive
+"Euler–Lagrange in seven steps. The picture highlights the part each step uses."
+==
+"Euler–Lagrange를 일곱 step으로 풉니다. 그림은 각 step에서 쓰는 부분을 강조합니다."

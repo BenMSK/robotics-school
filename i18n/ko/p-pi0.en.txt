@@ -1,0 +1,180 @@
+@@ 1
+<span class="eyebrow">2024 · Black et al. (Physical Intelligence) · arXiv, RSS 2025</span>
+@@ 2
+π0: A Vision-Language-Action Flow Model for General Robot Control
+@@ 3
+A web-trained vision-language model plus a small "action expert" that turns noise into one-second chunks of smooth 50 Hz motion, pre-trained on about 10,000 hours from many robots.
+@@ 4
+Keep a pretrained vision-language model for seeing and understanding, attach a smaller network that generates continuous chunks of actions by flow matching, and train the pair like a language model: broad pre-training on many robots, then task-specific post-training.
+@@ 5
+Think of a cook with two helpers in one head. The first helper has read the whole internet: it looks at the room and understands "fold the shirt". The second helper is all hands: it starts with a wobbly scribble of arm movements and smooths it, ten times over, into one second of graceful motion. Before taking any job, the cook practised on seven kinds of robot body for ten thousand hours, so a new job needs only a little extra practice.
+@@ 6
+By 2024 there were two kinds of robot policy, and each lacked what the other had. Token-based VLAs such as <a href="#p-rt2">RT-2</a> and OpenVLA knew a lot about the world but emitted one coarse action a few times per second: RT-2's 55B model ran at 1–3 Hz. Writing every number as a token cannot keep up with dexterous hands: two arms with 14 numbers at 50 Hz need 700 tokens per second. <a class="src" href="https://arxiv.org/abs/2501.09747">Pertsch 2025</a> Specialist policies such as <a href="#p-aloha">ACT</a> and <a href="#p-diffpolicy">Diffusion Policy</a> were dexterous and fast, but each was trained for one task on one robot and knew nothing else. Folding laundry from a dryer needs both. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 7 attr
+Framework diagram: the pi dataset, internet pre-training and Open X-Embodiment data feed a pre-trained VLM (SigLIP 400M plus Gemma 2.6B) that reads three camera images and the text 'fold shirt'; an action expert of 300M parameters reads the robot state and noise and outputs a sequence of actions for bimanual, mobile and single-arm robots
+@@ 8
+<a class="src" href="https://arxiv.org/abs/2410.24164">Figure 3, Black 2024</a> The model. Blue is the pretrained VLM, reading three camera images and the instruction. Green is the action expert: robot state q<sub>t</sub> and noise go in at the bottom, and a chunk of future actions a<sub>t</sub> … a<sub>t+H</sub> comes out at the top. The dashed arrows are the repeated denoising passes.
+@@ 9
+Split the work inside one transformer. The VLM part (PaliGemma, 3B parameters) does what it was pretrained for: turn pixels and words into meaning. A second, smaller set of weights (the <strong>action expert</strong>, 300M parameters, trained from scratch) attends to the VLM's tokens and handles everything about motion. It does not write tokens. It generates a whole chunk of continuous actions with <strong>flow matching</strong>, a cousin of diffusion.
+@@ 10 attr
+Recipe diagram: a cross-embodiment robot dataset with tasks such as bus table, bag groceries and fold shirts, internet-scale pre-training and the Open X-Embodiment dataset feed the pi-zero model; high-quality post-training data then gives zero-shot in-distribution tasks, specialised post-training for difficult tasks and efficient post-training for unseen tasks
+@@ 11
+<a class="src" href="https://arxiv.org/abs/2410.24164">Figure 1, Black 2024</a> The training recipe. Left: broad, mixed-quality data from many robots for pre-training. Bottom centre: a small amount of careful data for post-training. Right: three ways to use the result, from prompting it directly to specialising it for a hard task.
+@@ 12 attr
+Left: a straight path from a noise sample epsilon at tau equals 0 to an action chunk A at tau equals 1, crossed in 10 equal Euler steps; each step adds 0.1 times the predicted velocity, which is trained to match A minus epsilon. Right: a chunk of 50 actions lasts 1 second at 50 hertz; the first 25, half a second, are executed and the rest dropped when the next chunk takes over; computing a chunk takes 73 milliseconds.
+@@ 13
+From noise to actions in 10 steps
+@@ 14
+τ = 0 (noise)
+@@ 15
+τ = 1 (actions)
+@@ 16
+each step: A ← A + 0.1 · v
+@@ 17
+trained so that v ≈ A − ε
+@@ 18
+One chunk: 50 actions = 1 s
+@@ 19
+run 25 (0.5 s)
+@@ 20
+dropped
+@@ 21
+next chunk
+@@ 22
+73 ms to compute the next chunk
+@@ 23
+Left: flow matching trains a velocity field that carries random noise ε to a real action chunk A; at run time ten Euler steps of size 0.1 walk the path. The vertical axis is one number of the 50 × 18 chunk; in practice the path bends, because the field averages over many demonstrations. Right: π0 runs half of each chunk, then switches to a fresh one. <a class="src" href="https://arxiv.org/abs/2410.24164">Black 2024</a>
+@@ 24
+<strong>Inputs.</strong> Up to three camera images (256 tokens each), the instruction, and the robot's joint state. State and action vectors are zero-padded to 18 numbers, the size of the largest robot: two 6-DoF arms, two grippers, a mobile base and a lifting torso.
+@@ 25
+<strong>Attention in three blocks.</strong> [images + text] → [state] → [noisy actions]. Each block sees itself and earlier blocks only, so the VLM part behaves as it did in pretraining and its results can be cached.
+@@ 26
+<strong>Train by flow matching.</strong> Take a real action chunk A (50 steps) and Gaussian noise ε. Pick a time τ between 0 and 1, blend the two, and train the action expert's output v<sub>θ</sub> to point from noise to data:
+@@ 27
+loss = ‖ v<sub>θ</sub>(A<sup>τ</sup>, o) − (A − ε) ‖²
+@@ 28
+<strong>Act by integrating.</strong> Start from pure noise A<sup>0</sup> and take ten Euler steps of size δ = 0.1:
+@@ 29
+Only the action tokens are recomputed at each step; the image and text part is computed once. That is how ten passes fit in 27 ms, and a whole chunk in 73 ms on an RTX 4090 (14 ms for the image encoders, 32 ms for the first pass, 27 ms for the ten action passes).
+@@ 30
+<strong>Execute half a chunk.</strong> A chunk is 50 actions, or 1 s at 50 Hz. The robot runs the first 25 (0.5 s) and then switches to a new chunk, so inference uses 73 / 500 ≈ 15% of each cycle. On 20 Hz robots it re-plans every 16 steps (0.8 s).
+@@ 31
+Why ten steps and not one? In the course's toy problem with two equally good actions, −0.6 and +0.6 (<a href="#d14">Day 14</a>), one Euler step sends every sample to 0, the average, which is the regression answer again. More steps let the samples separate:
+@@ 32
+Euler steps
+@@ 33
+Near −0.6
+@@ 34
+Near +0.6
+@@ 35
+Stuck in the middle
+@@ 36
+Our toy calculation (20,000 samples, exact velocity field), not a result from the paper. To step through π0's pipeline yourself, open the widget in <a href="#p-rt2">the RT-2 entry</a> or in <a href="#d14">Day 14</a> and flip the action head to π0.
+@@ 37 attr
+Two pie charts of the pre-training mixture by robot. Left, share of timesteps: Bimanual ARX 51 percent, three others at 10 percent each, the rest smaller. Right, sampling weight after re-weighting: Bimanual ARX 34.2 percent, Bimanual AgileX 16.3, UR5e 13.7, Bimanual Trossen 13.7, and the smaller slices larger than before
+@@ 38
+<a class="src" href="https://arxiv.org/abs/2410.24164">Figure 4, Black 2024</a> The data, before and after re-weighting. Left: the raw share of timesteps per robot; one platform (blue, Bimanual ARX) is 51%. Right: the share actually sampled in training; blue shrinks to 34.2% and the small slices grow.
+@@ 39
+<strong>Balance the data.</strong> Pre-training uses about 10,000 hours from 7 robot configurations and 68 tasks, plus open datasets (<a href="#p-oxe">OXE</a>, DROID, Bridge) for 9.1% of the mixture. Each task–robot combination with n samples is weighted by n<sup>0.43</sup>, so a combination with 100 times more data is sampled only 100<sup>0.43</sup> ≈ 7.2 times more often.
+@@ 40
+<strong>Post-train.</strong> For a specific job, fine-tune on curated data: 5 hours for the simplest tasks, 100 hours or more for the hardest.
+@@ 41 attr
+Bar chart of average task progress out of the box on shirt folding, bussing easy, bussing hard, grocery bagging and toast for pi-zero, a compute-parity pi-zero, pi-zero-small, OpenVLA, OpenVLA trained on UR5e data only, and Octo: pi-zero scores between about 0.75 and 1.0, the baselines near zero except OpenVLA UR5e-only on bussing easy
+@@ 42
+<a class="src" href="https://arxiv.org/abs/2410.24164">Figure 7, Black 2024</a> Straight after pre-training, with no fine-tuning. Dark blue is π0. The purple and green bars (OpenVLA and Octo, trained on the same data) are almost invisible, except OpenVLA trained on UR5e data alone on one task.
+@@ 43
+<strong>Out of the box</strong> (score 0–1): Shirt Folding 1.0, Bussing Easy 0.971, Bussing Hard 0.875, Grocery Bagging 0.786, Toast 0.750. OpenVLA trained on the same data scored 0 on all five; its UR5e-only variant reached 0.343 on one; Octo's best was 0.043. <a class="src" href="https://www.pi.website/blog/pi0">Physical Intelligence 2024</a>
+@@ 44
+<strong>Fair compute:</strong> a π0 trained for 160k steps instead of 700k, to match the baselines' updates, still beat all of them.
+@@ 45
+<strong>The VLM matters:</strong> π0-small (470M parameters, no VLM pretraining) is clearly worse, especially at following language.
+@@ 46
+<strong>Fine-tuning:</strong> across more than 20 tasks π0 beats OpenVLA, Octo, ACT and Diffusion Policy, and pre-training usually helps.
+@@ 47 attr
+Two bar charts of average task progress for fine-tuned pi-zero, pi-zero trained from scratch on the task data, and pi-zero out of the box. Top, tasks present in pre-training: laundry folding, table bussing, mobile laundry and dryer unloading. Bottom, tasks not in pre-training: box building, to-go box and packing eggs. The fine-tuned model is above 0.6 on every task
+@@ 48
+<a class="src" href="https://arxiv.org/abs/2410.24164">Figure 13, Black 2024</a> Long, multi-stage tasks. Solid bars are the pre-trained model after fine-tuning; hatched bars are the same network trained on the task data alone. Pre-training wins on six of seven tasks, by a wide margin on laundry. Packing eggs is the exception.
+@@ 49
+π0 set the template that most later VLAs follow: a VLM backbone, a flow or diffusion action expert, action chunks, and pre-training followed by post-training. NVIDIA's GR00T N1 and Hugging Face's SmolVLA use flow-matching action modules of the same kind. <a class="src" href="https://arxiv.org/abs/2503.14734">NVIDIA 2025</a> <a class="src" href="https://huggingface.co/blog/smolvla">Hugging Face 2025</a> The weights were open-sourced in February 2025 as openpi. <a class="src" href="https://github.com/Physical-Intelligence/openpi">openpi</a> As of Oct 2026 Physical Intelligence has followed it with π0.5 (April 2025), π*0.6 (November 2025) and π0.7 (April 2026). <a class="src" href="https://www.pi.website/blog">Physical Intelligence 2026</a> <a href="#d14">Day 14</a> covers the family and its open problems.
+@@ 50
+The authors say it is not yet understood which pre-training data helps and how to weight it; n<sup>0.43</sup> is a practical choice, not a law.
+@@ 51
+Not every task works reliably, and it is unknown how much data near-perfect performance needs.
+@@ 52
+It is unclear how far the transfer goes: whether the same recipe extends to driving, navigation or legged robots is untested.
+@@ 53
+Each task and method is scored on 10 episodes. With 10 trials, 7 successes has a 95% interval of roughly 40% to 89%, so small gaps between bars mean little.
+@@ 54
+The base model is big for a robot: 3.3B parameters and a desktop-class GPU for 73 ms per chunk.
+@@ 55
+Read Fig. 3, then Section IV (the model and the flow-matching equations), then Appendix B (attention mask, action expert size, how τ is sampled) and Appendix D with Table I (inference timing). Then Fig. 4 for the data, Fig. 7 for out-of-the-box results, Fig. 11 for fine-tuning against data amount, Fig. 13 for the long tasks and Section VII for the limitations.
+@@ 56
+Use v4 of the arXiv paper (January 2026). Its convention is τ = 0 for noise and τ = 1 for data; earlier versions and some code run time the other way.
+@@ 57
+The y-axes say "average task progress", a 0–1 score for how far the robot got, not a success rate.
+@@ 58
+H = 50 is the chunk length in steps. Do not confuse it with 50 Hz.
+@@ 59
+The paper counts 7 robot configurations; the company blog counts 8 robots. "10,000 hours" and "903M timesteps" are both stated and cannot be converted into each other, because not every robot runs at 50 Hz.
+@@ 60
+Q1. π0 predicts 50 actions at 50 Hz and executes 25 before switching to a new chunk. How often does it re-plan?
+@@ 61
+Every 0.5 s
+@@ 62
+Every 1 s
+@@ 63
+Every 73 ms
+@@ 64
+Every 20 ms
+@@ 65
+25 steps × 20 ms = 0.5 s. One second is the length of the whole predicted chunk; 73 ms is how long the prediction takes to compute.
+@@ 66
+Q2. In the two-mode toy, what does a single Euler step from noise produce?
+@@ 67
+A perfect sample from one of the two modes
+@@ 68
+Pure noise, unchanged
+@@ 69
+The average of the modes, the same answer as squared-error regression
+@@ 70
+An action outside the valid range
+@@ 71
+At τ = 0 the input is pure noise and carries no hint of which mode to choose, so the best velocity points at the mean of the data. Several smaller steps are needed for samples to separate towards one mode.
+@@ 72
+Q3. Task–robot combinations are sampled in proportion to n<sup>0.43</sup>. One combination has 100 times more data than another. How much more often is it sampled?
+@@ 73
+100 times
+@@ 74
+43 times
+@@ 75
+Equally often
+@@ 76
+About 7.2 times
+@@ 77
+100<sup>0.43</sup> = 10<sup>0.86</sup> ≈ 7.2. The exponent flattens the imbalance without removing it; 43 multiplies by the exponent, which is the wrong operation.
+@@ 78
+Q4. Ten denoising passes through a 3.3B-parameter model take only 27 ms. Why?
+@@ 79
+The passes run on ten GPUs in parallel
+@@ 80
+The image and text part is computed once and cached; only the action tokens are re-run through the small action expert
+@@ 81
+The model is quantized to 1 bit for the action passes
+@@ 82
+Nine of the ten passes are skipped at run time
+@@ 83
+The blockwise attention mask means the image and text tokens never look at the actions, so their keys and values can be reused. Each pass then touches only the 50 action tokens and the 300M expert.
+@@ 84
+K. Black, N. Brown, D. Driess et al. (Physical Intelligence). "π0: A Vision-Language-Action Flow Model for General Robot Control." 2024 (v4, 2026); RSS 2025. <a href="https://arxiv.org/abs/2410.24164">arXiv 2410.24164</a> (figures from the v4 PDF and <a href="https://arxiv.org/html/2410.24164v4">HTML rendering</a>).
+@@ 85
+"π0: Our First Generalist Policy." Physical Intelligence, 31 Oct 2024. <a href="https://www.pi.website/blog/pi0">pi.website/blog/pi0</a> (accessed 2026-10-26).
+@@ 86
+Physical Intelligence blog index, 2026. <a href="https://www.pi.website/blog">pi.website/blog</a> (accessed 2026-10-26).
+@@ 87
+openpi repository, Physical Intelligence. <a href="https://github.com/Physical-Intelligence/openpi">github.com/Physical-Intelligence/openpi</a> (accessed 2026-10-26).
+@@ 88
+K. Pertsch et al. "FAST: Efficient Action Tokenization for Vision-Language-Action Models." 2025. <a href="https://arxiv.org/abs/2501.09747">arXiv 2501.09747</a>.
+@@ 89
+NVIDIA. "GR00T N1: An Open Foundation Model for Generalist Humanoid Robots." 2025. <a href="https://arxiv.org/abs/2503.14734">arXiv 2503.14734</a>.
+@@ 90
+"SmolVLA: Efficient Vision-Language-Action Model trained on LeRobot Community Data." Hugging Face, 3 Jun 2025. <a href="https://huggingface.co/blog/smolvla">huggingface.co/blog/smolvla</a> (accessed 2026-10-26).

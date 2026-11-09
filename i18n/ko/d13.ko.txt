@@ -1,0 +1,830 @@
+@@ 1
+<span class="eyebrow">2주차 · Day 13</span>
+@@ 2
+로봇 학습: imitation, RL, sim-to-real
+@@ 3
+오늘이 지나면 demonstration을 따라 하는 로봇이 왜 path에서 벗어나 drift하는지, DAgger, action chunking, diffusion policy가 그 drift를 어떻게 막는지, 그리고 무작위화한 시뮬레이션이 어떻게 실제 하드웨어에서도 살아남는 policy를 훈련하는지 설명할 수 있습니다.
+@@ 4
+약 90분 · Day 6, Day 12와 <a href="https://benmsk.github.io/rl-school/">RL School</a> 기초 필요
+@@ 5
+로봇은 사람을 따라 하거나(imitation) 시행착오를 거쳐(강화학습) 기술을 배울 수 있습니다. 따라 하기는 평범한 지도학습이지만, 작은 실수 하나가 로봇을 아무도 시연하지 않은 state로 데려가므로 오차가 눈덩이처럼 불어납니다. 해법은 세 가지입니다. learner 자신의 실수에서 얻은 데이터(DAgger), 결정 횟수 줄이기(action chunking), 여러 좋은 답을 뭉개지 않고 따로 유지하는 모델(diffusion)입니다. 시행착오에는 수년 치 경험이 필요하므로 시뮬레이션에서 진행하며, 그 시뮬레이터를 무작위화해야 policy가 현실 세계에서 살아남습니다.
+@@ 6
+1. 전문가 따라 하기: behaviour cloning
+@@ 7 attr
+Behaviour cloning을 지도학습으로 나타낸 그림. 위: demonstration 하나는 observation o1, o2, … oT의 sequence이고, 각각 전문가가 명령한 action a1, a2, … aT와 짝을 이룹니다. 아래: 이 쌍들이 데이터셋이 되고, 지도학습 loss로 네트워크를 학습시키면, 훈련된 policy가 새 observation을 초당 50번 action으로 바꿉니다.
+@@ 8
+demo 1개,
+@@ 9
+50 Hz로 T step
+@@ 10
+<tspan fill="var(--c5)" font-weight="700">o</tspan> observation: 카메라 이미지, joint 각도
+@@ 11
+<tspan fill="var(--c2)" font-weight="700">a</tspan> action: 전문가가 명령한 joint target
+@@ 12
+데이터셋 D
+@@ 13
+(oᵢ, aᵢ) N쌍, 섞어서
+@@ 14
+네트워크 π 학습
+@@ 15
+지도학습 loss
+@@ 16
+π 배포
+@@ 17
+=
+@@ 18
+최소화 (1/N) Σᵢ ℓ(π(oᵢ), aᵢ),   예: ℓ = ‖π(o) − a‖²
+@@ 19
+Behaviour cloning은 demonstration 기록을 평범한 지도학습 데이터셋으로 바꿉니다. 이 데이터셋에 절대 들어 있지 않은 것에 주목하세요. 바로 전문가가 방문하지 않은 state입니다. 2절은 그 빈틈을 다룹니다.
+@@ 20
+로봇을 가르치는 가장 간단한 방법은 직접 보여 주는 것입니다. demonstration에서 배우는 것을 <strong>imitation learning</strong>(모방 학습)이라 하고, 그 가장 단순한 형태인 <strong>behaviour cloning (BC)</strong>(행동 복제)는 평범한 지도학습입니다. 사람이 로봇을 조작해 task를 여러 번 수행하는데, 그 한 번 한 번이 <strong>demonstration</strong>(시연)입니다. 로그에는 20 ms마다 <strong>observation</strong>(관측) o(카메라 이미지, joint 각도)와 사람이 명령한 <strong>action</strong>(행동) a(다음 joint target으로, <a href="#d6">Day 6</a>의 위치 제어기가 추종합니다)가 저장됩니다. BC는 observation을 action으로 매핑하는, 가중치 θ를 가진 네트워크인 <strong>policy</strong>(정책) π<sub>θ</sub>를 기록된 N개의 쌍에 맞춰 학습합니다:
+@@ 21
+=
+@@ 22
+squared-error loss(ℓ = ‖π<sub>θ</sub>(o) − a‖²)를 쓰면, 주어진 o에 대한 최선의 출력은 시연된 action의 평균 E[a | o]입니다. c에 대한 E‖c − a‖²의 미분은 2(c − E[a])이고, 이 값은 c = E[a]에서만 0이 되기 때문입니다. 4절에서는 이 사실 때문에 로봇이 장애물로 돌진합니다.
+@@ 23 attr
+demonstration을 기록하는 네 가지 방법: kinesthetic teaching(사람이 손으로 팔을 움직임), leader–follower teleoperation(follower 팔이 손에 든 leader 팔을 joint별로 따라 함), tool을 조종하는 SpaceMouse 또는 VR 컨트롤러, 카메라가 달린 hand-held gripper(UMI). 아래는 시간당 demonstration 수: 사람 맨손 231, UMI gripper 111, SpaceMouse teleoperation 35.
+@@ 24
+=
+@@ 25
+=
+@@ 26
+=
+@@ 27
+=
+@@ 28
+손으로 팔을
+@@ 29
+움직이면, joint
+@@ 30
+encoder가 기록
+@@ 31
+follower가
+@@ 32
+leader를
+@@ 33
+joint별로 복사
+@@ 34
+6-DoF puck 또는
+@@ 35
+VR 컨트롤러로
+@@ 36
+tool을 조종
+@@ 37
+로봇 불필요:
+@@ 38
+카메라 + SLAM이
+@@ 39
+gripper를 추적
+@@ 40
+시간당 demonstration 수 (UMI 비교)
+@@ 41
+사람 맨손
+@@ 42
+=
+@@ 43
+=
+@@ 44
+demonstration을 기록하는 네 가지 방법을 로봇이 가장 많이 필요한 것부터 가장 적게 필요한 것까지 나열했습니다. 막대는 UMI 프로젝트 페이지의 처리량 비교입니다. hand-held gripper는 SpaceMouse teleoperation보다 시간당 세 배 많은 demonstration을 기록합니다. <a class="src" href="https://umi-gripper.github.io/">UMI 2024</a>
+@@ 45
+<strong>kinesthetic teaching</strong>(직접 교시)에서는 사람이 backdrivable한 팔(<a href="#d5">Day 5</a>)을 밀어 동작을 수행하고, 그동안 joint encoder가 기록합니다. <strong>teleoperation</strong>(원격 조종)에서는 사람이 떨어진 곳에서 로봇을 조종합니다. ALOHA는 leader–follower teleoperation을 씁니다. 조종자가 작은 "leader" 팔 두 개를 손으로 움직이면, "follower" 팔 두 개가 이를 joint별로 50 Hz로 따라 합니다. 덕분에 inverse kinematics 실패와 지연을 피할 수 있습니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a> Diffusion Policy의 Push-T 데이터는 SpaceMouse로 10 Hz에서 수집했고, Franka 스테이션은 VR 컨트롤러도 지원합니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> UMI는 로봇 자체를 없앴습니다. hand-held gripper에 어안 GoPro를 달고 visual-inertial SLAM으로 gripper의 6-DoF pose를 약 6 mm, 3.5° 정밀도로 복원하므로, 어디서나 demonstration을 기록할 수 있습니다. <a class="src" href="https://arxiv.org/abs/2402.10329">Chi 2024</a>
+@@ 46
+2. 복제가 drift하는 이유: compounding error
+@@ 47 attr
+demonstration이 커버하는 state 띠 안의 구불구불한 전문가 path. Behaviour cloning은 작은 실수 한 번으로 띠 밖의 state에 떨어지고, 더 큰 실수를 저지르며 그림 밖으로 벗어납니다. DAgger는 같은 실수를 하지만 띠 안으로 되돌아옵니다.
+@@ 48
+<tspan font-weight="700" fill="var(--c3)">1</tspan>  작은 실수
+@@ 49
+<tspan font-weight="700" fill="var(--c3)">2</tspan>  demo에 없는 state
+@@ 50
+<tspan font-weight="700" fill="var(--c3)">3</tspan>  더 큰 실수
+@@ 51
+<tspan font-weight="700" fill="var(--c3)">4</tspan>  이탈: 따라 할 것 없음
+@@ 52
+DAgger: 이런 state로
+@@ 53
+훈련해서 되돌아옴
+@@ 54
+전문가 path
+@@ 55
+demo가 커버하는 state
+@@ 56
+=
+@@ 57
+두 learner 모두 같은 작은 실수를 합니다. behaviour cloning은 자신이 떨어진 state를 본 적이 없어 다음 action이 더 나빠지고, 실수할 때마다 훈련받은 범위에서 더 멀어집니다. DAgger는 그런 state로 훈련했으므로 되돌아옵니다.
+@@ 58
+복제는 완벽할 수 없습니다. 복제된 policy가 훈련받은 state, 즉 전문가의 state에서 확률 ε로 틀린 action을 고른다고 합시다. 실수 한 번이면 로봇은 어떤 demonstration도 커버하지 않은 state로 넘어가고, 거기서는 더 자주 틀리며 더 멀리 drift합니다. 훈련 state는 전문가의 분포에서 나오고 테스트 state는 learner 자신의 분포에서 나옵니다. 이 불일치가 <strong>covariate shift</strong>(공변량 변화)이고, 여기서 시작된 눈덩이가 <strong>compounding error</strong>(누적 오차)입니다. Ross와 Bagnell은 이것이 얼마나 나빠질 수 있는지 보였습니다. 전문가의 state에서 step당 loss가 ε이고, 각 step의 cost가 0과 1 사이이며, episode가 T step이면, 복제된 policy의 총 cost J는 다음을 만족합니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a> <a class="src" href="https://proceedings.mlr.press/v9/ross10a.html">Ross 2010</a>
+@@ 59
+이 bound에 실제로 도달하는 task도 있으며, ε ≥ 1/T가 되면 이 bound는 아무 정보도 주지 못합니다. T-step episode의 cost는 T를 넘을 수 없기 때문입니다. 그런데 왜 T의 제곱일까요?
+@@ 60
+직접 해 보기: '다음 →' 버튼을 눌러 논증을 일곱 단계로 따라가 보세요. 각 단계는 타임라인에서 자신이 쓰는 부분을 강조합니다.
+@@ 61
+눈여겨볼 점: step 4의 삼각형이 이야기의 전부입니다. 일찍 일어난 실수일수록 뒤따르는 나쁜 step의 꼬리가 길고, 실수가 일어날 수 있는 시점은 T개이므로, 면적은 T²/2처럼 커집니다. DAgger의 실수는 하나에 대략 칸 하나의 비용만 들어서 총합이 T에 비례해 커집니다.
+@@ 62
+조수석에서 완벽한 운전자만 지켜본 초보 운전자는 차가 연석 쪽으로 밀려가는 모습을 본 적이 없습니다. 실제로 그런 일이 처음 벌어지면 돌아오는 법을 모르고, 연습해 본 적 없는 조향은 상황을 더 나쁘게 만듭니다. 좋은 강사는 학생이 작은 실수를 하게 둔 뒤 복구하는 법을 지도합니다. 이것이 DAgger를 한 문장으로 요약한 것입니다.
+@@ 63
+최악의 경우를 가정한 toy model로 이 bound를 구체적으로 보겠습니다. 익숙한 state에서 learner는 step당 확률 ε로 실수합니다. 복제된 policy는 첫 실수 후 길을 잃어 남은 step이 모두 나쁩니다. 자신의 state로 훈련한 learner(DAgger, 3절)는 복구하므로 실수 자체의 비용만 치릅니다:
+@@ 64
+E<sub>BC</sub> = Σ<sub>t=1…T</sub> [1 − (1 − ε)<sup>t</sup>] ≈ T²ε/2   (Tε ≪ 1일 때)
+@@ 65
+=
+@@ 66
+ε = 0.01, T = 100이면 E<sub>BC</sub>는 나쁜 step 37.2개, DAgger는 1.0개입니다. T = 200에서는 114.3개 대 2.0개로, task가 두 배가 되면 비용은 세 배가 됩니다.
+@@ 67
+직접 해 보기: T를 움직여 behaviour cloning의 곡선은 위로 휘고 DAgger의 곡선은 곧게 유지되는 모습을 보세요. ▶ 재생을 누르면 rollout 하나를 볼 수 있는데, 두 learner는 정확히 같은 실수를 겪습니다. 그런 다음 ε = 0.001로도 해 보세요.
+@@ 68
+눈여겨볼 점: ε = 0.01, T = 100에서 정확한 toy 계산은 behaviour cloning에 나쁜 step 37.2개(episode의 37.2%), DAgger에 1.00개를 주어 37× 차이가 나고, seed를 고정한 20,000회 시뮬레이션은 37.26과 1.00을 출력합니다. 여기서 bound T²ε = 100은 T와 같으므로, "기껏해야 모든 step이 나쁘다"는 것 이상을 약속하지 못합니다. rollout 1에서 실수는 step 22와 33에서 일어납니다. behaviour cloning은 마지막 79 step을 demonstration 밖에서 보내고, DAgger는 나쁜 step 2개만 치릅니다.
+@@ 69
+같은 toy를 NumPy로 step별로 시뮬레이션하고(horizon당 20,000회) closed form과 대조했습니다:
+@@ 70
+3. DAgger: learner가 가는 곳에서 데이터 수집
+@@ 71 attr
+DAgger loop: 1 현재 policy(전문가와 learner의 혼합)를 실행, 2 전문가가 방문한 모든 state에 label을 붙임, 3 label을 데이터셋에 추가, 4 모든 데이터로 재학습. N round 반복한 뒤 가장 좋은 policy를 유지합니다.
+@@ 72
+BC = round 1만
+@@ 73
+1. 현재 policy 실행
+@@ 74
+T step 동안 πᵢ = βᵢπ* + (1 − βᵢ)π̂ᵢ
+@@ 75
+2. 전문가 label
+@@ 76
+방문한 모든 state:
+@@ 77
+3. 데이터 합치기
+@@ 78
+D ← D ∪ Dᵢ (버리는 것 없음)
+@@ 79
+4. 재학습
+@@ 80
+D 전체로 π̂ᵢ₊₁ 학습:
+@@ 81
+BC처럼 지도학습
+@@ 82
+=
+@@ 83
+β₁ = 1: 전문가 먼저
+@@ 84
+이후 최선의 π̂ᵢ 유지
+@@ 85
+매 round마다
+@@ 86
+실시간 전문가 필요
+@@ 87
+DAgger의 loop. behaviour cloning은 전문가가 운전하는 첫 바퀴에 해당합니다. DAgger는 계속 돌면서 매번 learner에게 운전을 맡기고 전문가에게 무엇을 했어야 하는지 묻습니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011, Alg. 3.1</a>
+@@ 88
+learner 자신의 state가 문제라면 그 state로 훈련하면 됩니다. <strong>DAgger</strong>(Dataset Aggregation)는 위의 loop를 실행합니다. round i에서 로봇은 혼합 π<sub>i</sub> = β<sub>i</sub>π* + (1 − β<sub>i</sub>)π̂<sub>i</sub>를 따릅니다. 즉 각 step에서 전문가 π*가 확률 β<sub>i</sub>로 행동하고, 그렇지 않으면 현재 learner π̂<sub>i</sub>가 행동합니다. β<sub>1</sub> = 1이므로 첫 round는 순수한 behaviour cloning입니다. 전문가가 방문한 모든 state에 label을 붙이면 label은 데이터셋에 합쳐지고, learner는 그 전체로 재학습됩니다. N round 후에는 validation 데이터에서 가장 좋은 policy를 유지합니다. Ross, Gordon, Bagnell(<a href="#p-dagger">Paper Bible</a>)은 Õ(uT) round 후 이 sequence의 어떤 policy가 다음을 만족함을 증명했습니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a>
+@@ 89
+=
+@@ 90
+여기서 ε<sub>N</sub>은 합쳐진 전체 데이터에 대해 사후적으로 가장 좋은 policy의 훈련 loss이고, u는 잘못된 action 하나가 cost-to-go를 얼마나 올릴 수 있는지의 상한입니다. 이 bound는 T에 선형입니다.
+@@ 91
+실험
+@@ 92
+지도학습 (behaviour cloning)
+@@ 93
+Super Tux Kart: 25×19 픽셀 이미지에 선형 조향 policy, round당 약 1,000 sample
+@@ 94
+데이터를 늘려도 개선되지 않음
+@@ 95
+5 round 후 트랙 이탈이 거의 없고, 15 round 후에는 전혀 없음
+@@ 96
+필기 인식 (문자 정확도)
+@@ 97
+결과는 같은 논문에서 가져왔습니다. <a class="src" href="https://arxiv.org/abs/1011.0686">Ross 2011</a> DAgger의 대가는 전문가입니다. 누군가가 learner가 도달한 state에 label을 실시간으로, round마다 붙여야 합니다. 직접 조종하고 있지 않은 사람에게 이는 어려운 일이고, 초기 round는 하드웨어에서 위험할 수 있어 전문가가 먼저 운전합니다. 8절에서 이를 우회하는 방법을 보여 줍니다. 어떤 state든 공짜로 label을 붙여 주는 시뮬레이션 속 "teacher"입니다.
+@@ 98
+4. demonstration이 서로 다를 때: multimodality
+@@ 99 attr
+왼쪽: demonstration 10개는 둥근 장애물의 왼쪽으로, 10개는 오른쪽으로 지나가며, 빨간 평균 path는 장애물을 곧장 통과합니다. 오른쪽 위: 상수 예측의 MSE loss는 포물선이고, 그 최솟값은 평균인 −0.07 m로 충돌 구간 안에 있습니다. 오른쪽 아래: 학습된 two-mode mixture는 양쪽 틈에 봉우리가 하나씩 있고 충돌 구간의 확률은 거의 없습니다.
+@@ 100
+demo 10개: 왼쪽 통과
+@@ 101
+demo 10개: 오른쪽 통과
+@@ 102
+평균 (MSE) path: w = −0.07 m
+@@ 103
+충돌
+@@ 104
+상수 예측 c의 MSE loss
+@@ 105
+최솟값: 평균, −0.07 m
+@@ 106
+학습된 two-mode mixture p(c)
+@@ 107
+예측 waypoint c (m)
+@@ 108
+왼쪽: demonstration 10개는 장애물의 왼쪽으로, 10개는 오른쪽으로 지나갑니다. 위젯과 아래 Python 상자에서 쓰는 것과 같은 waypoint입니다. 빨간 path는 MSE의 답, 즉 평균입니다. 오른쪽: 상수 예측의 MSE loss는 포물선이고 그 바닥은 평균, 즉 충돌 구간 안에 있습니다. two-mode mixture는 두 틈에 확률을 두고 그 사이에는 거의 두지 않습니다.
+@@ 109
+때로는 전문가에게 좋은 답이 둘 있습니다. 이런 데이터가 <strong>multimodal</strong>(다봉)입니다. 하나의 observation에 대해 시연된 action이 여러 개의 분리된 값, 즉 mode 주위에 모입니다. MSE로 훈련한 policy는 조건부 평균(1절)을 출력하는데, 여기서는 중심에서 0.07 m 벗어난 waypoint로, 장애물로 곧장 향합니다. 네트워크를 키워도 소용없습니다. 평균이 그 loss가 허용하는 최선의 답이기 때문입니다. 분산을 학습하는 단일 Gaussian도 실패합니다. 종 모양 하나로 두 mode를 모두 덮어야 하므로, 확률의 상당 부분이 두 mode 사이로 떨어집니다.
+@@ 110
+해법은 여러 mode를 유지하고 그중 하나를 sampling할 수 있는 policy입니다. Gaussian mixture, energy 기반 "implicit" policy a = argmin<sub>a</sub> E<sub>θ</sub>(o, a) <a class="src" href="https://arxiv.org/abs/2109.00137">Florence 2021</a>, 이산화된 action bin(BeT), 또는 action log density의 gradient를 학습하는 diffusion model이 여기에 해당합니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 111
+직접 해 보기: 네 패널을 비교해 보세요. 그다음 "완료한 denoising step"을 0으로 드래그하고 재생을 눌러, noise가 낀 path가 곧게 펴지며 한쪽으로 갈라지는 모습을 보세요. 10-step DDIM sampler도 해 보세요.
+@@ 112
+눈여겨볼 점: 평균 path는 충돌합니다(w = −0.067 m, ±1.021 m 위험 구역 안). 단일 Gaussian의 100,000 sample 중 39.5%가 충돌하고, mixture의 sample은 0.001%만 충돌하며, diffusion sampler의 path 1,000개는 하나도 충돌하지 않고 51%가 왼쪽으로 지나갑니다. 차트의 점선은 sample 하나에 대한 denoiser의 깨끗한 path 추측입니다. 그 추측은 −0.07 m, 다시 말해 평균에서 시작합니다.
+@@ 113
+이 마지막 세부 사항이 diffusion이 평균화를 피하는 방식을 보여 줍니다. 첫 step에서는 noise가 너무 커서, 깨끗한 path에 대한 denoiser의 최선의 추측은 모든 demonstration의 평균, 즉 MSE와 똑같이 충돌하는 path입니다. sampler는 그 추측을 실행하지 않습니다. 그쪽으로 작은 step만 움직이고, 새 noise를 조금 더한 뒤 다시 묻습니다. noise가 줄면 추측은 sample이 drift한 쪽으로 빠르게 쏠리고, 두 mode는 분리된 채로 유지됩니다. Diffusion Policy의 시뮬레이션 Push-T task도 마찬가지입니다. 로봇은 T를 어느 쪽에서든 밀 수 있고 rollout마다 한쪽을 택하지만, LSTM-GMM과 IBC는 한쪽으로 치우치고 BeT는 두 쪽 사이에서 흔들립니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 114
+노트에 실린 장애물 테스트입니다. 여기서는 waypoint w 하나가 path를 대표합니다(위젯도 같은 waypoint 20개를 씁니다):
+@@ 115
+mixture의 비율이 위젯의 0.001%와 다른 것은 난수 추출이 다르기 때문일 뿐입니다. 이 mixture의 정확한 값은 약 0.002%입니다.
+@@ 116
+5. Action chunking: ALOHA의 ACT
+@@ 117 attr
+위: ALOHA. 사람이 손으로 움직이는 leader 팔 두 개의 joint 각도를 follower 팔 두 개가 50 Hz로 복사하고, 카메라 네 대가 지켜봅니다. 장비 가격은 20,000달러 미만입니다. 아래: ACT. 이미지 네 장과 joint 각도가 ResNet18과 transformer encoder, decoder를 거쳐 다음 joint target 100개가 됩니다. 훈련 중에만 CVAE encoder가 시연된 action을 style 변수 z로 바꾸며, 테스트 때는 z를 0으로 둡니다.
+@@ 118
+ALOHA: demonstration 수집
+@@ 119
+leader 팔 2개
+@@ 120
+WidowX, 손으로 조작
+@@ 121
+50 Hz로
+@@ 122
+follower 팔 2개
+@@ 123
+ViperX, task 수행
+@@ 124
+카메라 4대
+@@ 125
+장비 전체 $20k 미만 · task당 demonstration 50개, 약 10–20분
+@@ 126
+ACT: policy 네트워크
+@@ 127
+=
+@@ 128
+이미지 4장
+@@ 129
+=
+@@ 130
+=
+@@ 131
+=
+@@ 132
+=
+@@ 133
+feature
+@@ 134
+4 layer
+@@ 135
+7 layer
+@@ 136
+target
+@@ 137
+= 50 Hz에서 2 s
+@@ 138
+CVAE encoder (훈련 시에만)
+@@ 139
+demo action → style z
+@@ 140
+테스트 시 z = 0
+@@ 141
+target에 L1 loss
+@@ 142
+KL 가중치 β = 10
+@@ 143
+파라미터 ≈ 80M
+@@ 144
+ALOHA가 데이터를 수집합니다(위). ACT는 카메라 뷰 네 개와 joint 각도를 두 팔의 다음 joint target 100개로 바꿉니다(아래). CVAE encoder는 훈련 중에만 존재합니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 145
+ALOHA(<a href="#p-aloha">Paper Bible</a>)는 배터리 끼우기나 케이블 타이 꿰기 같은 정교한 task를 위해 만든 $20k 미만의 저가 양팔 장비입니다. 학습을 맡는 <strong>ACT</strong>(Action Chunking with Transformers)는 결정 횟수를 줄여 compounding error에 맞섭니다. <strong>action chunking</strong>에서는 policy가 다음 k개의 action a<sub>t</sub>, …, a<sub>t+k−1</sub>을 한 번에 예측합니다. 50 Hz에서 k = 100이면 예측 한 번이 2 s의 동작을 덮고, T-step episode에는 T/k번의 결정만 필요합니다. 즉 실효 horizon이 k분의 1로 줄어듭니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a> ALOHA 프로젝트 페이지는 chunk size를 90으로 적었지만, 논문의 hyperparameter 표는 100이며 여기서는 이 값을 씁니다. <a class="src" href="https://tonyzhaozh.github.io/aloha/">ALOHA page</a>
+@@ 146
+직접 해 보기: k를 1에서 400까지 움직이며 두 차트가 서로 반대 방향으로 움직이는 모습을 보세요. 물체를 옮기고, temporal ensembling을 켠 뒤(아래 설명) 재생을 누르세요.
+@@ 147
+눈여겨볼 점: ACT의 k = 100에서 이 toy는 8 s episode당 결정 4번이 필요하고 400 step 중 9.9 step(2.5%)을 demonstration 밖에서 보냅니다. 대가는 반응 시간입니다. open-loop chunk는 disturbance를 평균 990 ms 뒤, 최악의 경우 1,980 ms 뒤에야 알아차리며, 3.30 s에 옮긴 물체는 700 ms 뒤에야 보입니다. 이것은 횟수만 세는 toy이므로 정확한 숫자보다 경향을 믿으세요.
+@@ 148
+chunking 없이(k = 1) 같은 toy는 step의 75.7%를 demonstration 밖에서 보냅니다. 그러나 chunk를 눈 감고 실행하면 로봇이 chunk 경계에서 덜컥거리고 최대 2 s 동안 새 이미지를 무시합니다. <strong>Temporal ensembling</strong>은 둘 다 해결합니다. 매 step마다 policy를 query하고, 현재 step에 대해 나온 모든 예측을 가중치 w<sub>i</sub> = exp(−m·i)로 평균합니다. 여기서 w<sub>0</sub>은 가장 오래된 예측의 가중치입니다. 논문은 m을 정하지 않았고, 공개된 코드는 m = 0.01을 씁니다. <a class="src" href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">ACT code</a> ensembling을 켜면 위젯은 즉시, 그러나 서서히 반응합니다. disturbance 이후의 예측이 실행되는 action에서 차지하는 비중은 0.2 s 뒤 6.1%, 0.5 s 뒤 16.5%, 1 s 뒤 37.8%이고, 2 s가 지나야 전부가 됩니다. 가장 오래된 예측의 가중치가 가장 크기 때문입니다. ensembling이 사 주는 것은 속도가 아니라 부드러움입니다.
+@@ 149 attr
+왼쪽: 실제 task 여섯 가지에서 ACT의 성공률: Slot Battery 96%, Put On Shoe 92%, Slide Ziploc 88%, Open Cup 84%, Prep Tape 64%, Thread Velcro 20%. 오른쪽: ablation. 평균 성공률은 chunk size 1에서 1%, chunk size 100에서 44%입니다. 사람 데이터에서는 CVAE가 있으면 35.3%, 없으면 2%입니다.
+@@ 150
+실제 task 6개에서 ACT 성공률 (%)
+@@ 151
+=
+@@ 152
+=
+@@ 153
+=
+@@ 154
+=
+@@ 155
+=
+@@ 156
+=
+@@ 157
+ablation (평균 성공률 %)
+@@ 158
+=
+@@ 159
+=
+@@ 160
+CVAE 사용
+@@ 161
+CVAE 미사용
+@@ 162
+CVAE 행: 사람 demonstration
+@@ 163
+baseline BC-ConvMLP, BeT, RT-1, VINN: 모든 task의 마지막 단계에서 0%
+@@ 164
+실제 task 여섯 가지에서 ACT의 성공률(왼쪽)과 두 가지 ablation(오른쪽). chunking과 CVAE는 각각 제대로 작동하는 policy와 거의 작동하지 않는 policy를 가르는 차이를 만듭니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 165
+사람의 demonstration은 style도 제각각이므로, ACT는 <strong>conditional variational autoencoder (CVAE)</strong>(조건부 변분 오토인코더)로 훈련합니다. 훈련 중에는 encoder가 시연된 action sequence를 style 변수 z로 압축하고, 테스트 때는 z = 0, 즉 평균 style을 씁니다. 이것이 없으면 사람 데이터에서 성공률이 35.3%에서 2%로 떨어졌습니다. 실제 task마다 demonstration 50개(Thread Velcro는 100개), 약 10–20분의 teleoperation을 썼고, 약 80M 파라미터의 모델을 RTX 2080 Ti 한 장에서 약 5시간 훈련했습니다. abstract의 "80–90% 성공률"은 task 여섯 가지 중 네 가지에 해당합니다. 50 Hz 대신 5 Hz로 teleoperation하면 사람의 작업 속도가 62% 느려졌습니다. <a class="src" href="https://arxiv.org/abs/2304.13705">Zhao 2023</a>
+@@ 166
+6. Diffusion Policy: denoising으로 action 만들기
+@@ 167 attr
+위: denoising 중인 16-step action sequence의 네 장면. k = 100의 순수 noise에서 k = 70, k = 40을 거쳐 k = 0의 매끄러운 plan까지. 가운데: step 수. 훈련에서는 noise level 100개, 시뮬레이션 표에서는 DDPM 100 step, 실제 로봇에서는 DDIM 16 step이며, RTX 3080에서 DDIM 10 step이 0.1 s 걸립니다. 아래: receding horizon. observation 프레임 2개, 예측 action 16개 중 처음 8개를 실행한 뒤 다시 계획합니다.
+@@ 168
+=
+@@ 169
+깨끗한 plan, k = 0
+@@ 170
+denoising 한 step: 예측한 noise를 빼고 새 noise를 조금 더함
+@@ 171
+noise level 100개로 훈련 · sim 표는 DDPM 100 step,
+@@ 172
+실제 로봇은 DDIM 16 step · RTX 3080에서 DDIM 10 step에 0.1 s
+@@ 173
+T<tspan font-size="11" dy="3">o</tspan><tspan dy="-3"> = observation 2개</tspan>
+@@ 174
+여기서 다시 계획
+@@ 175
+프레임
+@@ 176
+action
+@@ 177
+T<tspan font-size="11" dy="3">a</tspan><tspan dy="-3"> = 8개 실행</tspan>
+@@ 178
+T<tspan font-size="11" dy="3">p</tspan><tspan dy="-3"> = 16개 예측</tspan>
+@@ 179
+위: Diffusion Policy는 순수 noise에서 출발해 observation을 조건으로 noise를 단계별로 제거하여 매끄러운 16-step action sequence를 남깁니다. 아래: 프레임 2개를 관측하고, action 16개를 예측해, 처음 8개를 실행한 뒤 다시 계획합니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 180
+<strong>Diffusion Policy</strong>(<a href="#p-diffpolicy">Paper Bible</a>)는 이미지 모델이 그림을 생성하는 방식으로 action sequence 전체를 생성합니다. 즉 action sequence 위의 <strong>denoising diffusion probabilistic model (DDPM)</strong>입니다. 훈련에서는 시연된 sequence A<sup>0</sup>에 100개 중 무작위 level k의 Gaussian noise ε<sup>k</sup>를 더하고, noise가 낀 sequence와 observation O<sub>t</sub>로부터 그 noise를 예측하도록 네트워크 ε<sub>θ</sub>를 훈련합니다:
+@@ 181
+실행 시에는 순수 noise A<sup>K</sup>에서 출발해 K번 denoising합니다(논문의 eq. 4):
+@@ 182
+noise schedule이 α, γ, σ를 정합니다. 각 step은 학습된 score, 즉 action sequence log density의 gradient를 따릅니다. loss는 여전히 제곱 오차지만 noise에 대해 모든 level에서 계산하며, sampler는 각 답을 향해 작은 step만 움직이므로 mode가 분리된 채 유지됩니다(4절). <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a>
+@@ 183
+=
+@@ 184
+=
+@@ 185
+query당 출력
+@@ 186
+k = 100 joint target (50 Hz에서 2 s)
+@@ 187
+T<sub>p</sub> = 16 action, 처음 T<sub>a</sub> = 8개 실행
+@@ 188
+mode 분리 방법
+@@ 189
+CVAE style 변수 z (테스트 시 z = 0)
+@@ 190
+denoising: 각 sample이 한 mode를 택함
+@@ 191
+훈련 loss
+@@ 192
+action에 L1, KL 항 추가 (β = 10)
+@@ 193
+예측 noise에 MSE, noise level 100개
+@@ 194
+query당 비용
+@@ 195
+forward pass 1회, ≈ 0.01 s
+@@ 196
+실제 로봇은 DDIM 16 step, 10 step ≈ 0.1 s
+@@ 197
+대표 결과
+@@ 198
+실제 task 6개 중 4개에서 84–96%
+@@ 199
+12개 task 평균 +46.9%, 실제 Push-T에서 95%
+@@ 200
+Diffusion Policy는 마지막 T<sub>o</sub> = 2 프레임을 관측하고, T<sub>p</sub> = 16개 action을 예측해, T<sub>a</sub> = 8개를 실행한 뒤 다시 계획합니다(실제 Push-T 구성은 10 Hz에서 6개를 실행했습니다). 기본 네트워크는 FiLM conditioning을 쓰는 1-D temporal CNN이고, 처음부터 훈련한 ResNet-18이 입력을 공급합니다. 4개 벤치마크의 12개 task에서 기존 최고 방법을 평균 46.9% 앞섰는데, 이 수치는 서로 다른 metric을 평균한 것입니다. 실제 Push-T에서는 95% 성공해, LSTM-GMM의 20%, IBC의 0%를 크게 앞섰습니다. 대가는 지연입니다. 시뮬레이션 표는 DDPM 100 step을 쓰고, 실제 로봇은 DDIM 16 step으로 돌렸으며, 논문은 RTX 3080에서 DDIM 10 step이 0.1 s 걸렸다고 보고합니다. <a class="src" href="https://arxiv.org/abs/2303.04137">Chi 2023</a> 생성 모델은 offline RL의 policy로도 쓰입니다. RL School <a href="https://benmsk.github.io/rl-school/#d10">Day 10</a>을 보세요.
+@@ 201
+7. 강화학습: 시뮬레이션에서 연습하기
+@@ 202 attr
+시뮬레이션 경험 일수를 로그 축에 그린 가로 막대. ANYmal 보행 9일(PC 한 대로 4시간 훈련), ANYmal 넘어짐 복구 79일(약 11시간), Dactyl 블록 회전 약 100년(CPU 코어 6,144개로 약 50시간), ADR을 쓴 Rubik's cube 약 13,000년(V100 GPU 64개로 수개월 훈련). 점선은 로봇 1년을 나타냅니다.
+@@ 203
+훈련된 policy 하나에 든 시뮬레이션 경험 (log scale)
+@@ 204
+ANYmal 보행
+@@ 205
+ANYmal 넘어짐 복구
+@@ 206
+Dactyl 블록 회전
+@@ 207
+=
+@@ 208
+PC 1대, 4 h
+@@ 209
+PC 1대, ≈ 11 h
+@@ 210
+≈ 50 h, CPU 코어 6,144개
+@@ 211
+수개월, V100 GPU 64개
+@@ 212
+로봇 1년
+@@ 213
+9일
+@@ 214
+79일
+@@ 215
+≈ 100년
+@@ 216
+≈ 13,000년
+@@ 217
+1일
+@@ 218
+시뮬레이션 경험 일수 (1년 = 365일)
+@@ 219
+잘 알려진 로봇 policy 네 가지에 들어간 시뮬레이션 경험을 log scale로 나타냈습니다. 점선은 실제 로봇 한 대가 1년 동안 밤낮으로 돌아가는 양입니다. 처음 두 개만 PC 한 대로 가능합니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> <a class="src" href="https://arxiv.org/abs/1808.00177">OpenAI 2018</a> <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a>
+@@ 220
+imitation에는 전문가가 필요합니다. <strong>강화학습(RL)</strong>에는 각 step을 점수로 매기는 숫자인 <strong>reward</strong>(보상)만 있으면 되고, 시행착오로 행동을 찾아냅니다. 대개 PPO 같은 policy-gradient 방법으로 reward의 discounted 합의 기댓값을 최대화합니다(RL School <a href="https://benmsk.github.io/rl-school/#d7">Day 7</a>, <a href="https://benmsk.github.io/rl-school/#d8">Day 8</a>). ANYmal이 넘어진 뒤 일어나는 것처럼(<a href="#d12">Day 12</a>) 아무도 시연할 수 없는 동작도 찾아낼 수 있습니다. 실제 로봇에서는 어렵습니다. sparse reward("부품이 통에 들어가면 1")는 우연히 발생하는 일이 거의 없고, shaped reward는 엉뚱한 행동에 보상을 줄 수 있으며, reset과 충돌은 비용이 큽니다. locomotion이 더 쉬운 것은 시뮬레이션에서 dense reward와 자동 reset이 간단하기 때문입니다. <a class="src" href="https://manipulation.csail.mit.edu/rl.html">Tedrake 2026</a> 그리고 필요한 경험의 양은 어마어마합니다.
+@@ 221
+그래서 policy는 GPU에서 로봇 사본 수천 개를 병렬로 돌리는 시뮬레이터에서 훈련합니다. ANYmal의 policy는 PC 한 대로 4시간이 걸렸고 실제 로봇에서 zero-shot으로 작동했습니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> MuJoCo Playground는 "단일 GPU에서 몇 분 만에" policy를 훈련합니다. <a class="src" href="https://arxiv.org/abs/2502.08844">Zakka 2025</a> World model은 RL School <a href="https://benmsk.github.io/rl-school/#d9">Day 9</a>에서, 실제 로봇의 RL은 같은 코스의 <a href="https://benmsk.github.io/rl-school/#d13">Day 13</a>에서 다룹니다.
+@@ 222
+시뮬레이터
+@@ 223
+최신 release (2026년 10월 기준)
+@@ 224
+비고
+@@ 225
+=
+@@ 226
+3.17.0, 2026년 10월 22일 <a class="src" href="https://github.com/google-deepmind/mujoco/releases">GitHub</a>
+@@ 227
+DeepMind의 물리 엔진. MJX(JAX)와 MuJoCo Warp로 GPU, TPU에서 실행 <a class="src" href="https://mujoco.readthedocs.io/en/latest/mjx.html">MJX docs</a>
+@@ 228
+=
+@@ 229
+6.2.0, 2026년 10월 14일 <a class="src" href="https://github.com/isaac-sim/IsaacSim/releases">GitHub</a>
+@@ 230
+NVIDIA의 시뮬레이터. 7.0.0 alpha가 2026년 9월 18일에 공개됨
+@@ 231
+=
+@@ 232
+3.0.0, 2026년 10월 20일 <a class="src" href="https://github.com/isaac-sim/IsaacLab/releases">GitHub</a>
+@@ 233
+Isaac Sim 6.2 기반 로봇 학습 프레임워크. Isaac Sim 없이 Newton 물리 엔진으로도 실행 가능
+@@ 234
+=
+@@ 235
+1.4.5, 2026년 10월 22일 <a class="src" href="https://github.com/Genesis-Embodied-AI/Genesis/releases">GitHub</a>
+@@ 236
+버전 1.0.0은 2026년 5월 27일 공개
+@@ 237
+8. reality gap 건너기
+@@ 238 attr
+왼쪽, reality gap의 다섯 가지 원인: contact와 마찰, actuator dynamics, 지연과 타이밍, 센서 noise, 외형. 오른쪽, 다섯 가지 해법: system identification, dynamics randomization, visual randomization, automatic domain randomization, 메모리와 teacher–student training. 선은 각 gap과 이를 해결하는 해법을 잇습니다.
+@@ 239
+시뮬레이션과 현실의 차이
+@@ 240
+도움이 되는 것
+@@ 241
+contact와 마찰
+@@ 242
+=
+@@ 243
+지연과 타이밍
+@@ 244
+센서 noise
+@@ 245
+외형
+@@ 246
+=
+@@ 247
+=
+@@ 248
+=
+@@ 249
+=
+@@ 250
+메모리, teacher–student
+@@ 251
+무르거나 끈적이거나 젖은 표면
+@@ 252
+모터 지연, 기어, 스프링
+@@ 253
+센싱과 제어 지연
+@@ 254
+bias, dropout, calibration
+@@ 255
+조명, 텍스처, 카메라
+@@ 256
+측정, actuator 학습
+@@ 257
+질량, 마찰, gain 변화
+@@ 258
+무작위 텍스처, 조명
+@@ 259
+실력 따라 범위 확대
+@@ 260
+안 보이는 것 추론
+@@ 261
+reality gap의 원인(왼쪽)과 이를 좁히는 도구(오른쪽). 실제 프로젝트는 여러 가지를 결합합니다. ANYmal의 제어기는 학습된 actuator 모델(system identification)을 썼고, 이후의 지형 제어기에는 teacher–student training이 더해졌습니다.
+@@ 262
+시뮬레이션에서 완벽한 policy도 하드웨어에서는 몇 초 만에 실패할 수 있습니다. <strong>reality gap</strong>(현실 격차)은 시뮬레이터가 현실과 다른 모든 점을 뜻합니다. 한 가지 해법은 시뮬레이터를 현실에 가깝게 만드는 것입니다. <strong>system identification</strong>(시스템 식별)은 실제 파라미터를 측정해 모델링합니다. ANYmal 팀(<a href="#p-anymal">Paper Bible</a>)은 actuator까지 학습했습니다. 실제 sample 100만 개 이상으로 훈련한 네트워크의 torque 오차는 0.740 N·m로, ideal-motor 모델의 3.55 N·m보다 작았습니다. <a class="src" href="https://arxiv.org/abs/1901.08652">Hwangbo 2019</a> 다른 해법은 policy가 그 차이에 둔감해지게 만드는 것입니다. <strong>domain randomization</strong>(도메인 무작위화)은 시뮬레이터가 제대로 맞추지 못하는 것들을 무작위화해, 현실 세계가 또 하나의 변형으로 보이게 합니다. Tobin 등(<a href="#p-domrand">Paper Bible</a>)은 일부러 비현실적으로 만든 텍스처, 조명, 카메라 pose, distractor의 렌더 이미지만으로 detector를 훈련했고, 실제 이미지에서 약 1.5 cm 정밀도로 물체를 찾아냈습니다. <a class="src" href="https://arxiv.org/abs/1703.06907">Tobin 2017</a>
+@@ 263
+직접 해 보기: 범위를 단계적으로 넓히며 기대 성공률(보라색)이 올랐다가 처지는 모습을 보세요. '실제 마찰 공개'를 누르고 실제 마찰을 포함하는 가장 좁은 범위를 찾아 보세요.
+@@ 264
+눈여겨볼 점: 곡선의 모양과 이 위젯의 모든 숫자는 지어낸 것이고, 논리만 진짜입니다. 시뮬레이션 마찰이 하나뿐이면(훈련 범위 [0.60, 0.60]) policy는 범위 안에서 0.95의 성공률을 보이지만, 그럴듯한 실제 마찰 전체에 대한 평균은 0.187에 그칩니다. 이 지어낸 모델은 폭이 약 1.07일 때 가장 좋습니다. 실제 마찰은 '실제 마찰 공개'를 누르기 전까지 숨겨져 있습니다.
+@@ 265
+공개해 보면 실제 마찰은 0.90입니다. 성공률은 w = 0에서 0이고, 범위가 막 포함하기 시작하는 w = 0.6에서 0.860, w = 1.2에서 0.770입니다. 실제 실험 증거도 같은 논리를 따릅니다. <strong>Dynamics randomization</strong>(동역학 무작위화)은 물리를 무작위화합니다. Peng 등은 link 질량(×0.25–4), joint damping(×0.2–20), 마찰, 제어기 gain, time step을 포함해 95개 파라미터를 바꿨습니다. 이들의 LSTM policy는 실제 시도의 89%에서 puck을 목표까지 밀어 보냈고, 무작위화 없이 훈련한 policy는 0%였습니다. <a class="src" href="https://arxiv.org/abs/1710.06537">Peng 2018</a> 무작위화는 공짜가 아닙니다. OpenAI의 Dactyl 손은 완전 무작위화로 블록 회전을 배우는 데 약 100년의 시뮬레이션 경험이 필요했습니다(무작위화 없이는 약 3년). 그러나 실제 손에서는 연속 회전 횟수의 중앙값이 13이었고, 무작위화 없이는 0이었습니다. <a class="src" href="https://arxiv.org/abs/1808.00177">OpenAI 2018</a>
+@@ 266 attr
+Automatic domain randomization: 무작위화된 파라미터 하나의 범위가 훈련이 진행되면서 시뮬레이터 기본값 주변의 좁은 띠에서 넓은 띠로 커집니다. 규칙: 범위의 가장자리에서 policy를 테스트하고, 잘하면 범위를 넓히고 못하면 좁힙니다.
+@@ 267
+초기
+@@ 268
+후기
+@@ 269
+기본값
+@@ 270
+무작위화한 파라미터 하나, 예: 마찰 배율 (예시 범위)
+@@ 271
+범위 가장자리에서:
+@@ 272
+잘하면 →
+@@ 273
+Δ만큼 <tspan fill="var(--c1)" font-weight="700">확대</tspan>
+@@ 274
+못하면 →
+@@ 275
+Δ만큼 <tspan fill="var(--c3)" font-weight="700">축소</tspan>
+@@ 276
+Automatic domain randomization은 policy가 감당할 수 있는 속도로만 각 범위를 키우므로, curriculum이 저절로 만들어집니다. 그림의 범위는 예시이며 논문의 값이 아닙니다. <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a>
+@@ 277
+범위를 손으로 고르는 것은 어림짐작이므로, <strong>automatic domain randomization (ADR)</strong>은 범위가 저절로 커지게 합니다. 각 범위의 가장자리에서 policy를 테스트해 성능이 좋으면 범위를 넓히고 나쁘면 좁힙니다. ADR과 약 13,000년의 시뮬레이션 경험으로 로봇 손은 Rubik's cube를 절반 섞은 시도의 60%, 완전히 섞은 시도의 20%에서 풀었고, 수동 무작위화로는 하나도 풀지 못했습니다. <a class="src" href="https://arxiv.org/abs/1910.07113">OpenAI 2019</a> 메모리가 있는 policy도 도움이 됩니다. LSTM은 세상이 반응하는 모습에서 마찰 같은 숨은 파라미터를 추론할 수 있습니다. Peng의 테스트에서 LSTM은 0.89의 성공률을 보였고, 메모리 없는 policy는 0.67이었습니다. <a class="src" href="https://arxiv.org/abs/1710.06537">Peng 2018</a>
+@@ 278 attr
+세 단계의 teacher–student training: 1 시뮬레이션에서 RL로 훈련한 teacher policy는 지형, 마찰, contact 같은 privileged information을 봅니다. 2 로봇 자신의 센서만 2초 이력으로 보는 student가 teacher를 모방해 배우며, student가 운전하고 teacher가 label을 붙입니다. 3 student를 실제 로봇에 배포합니다.
+@@ 279
+1. Teacher: 시뮬레이션에서 RL
+@@ 280
+privileged state 관측:
+@@ 281
+지형, 마찰, contact
+@@ 282
++ 로봇 자체 센서
+@@ 283
+잘 걸으면 reward
+@@ 284
+2. Student: teacher 모방
+@@ 285
+joint와 몸통 센서만 관측
+@@ 286
+2 s 이력 (100 step)
+@@ 287
+temporal conv. 네트워크
+@@ 288
+teacher의 action 복사
+@@ 289
+student가 운전, teacher가 각 state에 label (DAgger 방식)
+@@ 290
+3. 실제 로봇에 student 배포: privileged 입력 불필요
+@@ 291
+Teacher–student training. teacher는 시뮬레이터만 아는 정보로 반칙을 쓰고, student는 실제 로봇이 감지할 수 있는 것만으로 teacher처럼 행동하도록 배웁니다. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a>
+@@ 292
+마지막 기법은 <strong>privileged information</strong>(특권 정보), 즉 시뮬레이터는 알지만 로봇은 감지할 수 없는 정보를 활용합니다. <strong>teacher–student training</strong>에서는 실제 지형, 마찰, contact를 보는 teacher policy를 먼저 RL로 훈련합니다. 그다음 로봇 자신의 joint와 몸통 센서만 보는 student가 DAgger 방식으로, 즉 student가 운전하고 teacher가 label을 붙이는 식으로 teacher를 모방해 배웁니다. Lee 등은 이를 ANYmal에 적용했습니다. 2 s 이력을 처리하는 temporal convolutional network인 student는 60분짜리 DARPA SubT 미션 네 번을 실패 없이 완수했고, 이끼 위에서 0.452 m/s로 걸어 이전 제어기의 0.199 m/s를 앞섰습니다. <a class="src" href="https://arxiv.org/abs/2010.11251">Lee 2020</a> 지형까지 인식하는 후속 버전은 2.2 km 산행을 78분에 마쳤는데, 등산 계획 도구가 예측한 76분에 가깝습니다. <a class="src" href="https://arxiv.org/abs/2201.08117">Miki 2022</a> 여러 로봇의 데이터로 한꺼번에 훈련한 policy는 <a href="#d14">Day 14</a>에서 다룹니다.
+@@ 293
+로봇에게 직접 보여 주면서 가르칠 수 있지만, 로봇은 여러분이 제대로 하는 모습만 봤어요. 아주 작은 실수를 하면 한 번도 가 본 적 없는 곳에 떨어져서 헷갈리고, 실수가 점점 쌓여요. 한 가지 해결책은 로봇이 해 보는 걸 지켜보다가 나라면 어떻게 할지 알려 주는 거예요. 또 다른 방법은 연습이에요. 로봇이 진짜 세상을 닮은 비디오 게임을 수백만 번 해 보는 거죠. 게임은 진짜 세상과 똑같지 않아서, 어떤 날은 미끄럽게, 어떤 날은 끈적하게 일부러 이상하게 만들어요. 그러면 로봇은 어떤 상황이든 해낼 수 있게 돼요.
+@@ 294
+<strong>"demonstration이 충분하면 behaviour cloning으로 괜찮다."</strong> 전문가의 state에서 데이터를 더 모아도 learner 자신의 실수는 결코 커버되지 않습니다. Super Tux Kart에서 순수 지도학습은 데이터를 늘려도 나아지지 않았지만, DAgger는 15 round 후 더 이상 떨어지지 않았습니다.
+@@ 295
+<strong>"DAgger는 처음에 demonstration만 있으면 된다."</strong> 매 round마다 learner가 도달한 state에 label을 붙일 수 있는 전문가가 필요합니다. 이렇게 실시간으로 답해 줄 전문가가 DAgger의 주된 비용입니다.
+@@ 296
+<strong>"네트워크를 키우면 multimodal demonstration이 해결된다."</strong> MSE loss에서 최선의 답은 여전히 mode들의 평균입니다. 네트워크 크기가 아니라 loss와 출력 분포를 바꿔야 합니다.
+@@ 297
+<strong>"Action chunking은 제어 주기를 늦추는 것일 뿐이다."</strong> ALOHA는 여전히 50 Hz로 돌아갑니다. chunking은 결정 횟수를 줄이고, ensembling은 매 step마다 policy를 query합니다. 5 Hz로 teleoperation하면 사람의 작업이 62% 느려졌습니다.
+@@ 298
+<strong>"Domain randomization에는 사실적인 시뮬레이터가 필요하다."</strong> Tobin 등은 일부러 비현실적인 텍스처를 썼습니다. 다양성이 효과를 냈고, 텍스처 종류가 1,000개 미만이면 성능이 떨어졌습니다.
+@@ 299
+<strong>"모든 것을 넓게 무작위화하면 transfer가 보장된다."</strong> 무작위화는 데이터(Dactyl에서 100년 대 3년)와 최고 성능을 대가로 치르며, 현실은 여전히 훈련 범위 안에 들어야 합니다. time step 무작위화 하나만 빼도 Peng의 실제 성공률은 0.89에서 0.29로 떨어졌습니다.
+@@ 300 attr
+세 칸으로 된 치트 시트. Imitation: behaviour cloning, T 제곱 epsilon bound의 compounding error, 선형 bound의 DAgger, multimodal demo, ACT와 Diffusion Policy. 강화학습: 시행착오, reward 설계, sample 비용, 2026년 10월 기준 시뮬레이터, RL School 링크. Sim-to-real: reality gap, 모델링, 무작위화, 추론, 보장 없음.
+@@ 301
+=
+@@ 302
+강화학습
+@@ 303
+=
+@@ 304
+=
+@@ 305
+=
+@@ 306
+=
+@@ 307
+=
+@@ 308
+시행착오
+@@ 309
+Reward 설계
+@@ 310
+Sample 비용
+@@ 311
+시뮬레이터, 2026년 10월
+@@ 312
+=
+@@ 313
+=
+@@ 314
+모델링
+@@ 315
+무작위화
+@@ 316
+추론
+@@ 317
+보장 없음
+@@ 318
+(o, a) 쌍으로 π 학습
+@@ 319
+MSE는 평균을 예측
+@@ 320
+실수 → 못 본 state
+@@ 321
+=
+@@ 322
+toy, T = 100: 37 대 1
+@@ 323
+learner가 간 state에
+@@ 324
+전문가가 label
+@@ 325
+bound uTε: T에 선형
+@@ 326
+mixture, energy model,
+@@ 327
+diffusion은 mode 분리,
+@@ 328
+MSE는 평균화
+@@ 329
+chunk: 100 step, 50 Hz
+@@ 330
+16개 denoise, 8개 실행
+@@ 331
+기대 reward 최대화
+@@ 332
+policy gradient, PPO
+@@ 333
+sparse: 드물게 발생
+@@ 334
+dense: 악용 가능
+@@ 335
+다리: dense reward 쉬움
+@@ 336
+ANYmal: sim 9일
+@@ 337
+Dactyl: ≈ 100년
+@@ 338
+Rubik's: ≈ 13,000년
+@@ 339
+=
+@@ 340
+=
+@@ 341
+=
+@@ 342
+=
+@@ 343
+Day 7, 8, 9, 10, 13
+@@ 344
+contact, 모터, 지연,
+@@ 345
+센서, 외형
+@@ 346
+system identification,
+@@ 347
+ANYmal actuator net:
+@@ 348
+오차 0.74 대 3.55 N·m
+@@ 349
+DR: 모델링 못 할 것을
+@@ 350
+변화, ADR은
+@@ 351
+범위를 자동 확대
+@@ 352
+메모리: LSTM, TCN
+@@ 353
+teacher는 참값을 보고,
+@@ 354
+student가 복사, DAgger
+@@ 355
+현실이 훈련 범위
+@@ 356
+안에 들어야 함
+@@ 357
+하루치 내용을 그림 하나로: 왼쪽은 복제, 교정, chunking, denoising, 가운데는 시뮬레이션 연습, 오른쪽은 reality gap 건너기.
+@@ 358
+Q1. 복제된 policy가 전문가의 state에서 step당 확률 ε = 0.01로 틀리고, task는 T = 50 step입니다. Ross와 Bagnell의 bound가 허용하는 추가 cost는 얼마일까요?
+@@ 359
+0.5, 오차가 선형으로 더해지므로
+@@ 360
+0.01, step당 오차 그 자체
+@@ 361
+T²ε = 50² × 0.01 = 25. 선형인 0.5 = Tε은 DAgger가 얻는 종류의 bound입니다(u = 1일 때). behaviour cloning의 bound가 2차인 것은 일찍 일어난 실수 하나가 이후의 모든 step을 망칠 수 있기 때문입니다.
+@@ 362
+Q2. behaviour cloning을 DAgger로 바꾸는 변경은 무엇일까요?
+@@ 363
+훈련 전에 전문가 demonstration을 두 배 모은다
+@@ 364
+dropout을 추가해 policy의 일반화 성능을 높인다
+@@ 365
+learner가 운전하게 하고, 방문한 state에 전문가가 label을 붙인 뒤 데이터에 추가해 재학습한다
+@@ 366
+MSE loss를 L1 loss로 바꾼다
+@@ 367
+DAgger는 learner가 도달한 state에 대한 전문가 label을 모아 learner 자신의 state 분포로 훈련합니다. 전문가 demonstration을 더 모아도 여전히 전문가의 state뿐이며, 이것이 바로 covariate shift 문제입니다.
+@@ 368
+Q3. demonstration의 절반은 장애물을 왼쪽으로, 절반은 오른쪽으로 지나갑니다. MSE loss로 훈련한 policy는 어떻게 행동할까요?
+@@ 369
+둘의 평균을 출력하므로 장애물로 돌진한다
+@@ 370
+매 실행마다 왼쪽이나 오른쪽을 무작위로 고른다
+@@ 371
+demonstration이 조금이라도 많은 쪽을 항상 택한다
+@@ 372
+loss가 높게 유지되므로 멈춘다
+@@ 373
+MSE를 최소화하는 값은 조건부 평균으로, 여기서는 거의 중앙을 지나는 path입니다(w = −0.07 m). 무작위로 한쪽을 고르는 것은 mixture나 diffusion policy가 하는 일입니다.
+@@ 374
+Q4. ACT는 50 Hz에서 chunk size k = 100으로 동작합니다. 각 chunk를 open loop로 실행한다면, 무작위 시점에 일어난 disturbance에 로봇이 반응하는 데 평균 얼마나 걸릴까요?
+@@ 375
+약 20 ms
+@@ 376
+약 0.5 s
+@@ 377
+약 1 s
+@@ 378
+약 2 s
+@@ 379
+disturbance는 다음 query에서 처음 보이는데, 평균 (k − 1)/2 = 49.5 step 뒤입니다. step당 20 ms이므로 990 ms입니다. 2 s는 최악의 경우(1,980 ms)이자 chunk 하나의 길이이며, temporal ensembling은 이 지연을 완화하기 위해 존재합니다.
+@@ 380
+Q5. Diffusion Policy는 T<sub>o</sub> = 2 프레임을 관측하고, T<sub>p</sub> = 16 action을 예측하며, T<sub>a</sub> = 8을 실행합니다. 몇 개의 action을 실행한 뒤 다시 계획할까요?
+@@ 381
+16개를 예측해 처음 8개를 실행한 뒤 새 observation으로 다시 계획합니다. 이것이 receding horizon입니다. 16개를 모두 실행하면 변화에 더 느리게 반응합니다. 2는 action이 아니라 observation 프레임 수입니다.
+@@ 382
+Q6. Tobin 등은 시뮬레이션 이미지로만 object detector를 훈련해 실제 물체 위치를 약 1.5 cm 정밀도로 찾았습니다. 무엇이 이를 가능하게 했을까요?
+@@ 383
+마구 무작위화한 비현실적인 텍스처, 조명, 카메라 pose, distractor
+@@ 384
+사실적인 ray-tracing 렌더링
+@@ 385
+실제 이미지 수백 장으로 fine-tuning
+@@ 386
+컬러 이미지 대신 depth 카메라 사용
+@@ 387
+다양성이 충분하면 현실 세계는 또 하나의 변형이 됩니다. 논문은 실제 훈련 이미지를 전혀 쓰지 않았고, 텍스처 종류가 1,000개 미만이면 정확도가 떨어졌습니다. 사실성은 핵심이 아니었습니다.
+@@ 388
+Behaviour cloning은 (observation, action) 쌍에 대한 지도학습입니다. MSE loss를 쓰면 시연된 action의 평균을 예측합니다.
+@@ 389
+복제는 drift합니다. 실수가 낯선 state로 이어져(covariate shift) cost가 T²ε처럼 커질 수 있습니다. DAgger는 learner 자신의 state에 전문가가 label을 붙이게 해 T에 선형인 bound를 얻습니다.
+@@ 390
+multimodal demonstration에는 multimodal policy(mixture, energy-based model, diffusion)가 필요합니다. MSE 회귀와 단일 Gaussian은 mode 사이에 떨어집니다.
+@@ 391
+ACT는 50 Hz에서 100-step chunk를 예측해 결정 횟수를 줄이고 temporal ensembling으로 섞습니다. Diffusion Policy는 16-action sequence를 denoising하고 8개를 실행한 뒤 다시 계획합니다.
+@@ 392
+RL에는 수일에서 수천 년의 경험이 필요하므로 GPU 시뮬레이터에서 훈련합니다. reality gap을 건너려면 system identification, 무작위화(DR, ADR), 메모리, teacher–student training이 필요하며, 무작위화가 주는 것은 보장이 아니라 robustness입니다.
+@@ 393
+=
+@@ 394
+=
+@@ 395
+=
+@@ 396
+=
+@@ 397
+<a href="https://tonyzhaozh.github.io/aloha/">ALOHA project page</a>, T. Z. Zhao et al. (2026-10-26 접속).
+@@ 398
+<a href="https://raw.githubusercontent.com/tonyzhaozh/act/main/imitate_episodes.py">ACT reference code, imitate_episodes.py</a>, T. Z. Zhao (2026-10-26 접속).
+@@ 399
+<a href="https://arxiv.org/abs/2303.04137">Diffusion Policy: Visuomotor Policy Learning via Action Diffusion</a>, C. Chi, Z. Xu, S. Feng, E. Cousineau, Y. Du, B. Burchfiel, R. Tedrake, S. Song, RSS 2023; 확장 저널판 arXiv v5, 2024.
+@@ 400
+=
+@@ 401
+<a href="https://umi-gripper.github.io/">UMI project page</a>, C. Chi et al., RSS 2024 (2026-10-26 접속).
+@@ 402
+=
+@@ 403
+=
+@@ 404
+=
+@@ 405
+=
+@@ 406
+=
+@@ 407
+=
+@@ 408
+=
+@@ 409
+<a href="https://manipulation.csail.mit.edu/rl.html">Robotic Manipulation, Ch. 11: Reinforcement Learning</a>, R. Tedrake, MIT 강의 노트, 2026년 가을 (2026-10-26 접속).
+@@ 410
+=
+@@ 411
+<a href="https://github.com/google-deepmind/mujoco/releases">MuJoCo releases</a>, Google DeepMind, GitHub (2026-10-26 접속).
+@@ 412
+<a href="https://mujoco.readthedocs.io/en/latest/mjx.html">MuJoCo XLA (MJX)</a>, MuJoCo documentation (2026-10-26 접속).
+@@ 413
+<a href="https://github.com/isaac-sim/IsaacSim/releases">Isaac Sim releases</a>, NVIDIA, GitHub (2026-10-26 접속).
+@@ 414
+<a href="https://github.com/isaac-sim/IsaacLab/releases">Isaac Lab releases</a>, NVIDIA, GitHub (2026-10-26 접속).
+@@ 415
+<a href="https://github.com/Genesis-Embodied-AI/Genesis/releases">Genesis releases</a>, Genesis-Embodied-AI, GitHub (2026-10-26 접속).

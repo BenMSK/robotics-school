@@ -1,0 +1,464 @@
+@@ d4derive
+"Two-link arm, base at the origin, target (1.2, 0.6); the part this step uses is highlighted in amber."
+==
+"2-link 팔, 원점의 base, 목표 (1.2, 0.6). 이 단계에서 쓰는 부분은 주황색으로 강조했습니다."
+@@ d4derive
+"outer rim 1.7 m"
+==
+"바깥 테두리 1.7 m"
+@@ d4derive
+"interior angle 180° − θ₂"
+==
+"내각 180° − θ₂"
+@@ d4derive
+"link 1 extended"
+==
+"link 1 연장선"
+@@ d4derive
+"both tips: (1.2000, 0.6000)"
+==
+"두 끝: (1.2000, 0.6000)"
+@@ d4derive
+"no real θ₂"
+==
+"실수 θ₂ 없음"
+@@ d4derive
+"other elbow: θ₁ = φ + β = 57.15°"
+==
+"다른 팔꿈치: θ₁ = φ + β = 57.15°"
+@@ d4derive
+"Distance"
+==
+"거리"
+@@ d4derive
+"Triangle"
+==
+"삼각형"
+@@ d4derive
+"Two elbows"
+==
+"두 팔꿈치"
+@@ d4derive
+"Check"
+==
+"검산"
+@@ d4derive
+"r² = x² + y² = 1.2² + 0.6² = 1.80,  so r = 1.342 m"
+==
+"r² = x² + y² = 1.2² + 0.6² = 1.80,  따라서 r = 1.342 m"
+@@ d4derive
+"0.30 ≤ 1.342 ≤ 1.70: inside the ring, so expect two answers"
+==
+"0.30 ≤ 1.342 ≤ 1.70: 고리 안쪽이므로 답은 두 개"
+@@ d4derive
+"the base, the elbow and the target form a triangle with sides l₁, l₂, r"
+==
+"base, 팔꿈치, 목표가 세 변 l₁, l₂, r인 삼각형을 이룸"
+@@ d4derive
+"law of cosines: r² = l₁² + l₂² − 2l₁l₂ cos(180° − θ₂)"
+==
+"코사인 법칙: r² = l₁² + l₂² − 2l₁l₂ cos(180° − θ₂)"
+@@ d4derive
+"cos(180° − θ₂) = −cos θ₂, so r² = l₁² + l₂² + 2l₁l₂ cos θ₂"
+==
+"cos(180° − θ₂) = −cos θ₂이므로 r² = l₁² + l₂² + 2l₁l₂ cos θ₂"
+@@ d4derive
+"the two signs are mirror images across the base–target line"
+==
+"두 부호의 해는 base–목표 선에 대해 서로 거울상"
+@@ d4derive
+"θ₂ = +77.21° gives θ₁ = −4.02°;  θ₂ = −77.21° gives θ₁ = +57.15°"
+==
+"θ₂ = +77.21°이면 θ₁ = −4.02°,  θ₂ = −77.21°이면 θ₁ = +57.15°"
+@@ d4derive
+"target (2.0, 0.5): cos θ₂ = (4.25 − 1.49) / 1.40 = 1.97 > 1, so no solution"
+==
+"목표 (2.0, 0.5): cos θ₂ = (4.25 − 1.49) / 1.40 = 1.97 > 1이므로 해 없음"
+@@ d4derive
+"Derivation: two-link IK by the law of cosines"
+==
+"유도: 코사인 법칙으로 푸는 2-link IK"
+@@ d4derive
+"Six steps from a target (x, y) to both joint-angle answers, for l₁ = 1.0 m, l₂ = 0.7 m and the target (1.2, 0.6) m. Amber marks what each step uses."
+==
+"l₁ = 1.0 m, l₂ = 0.7 m, 목표 (1.2, 0.6) m에 대해, 목표 (x, y)에서 두 joint 각도 답까지 가는 여섯 단계입니다. 주황색은 각 단계에서 쓰는 부분입니다."
+@@ ik2
+"A two-link arm with its base at the origin, the green ring of reachable points and a draggable target. Both inverse-kinematics answers are drawn: solid for θ₂ below zero, faint for θ₂ above zero."
+==
+"base가 원점에 있는 2-link 팔, 도달 가능한 점들의 초록색 고리, 드래그할 수 있는 목표. IK 답 두 개를 모두 그렸습니다. θ₂가 0보다 작은 답은 진하게, 0보다 큰 답은 흐리게 그렸습니다."
+@@ ik2
+"green ring: reachable, 0.3 m ≤ r ≤ 1.7 m"
+==
+"초록 고리: 도달 가능, 0.3 m ≤ r ≤ 1.7 m"
+@@ ik2
+"target x"
+==
+"목표 x"
+@@ ik2
+"target y"
+==
+"목표 y"
+@@ ik2
+"out of reach: r = "
+==
+"도달 불가: r = "
+@@ ik2
+"too close: r = "
+==
+"너무 가까움: r = "
+@@ ik2
+"distance to target"
+==
+"목표까지 거리"
+@@ ik2
+"beyond l₁ + l₂ = 1.70 m"
+==
+"l₁ + l₂ = 1.70 m 초과"
+@@ ik2
+"inside |l₁ − l₂| = 0.30 m"
+==
+"|l₁ − l₂| = 0.30 m 미만"
+@@ ik2
+"elbow cosine"
+==
+"팔꿈치 코사인"
+@@ ik2
+"> 1: no angle has this cosine"
+==
+"> 1: 이 코사인을 갖는 각도 없음"
+@@ ik2
+"< −1: no angle has this cosine"
+==
+"< −1: 이 코사인을 갖는 각도 없음"
+@@ ik2
+stat("solutions","none","drawn: the closest the arm gets ("+(far?"stretched":"folded")+")")
+==
+stat("해","없음","팔이 가장 가까이 가는 pose를 그림 ("+(far?"폄":"접음")+")")
+@@ ik2
+"gap to the target"
+==
+"목표까지 간격"
+@@ ik2
+"the dashed red line"
+==
+"빨간 점선"
+@@ ik2
+"on a rim of the ring: one solution"
+==
+"고리 테두리 위: 해 하나"
+@@ ik2
+"inside 0.30–1.70 m: two solutions"
+==
+"0.30–1.70 m 안쪽: 해 두 개"
+@@ ik2
+"solid arm"
+==
+"진한 팔"
+@@ ik2
+"arm "+(c>0?"straight":"folded")
+==
+"팔 "+(c>0?"폄":"접음")
+@@ ik2
+"faint arm"
+==
+"흐린 팔"
+@@ ik2
+"same pose"
+==
+"같은 pose"
+@@ ik2
+"Jacobian determinant"
+==
+"Jacobian 행렬식"
+@@ ik2
+"near zero: close to singular"
+==
+"거의 0: singular에 가까움"
+@@ ik2
+"far from 0: not singular"
+==
+"0에서 멂: singular 아님"
+@@ ik2
+"Two-link IK: drag the target"
+==
+"2-link IK: 목표를 드래그해 보세요"
+@@ ik2
+"Arm l₁ = 1.0 m, l₂ = 0.7 m. Drag the amber target (or use the sliders); both answers of the law-of-cosines formula are drawn."
+==
+"팔 l₁ = 1.0 m, l₂ = 0.7 m. 주황색 목표를 드래그하세요 (슬라이더도 됩니다). 코사인 법칙 공식의 두 답을 모두 그립니다."
+@@ ik2
+"solid: θ₂ ≤ 0"
+==
+"진함: θ₂ ≤ 0"
+@@ ik2
+"faint: θ₂ ≥ 0"
+==
+"흐림: θ₂ ≥ 0"
+@@ ik2
+"no solution: closest pose"
+==
+"해 없음: 가장 가까운 pose"
+@@ ik2
+"out of reach (2.0, 0.5)"
+==
+"도달 불가 (2.0, 0.5)"
+@@ ik2
+"on the rim (1.7, 0)"
+==
+"테두리 위 (1.7, 0)"
+@@ ik2
+"too close (0.2, 0.1)"
+==
+"너무 가까움 (0.2, 0.1)"
+@@ iknum
+"reachable: (1.0, 1.2), start (20°, 30°, 30°)"
+==
+"도달 가능: (1.0, 1.2), 시작 (20°, 30°, 30°)"
+@@ iknum
+"near the edge: (2.15, 0.3)"
+==
+"가장자리 근처: (2.15, 0.3)"
+@@ iknum
+"out of reach: (2.4, 0.5)"
+==
+"도달 불가: (2.4, 0.5)"
+@@ iknum
+"almost straight: start (0°, 0.06°, 0°), target (2.0, 0)"
+==
+"거의 일직선: 시작 (0°, 0.06°, 0°), 목표 (2.0, 0)"
+@@ iknum
+"exactly straight: start q = 0, target (2.0, 0)"
+==
+"완전히 일직선: 시작 q = 0, 목표 (2.0, 0)"
+@@ iknum
+"A three-link planar arm: one copy per update rule at the current iteration, their tip trails, and the amber target."
+==
+"3-link 평면 팔: 현재 iteration에서 update 규칙마다 하나씩 그린 팔, 끝의 자취, 주황색 목표."
+@@ iknum
+"dashed circle: reach 2.2 m (links 1.0, 0.7, 0.5 m)"
+==
+"점선 원: 도달 거리 2.2 m (link 1.0, 0.7, 0.5 m)"
+@@ iknum
+"Error norm on a log scale against the iteration number, one curve per update rule, with the 10⁻⁴ m tolerance line."
+==
+"iteration에 따른 오차 norm을 로그 눈금으로 그린 그래프. update 규칙마다 곡선 하나, 허용 오차 10⁻⁴ m 선."
+@@ iknum
+"‖e‖ (m), log scale"
+==
+"‖e‖ (m), 로그 눈금"
+@@ iknum
+"tolerance 10⁻⁴ m"
+==
+"허용 오차 10⁻⁴ m"
+@@ iknum
+"done ("
+==
+"완료 ("
+@@ iknum
+R[m].conv+" iterations"
+==
+"iteration "+R[m].conv+"회"
+@@ iknum
+"no convergence"
+==
+"미수렴"
+@@ iknum
+r.conv+" iterations"
+==
+"iteration "+r.conv+"회"
+@@ iknum
+"not converged ("
+==
+"미수렴 ("
+@@ iknum
+"final ‖e‖ "
+==
+"최종 ‖e‖ "
+@@ iknum
+" · largest step "
+==
+" · 가장 큰 step "
+@@ iknum
+"preset"
+==
+"프리셋"
+@@ iknum
+"target x"
+==
+"목표 x"
+@@ iknum
+"target y"
+==
+"목표 y"
+@@ iknum
+"Step →"
+==
+"한 step →"
+@@ iknum
+"Numerical IK: three update rules, iteration by iteration"
+==
+"Numerical IK: update 규칙 세 가지, iteration별 비교"
+@@ iknum
+"Arm 1.0, 0.7, 0.5 m. Each rule starts from the same pose and repeats q ← q + Δq until ‖e‖ < 10⁻⁴ m (at most 1,000 times). Drag the target or pick a preset."
+==
+"팔 1.0, 0.7, 0.5 m. 규칙마다 같은 pose에서 출발해 ‖e‖ < 10⁻⁴ m가 될 때까지 (최대 1,000회) q ← q + Δq를 반복합니다. 목표를 드래그하거나 프리셋을 고르세요."
+@@ ellipse
+"The two-link arm with θ₁ = 0. At the tip, the blue velocity ellipse is the image of all joint-speed vectors of length 1 rad/s; thin spokes show 16 of them. Optionally the dashed force ellipse."
+==
+"θ₁ = 0인 2-link 팔. 끝의 파란 속도 타원은 길이 1 rad/s인 모든 joint 속도 벡터의 상이며, 가는 선 16개가 그중 일부를 보여 줍니다. 점선 힘 타원도 켤 수 있습니다."
+@@ ellipse
+"σ₁, σ₂ and w against θ₂ from 0 to 180 degrees, with a marker at the current θ₂."
+==
+"θ₂를 0도에서 180도까지 바꿀 때의 σ₁, σ₂, w. 현재 θ₂에 표시가 있습니다."
+@@ ellipse
+"elbow angle θ₂ (θ₁ does not matter)"
+==
+"팔꿈치 각도 θ₂ (θ₁은 무관)"
+@@ ellipse
+"long axis"
+==
+"긴 축"
+@@ ellipse
+"m/s per rad/s, along "+ax.toFixed(1)+"°"
+==
+"m/s per rad/s, "+ax.toFixed(1)+"° 방향"
+@@ ellipse
+"short axis"
+==
+"짧은 축"
+@@ ellipse
+"zero: a lost direction"
+==
+"0: 잃어버린 방향"
+@@ ellipse
+"roundness"
+==
+"둥근 정도"
+@@ ellipse
+"σ₁/σ₂: 1 = round, large = thin"
+==
+"σ₁/σ₂: 1 = 원, 클수록 납작"
+@@ ellipse
+"0.1 m/s along the short axis"
+==
+"짧은 축 방향 0.1 m/s"
+@@ ellipse
+"impossible"
+==
+"불가능"
+@@ ellipse
+"joint speed needed: v/σ₂"
+==
+"필요한 joint 속도: v/σ₂"
+@@ ellipse
+"show the force ellipse"
+==
+"힘 타원 보기"
+@@ ellipse
+"The manipulability ellipse"
+==
+"Manipulability 타원"
+@@ ellipse
+"Every joint-speed vector of length 1 rad/s, pushed through J, lands on this ellipse (drawn at 0.25 m per m/s). Its semi-axes are the singular values σ₁, σ₂ of J."
+==
+"길이 1 rad/s인 모든 joint 속도 벡터는 J를 거치면 이 타원 위에 놓입니다 (m/s당 0.25 m로 그림). 반축은 J의 singular value σ₁, σ₂입니다."
+@@ ellipse
+"elbow angle θ₂"
+==
+"팔꿈치 각도 θ₂"
+@@ ik3d
+"another pose: θ = (45°, −60°, 80°, −110°, −90°, 30°)"
+==
+"다른 pose: θ = (45°, −60°, 80°, −110°, −90°, 30°)"
+@@ ik3d
+"wrist almost aligned: θ₅ = 1°"
+==
+"손목 거의 정렬: θ₅ = 1°"
+@@ ik3d
+"elbow almost straight: θ₃ = 2°"
+==
+"팔꿈치 거의 일직선: θ₃ = 2°"
+@@ ik3d
+"out of reach: (−0.90, −1.00, 0.30) m"
+==
+"도달 불가: (−0.90, −1.00, 0.30) m"
+@@ ik3d
+"UR5e IK by damped least squares"
+==
+"damped least squares로 푸는 UR5e IK"
+@@ ik3d
+"From the home pose (dashed), each iteration computes the 6-number error, the 6 × 6 geometric Jacobian and Δq = Jᵀ(JJᵀ + λ²I)⁻¹e. Amber ball and small frame: the target pose. Amber dots: the flange after each iteration."
+==
+"home pose(점선)에서 출발해 iteration마다 숫자 6개짜리 오차, 6 × 6 geometric Jacobian, Δq = Jᵀ(JJᵀ + λ²I)⁻¹e를 계산합니다. 주황색 공과 작은 frame: 목표 pose. 주황색 점: iteration마다의 flange 위치."
+@@ ik3d
+"A UR5e robot arm, its home pose dashed, an amber target with a small frame, and the path of the flange over the iterations."
+==
+"UR5e 로봇 팔, 점선으로 그린 home pose, 작은 frame이 달린 주황색 목표, iteration에 따른 flange의 경로."
+@@ ik3d
+"Iteration "+kk+" of "+K+":  θ = ("
+==
+"Iteration "+kk+" / "+K+":  θ = ("
+@@ ik3d
+"‖Δp‖, ‖Δφ‖ after each iteration: "
+==
+"iteration별 ‖Δp‖, ‖Δφ‖: "
+@@ ik3d
+"converged in "+run.conv+" iteration"+(run.conv===1?"":"s")
+==
+"iteration "+run.conv+"회 만에 수렴"
+@@ ik3d
+"not converged in "+K
+==
+"iteration "+K+"회 안에 미수렴"
+@@ ik3d
+"DLS from home, λ = "
+==
+"home에서 DLS, λ = "
+@@ ik3d
+"; stop below 0.1 mm and 0.1°"
+==
+"; 0.1 mm · 0.1° 미만에서 정지"
+@@ ik3d
+"residual error"
+==
+"잔여 오차"
+@@ ik3d
+"position · orientation, at the iteration shown"
+==
+"위치 · orientation, 표시 중인 iteration 기준"
+@@ ik3d
+"smallest singular value"
+==
+"가장 작은 singular value"
+@@ ik3d
+"of J at the pose shown; 0 = singular"
+==
+"표시 중인 pose의 J 기준; 0 = singular"
+@@ ik3d
+"largest joint step"
+==
+"가장 큰 joint step"
+@@ ik3d
+"biggest single-joint change in one iteration"
+==
+"iteration 한 번에 joint 하나가 바뀐 최대량"
+@@ ik3d
+"target x"
+==
+"목표 x"
+@@ ik3d
+"target y"
+==
+"목표 y"
+@@ ik3d
+"target z"
+==
+"목표 z"
+@@ ik3d
+"target pose"
+==
+"목표 pose"
+@@ ik3d
+"Step →"
+==
+"한 step →"

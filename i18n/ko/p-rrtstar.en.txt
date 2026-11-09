@@ -1,0 +1,180 @@
+@@ 1
+<span class="eyebrow">2011 · Karaman &amp; Frazzoli · IJRR</span>
+@@ 2
+Sampling-based Algorithms for Optimal Motion Planning
+@@ 3
+RRT finds a path and then never improves it; RRT* keeps rewiring the tree so the path converges to the shortest one.
+@@ 4
+The paper proves that RRT and PRM almost surely settle on a non-optimal path however long they run, and introduces RRT* (with PRM* and RRG), which connects each new sample to the best parent within a slowly shrinking radius and rewires its neighbours, so the path cost converges to the optimum at only a constant-factor extra cost.
+@@ 5
+Children are building paths from the school door across a field, one stepping stone at a time. In the old game, a new stone is tied to the nearest stone and the ropes are never changed, so the paths stay wiggly for ever. In the new game, a new stone looks around and ties itself to whichever nearby stone gives the shortest walk back to the door. Then it asks its neighbours: "would your walk be shorter through me?" If yes, they untie and retie. Keep playing, and the paths straighten out.
+@@ 6
+By 2011 sampling-based planners were the standard tool for robots with many joints: <a href="#p-prm">PRM</a> for many queries in one scene, <a href="#p-rrt">RRT</a> for one query at a time (<a href="#d11">Day 11</a>). Both came with a guarantee called probabilistic completeness: if a path exists, the chance of finding one goes to 1 as samples are added. Neither said anything about how good that path is.
+@@ 7
+Karaman and Frazzoli proved the uncomfortable half. As the number of samples grows, the cost of RRT's best path converges, almost surely, to a value that is not the optimum (their Theorem 33). The reason is structural: RRT attaches each new vertex to the nearest one and never changes an edge, so an early detour is kept for ever. In their test scene with obstacles, RRT averaged about 1.5 times the optimal cost over 500 runs. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman 2011</a>
+@@ 8 attr
+Two trees grown from the centre of an empty square with the same 20,000 samples. Left, RRT: short tangled branches and a wandering red path to the goal square. Right, RRT*: branches radiate straight from the centre and the red path to the goal is almost a straight line.
+@@ 9
+<a class="src" href="https://arxiv.org/abs/1105.1186">Figure 12, Karaman 2011</a> RRT (left) and RRT* (right) after 20,000 iterations with the same samples in an empty square, so both trees have the same vertices and differ only in their edges. RRT's edges go wherever the tree happened to grow first. RRT*'s edges point straight back to the start, so every vertex, not only the goal, is reached by a near-shortest path.
+@@ 10
+Keep RRT's way of exploring, but stop treating edges as permanent. When a new vertex arrives, look at all tree vertices inside a small ball around it. Use the ball twice: first to choose the parent that gives the new vertex the cheapest route from the start, then to check whether any neighbour would be better off going through the new vertex.
+@@ 11
+The delicate part is the size of the ball. Too small, and paths stop improving. Too large, and every iteration checks too many neighbours. The paper shows that a radius shrinking like (log n / n)<sup>1/d</sup> is the balance point: the ball then holds on the order of log n vertices. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman 2011</a>
+@@ 12 attr
+Three panels with the same small tree: start, vertices A, B, C, D with costs 5.1, 7.2, 10.2 and 16.3, and a new vertex. Panel 1, RRT joins the new vertex to the nearest vertex D for a cost of 20.3. Panel 2, RRT* picks the cheapest parent inside the radius, A, for a cost of 11.1. Panel 3, RRT* rewires D through the new vertex, lowering D from 16.3 to 15.2.
+@@ 13
+1 · RRT
+@@ 14
+2 · RRT*: best parent
+@@ 15
+3 · RRT*: rewire
+@@ 16
+join x_new to the nearest
+@@ 17
+vertex, D: cost 20.3
+@@ 18
+cheapest route in the ball
+@@ 19
+D through x_new costs
+@@ 20
+15.2, not 16.3: re-parent
+@@ 21
+One iteration on a tiny tree, with every number computed from the drawing (10 px = 1 m; the label at each vertex is its path length from the start). RRT would give the new vertex a cost of 20.3. RRT* gives it 11.1, then finds that D is 1.1 m better off through it. C and B are not: 16.1 and 16.7 through the new vertex are worse than what they have.
+@@ 22
+One iteration of RRT* (Algorithm 6 in the paper), with n vertices in the tree and d dimensions:
+@@ 23
+Sample a random free point.
+@@ 24
+Find the nearest tree vertex and take a step of at most η towards the sample. Call the end of the step x<sub>new</sub>. If that step hits an obstacle, give up on this sample.
+@@ 25
+Collect X<sub>near</sub>: all vertices within the radius r(n) of x<sub>new</sub>.
+@@ 26
+<strong>Choose the parent.</strong> Among X<sub>near</sub>, pick the vertex whose cost plus the straight collision-free line to x<sub>new</sub> is smallest.
+@@ 27
+<strong>Rewire.</strong> For every other vertex in X<sub>near</sub>: if the cost of x<sub>new</sub> plus the line to it is lower than its present cost, and that line is free, make x<sub>new</sub> its parent.
+@@ 28
+r(n) = min{ γ · (log n / n)<sup>1/d</sup>, η }
+@@ 29
+γ &gt; (2(1 + 1/d))<sup>1/d</sup> · (μ(X<sub>free</sub>) / ζ<sub>d</sub>)<sup>1/d</sup>
+@@ 30
+Here μ(X<sub>free</sub>) is the volume of the free space and ζ<sub>d</sub> the volume of the unit ball in d dimensions. With γ above this bound, RRT* is asymptotically optimal (Theorem 38). A worked number for the widget below: d = 2, free area 93 m² and ζ<sub>2</sub> = π give a bound of √3 · √(93/π) = 9.42, so the widget uses γ = 10. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman 2011</a>
+@@ 31 attr
+Line chart of the RRT* connection radius against the number of tree vertices on a log axis, for gamma 10 in two dimensions. The radius falls from 2.15 metres at 100 vertices to 1.12 at 500, 0.62 at 2,000 and 0.41 at 5,000. A dashed line marks the step limit of 0.5 metres.
+@@ 32
+radius r(n)
+@@ 33
+vertices in the tree, n (log scale)
+@@ 34
+step limit η = 0.5 m
+@@ 35
+r = γ·√(ln n / n),  γ = 10,  d = 2
+@@ 36
+ball holds ≈ 3.4·ln n vertices: 21 → 29
+@@ 37
+The radius for the widget's world. It shrinks, but slowly: the tree gets ten times denser between n = 500 and n = 5,000, yet the ball goes from holding about 21 vertices to about 29 (our computation, 3.4·ln n, before the η limit). That slow growth is why rewiring stays affordable.
+@@ 38
+Try it: ▶ Play grows RRT and RRT* from the same samples. Set the iteration to 541, the moment both first reach the goal, then let it run on and watch only one of the two paths improve.
+@@ 39
+Notice: with seed 14 both trees first reach the goal at iteration 541, because they share every vertex. RRT's path is 26.9 m, 1.48× the 18.15 m optimum, and stays there; RRT* starts at 25.8 m (1.42×) and reaches 19.45 m (1.072×) by iteration 3,000. These numbers are from this page's own scene, not from the paper.
+@@ 40 attr
+The same obstacle scene twice. Left, RRT: the red path winds around the bottom of a tall obstacle. Right, RRT*: the red path goes over the top of the obstacle in two nearly straight segments.
+@@ 41
+<a class="src" href="https://arxiv.org/abs/1105.1186">Figure 14, Karaman 2011</a> The obstacle scene after 20,000 samples, same sample sequence. RRT (left) committed early to the long way round, cost 21.02. RRT* (right) found the other side of the tall obstacle and straightened the path, cost 14.51. (The paper's caption says "RRG" for the second number; the panel shows RRT*.)
+@@ 42
+Algorithm
+@@ 43
+Finds a path if one exists?
+@@ 44
+Converges to the optimum?
+@@ 45
+Time for n samples
+@@ 46
+Memory
+@@ 47
+PRM
+@@ 48
+no
+@@ 49
+O(n log n)
+@@ 50
+RRT
+@@ 51
+PRM*
+@@ 52
+Part of the paper's Table 1. "Yes" in the first column means with probability approaching 1. RRT* gains optimality without a worse order of time or memory.
+@@ 53
+<strong>Theory.</strong> RRT and PRM are not asymptotically optimal; PRM*, RRG and RRT* are, as are their k-nearest versions, which connect to k·log n neighbours with k &gt; 2<sup>d+1</sup>·e·(1 + 1/d) for RRT*.
+@@ 54
+<strong>Experiments.</strong> Over 500 runs of 20,000 iterations in the obstacle scene, every RRT* run converged towards the optimum, while RRT stayed at about 1.5 times the optimum on average.
+@@ 55
+<strong>Cost.</strong> The running time of RRT* divided by that of RRT settles to a constant, measured up to one million iterations. <a class="src" href="https://arxiv.org/abs/1105.1186">Karaman 2011</a>
+@@ 56
+Before this paper, "sampling-based" and "optimal" belonged to different toolboxes: you sampled to get a path, then called a separate smoother. Afterwards a planner was expected to be <strong>anytime</strong>: return a first path quickly and keep improving it for as long as the robot can wait. RRT* started a large family of asymptotically optimal planners, and the OMPL library used by MoveIt ships optimizing planners alongside RRT-Connect (as of Oct 2026). <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt 2026</a>
+@@ 57
+The paper also changed how such algorithms are analysed. Its proofs treat the tree as a random geometric graph, which is where the log n / n radius comes from.
+@@ 58
+<strong>"Asymptotically" is the key word.</strong> RRT* converges towards the optimum as n grows; at any finite n it returns a good path, not the best one. In practice convergence can be slow. <a class="src" href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">MoveIt 2026</a>
+@@ 59
+<strong>Straight-line steering.</strong> The analysis assumes two nearby states can be joined by a straight line. Cars and other systems with motion constraints need a different steering function, which came in later work.
+@@ 60
+<strong>More collision checks.</strong> Every candidate parent and every rewiring needs its own edge check, and edge checks are usually the expensive part of planning (<a href="#d11">Day 11</a>).
+@@ 61
+<strong>An unknown constant.</strong> The bound on γ needs the volume of the free space, which is rarely known for a real robot, so γ is tuned by hand.
+@@ 62
+The arXiv version is 76 pages; most of that is proof. Read Section 1 with Table 1 first: it is the whole paper on one page.
+@@ 63
+Then Section 3.3 for the algorithms (RRT* is Algorithm 6), the statements of the theorems in Section 4.2 without their proofs, and Section 5 for the experiments and Figures 12 to 17.
+@@ 64
+Leave the appendices unless you want the random-graph argument.
+@@ 65
+Notation: card(V) is the number of vertices n; μ(X<sub>free</sub>) is the volume (Lebesgue measure) of the free space; ζ<sub>d</sub> is the volume of the unit ball; η is the steering step; "a.s." means with probability 1.
+@@ 66
+A trap: RRG is the graph version that keeps every edge in the ball. RRT* is RRG with the redundant edges removed, so it stays a tree.
+@@ 67
+Q1. A new vertex is 4.0 m from D (cost 16.3) and 6.0 m from A (cost 5.1), and both lines are free. Which parent does RRT* choose, and what cost does the new vertex get?
+@@ 68
+D, 20.3, because D is nearest
+@@ 69
+RRT* minimizes cost from the start, not distance to the neighbour: 5.1 + 6.0 = 11.1 through A against 16.3 + 4.0 = 20.3 through D. Choosing the nearest vertex is what RRT does.
+@@ 70
+Q2. What does the paper prove about plain RRT as the number of samples goes to infinity?
+@@ 71
+It may fail to find a path even if one exists
+@@ 72
+Its best path cost converges, almost surely, to a non-optimal value
+@@ 73
+It converges to the optimal path, but more slowly than RRT*
+@@ 74
+Its running time grows like n²
+@@ 75
+RRT stays probabilistically complete, so it does find a path. But it never revises an edge, so its cost stops improving above the optimum. "Slower convergence" is the tempting wrong answer: more time does not fix RRT.
+@@ 76
+Q3. Why does the connection radius shrink like (log n / n)<sup>1/d</sup> instead of staying fixed?
+@@ 77
+It keeps about log n vertices in the ball: enough to keep improving paths, few enough to stay cheap
+@@ 78
+A fixed radius would make the tree miss narrow passages
+@@ 79
+The steering function becomes inaccurate over long distances
+@@ 80
+It guarantees that the first solution is found sooner
+@@ 81
+With a fixed radius the number of neighbours grows in proportion to n, and each iteration gets slower and slower. With this radius the count grows only like log n, and the paper proves that is still enough for optimality.
+@@ 82
+Q4. You stop RRT* at the very iteration where it first reaches the goal. How does its path compare with RRT's from the same samples?
+@@ 83
+It is already close to optimal
+@@ 84
+It is far worse, because rewiring has not finished
+@@ 85
+It is only a little better; the gain comes from the iterations afterwards
+@@ 86
+It does not exist yet: RRT* reaches the goal much later than RRT
+@@ 87
+In the widget both reach the goal at iteration 541, with 25.8 m against 26.9 m. Rewiring needs dense samples near the path before it can straighten it, and those come later: 19.45 m by iteration 3,000.
+@@ 88
+S. Karaman, E. Frazzoli, "Sampling-based Algorithms for Optimal Motion Planning", International Journal of Robotics Research 30(7):846–894, 2011. <a href="https://arxiv.org/abs/1105.1186">arXiv:1105.1186</a> · <a href="https://arxiv.org/html/1105.1186">HTML</a> · <a href="https://doi.org/10.1177/0278364911406761">DOI</a> (accessed 2026-11-09)
+@@ 89
+MoveIt (PickNik), "OMPL Planner" tutorial, main branch. <a href="https://moveit.picknik.ai/main/doc/examples/ompl_interface/ompl_interface_tutorial.html">Web page</a> (accessed 2026-10-26)
+@@ 90
+S. M. LaValle, "Planning Algorithms", Cambridge University Press, 2006, chapter 5. <a href="https://lavalle.pl/planning/ch5.pdf">PDF</a> (accessed 2026-10-26)

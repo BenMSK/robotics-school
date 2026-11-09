@@ -1,0 +1,214 @@
+@@ 1
+<span class="eyebrow">1985 · Neville Hogan · ASME J. Dynamic Systems, Measurement, and Control 107(1)</span>
+@@ 2
+Impedance Control: An Approach to Manipulation
+@@ 3
+Command neither a position nor a force, but how the hand should push back when the world pushes on it: a spring and a damper, written in software, tied to a moving target.
+@@ 4
+A robot that touches things should control neither position nor force alone but the relation between them, its mechanical <strong>impedance</strong>, so that the hand behaves like a chosen spring, damper and mass attached to a target that moves through space. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 5
+When you write with a pencil you do not decide exactly how many millimetres down the tip goes, and you do not measure how hard you press. You keep your hand a little springy and let the paper push back. Now imagine a hand made of steel rods that goes exactly where it is told. If the table is one millimetre higher than expected, it snaps the pencil. Hogan's idea is to make the robot's hand springy on purpose, and to let the programmer choose how springy.
+@@ 6
+Part I starts from an observation: manipulation "fundamentally requires the manipulator to be mechanically coupled to the object being manipulated". <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a> Once the hand touches something, its motion and the contact force are no longer separate things to command. The two obvious controllers each fail on one side of that coupling.
+@@ 7
+A <strong>position servo</strong> fights every error with as much force as it takes. Plan a point 5 cm inside a wall of stiffness 10,000 N/m, with a servo stiffness of 20,000 N/m, and the hand ends up pressing with 333 N, about the weight of a 34 kg load (the widget below).
+@@ 8
+A <strong>force controller</strong> has nothing to regulate in free space: with no surface to push against, the hand accelerates away.
+@@ 9
+The fix of the time was hybrid position/force control (Raibert and Craig, 1981): control force along some directions and position along the others. <a class="src" href="https://api.crossref.org/works/10.1115/1.3139652">Raibert &amp; Craig 1981</a> That needs to know which directions are which and when contact begins. Hogan's paper argues that control of position or force alone is inadequate and that the dynamic behaviour of the coupled system has to be controlled as well. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a>
+@@ 10 attr
+A dashed circle, the virtual target, moves to the right at 0.25 metres per second. A spring of stiffness 200 newtons per metre and a damper of 40 newton seconds per metre, side by side, connect it to a block, the hand, of mass 2 kilograms. To the right of the hand is a wall, drawn as a plate backed by a stiff spring of 10,000 newtons per metre.
+@@ 11
+A spring and a damper that exist only in software
+@@ 12
+virtual target
+@@ 13
+hand
+@@ 14
+m = 2 kg
+@@ 15
+wall: 10,000 N/m
+@@ 16
+gap, then contact
+@@ 17
+motor force F = K·(target position − hand position) + D·(target speed − hand speed)
+@@ 18
+The controller's whole job is to make the motors produce the force that this spring and damper would produce. In free space the hand follows the target. When a wall gets in the way, the virtual spring stretches and the force grows gently, at 200 N per metre of error, not 20,000.
+@@ 19
+Mechanical impedance is what a system does with motion: push its end to a new position and it answers with a force. A spring has impedance (force = stiffness × displacement), so does a damper (force = damping × speed) and so does a mass. Hogan's proposal is to choose the impedance the robot should present at its hand and let the controller make the hardware imitate it. The command to the robot is then a <strong>virtual trajectory</strong>, where the hand would go if nothing touched it, together with a stiffness and a damping. Position and force both follow from how the world reacts.
+@@ 20 attr
+Two boxes. Left: the robot as an impedance, which takes motion in and gives force out. Right: the environment as an admittance, which takes force in and gives motion out. An arrow labelled force runs from robot to environment and an arrow labelled motion runs back. Below: pure position control is a huge impedance, and pure force control is zero impedance.
+@@ 21
+Who decides what at the contact
+@@ 22
+Robot = impedance
+@@ 23
+motion in, force out
+@@ 24
+senses position, commands force
+@@ 25
+Environment = admittance
+@@ 26
+force in, motion out
+@@ 27
+a mass, a door, a tool
+@@ 28
+force
+@@ 29
+motion
+@@ 30
+Pure position control is a huge impedance: a 5 cm error becomes 333 N on our wall.
+@@ 31
+Pure force control is zero impedance: with nothing to push on, the hand runs away.
+@@ 32
+At a contact, one side sets the motion and the other answers with force, or the reverse; both cannot dictate the same quantity. Objects with mass accept forces and respond with motion (they are admittances), so the robot should be the impedance. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 33
+That is the argument of Part I, as its abstract puts it: because the environment a manipulator meets contains inertial objects, which behave as admittances, the manipulator should behave as an impedance. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a>
+@@ 34
+In its simplest modern form (the one <a href="#d6">Day 6</a> builds), the controller repeats five steps about a thousand times a second:
+@@ 35
+<strong>Target.</strong> Read the virtual trajectory: where the hand should be now, x<sub>d</sub>, and how fast, ẋ<sub>d</sub>.
+@@ 36
+<strong>Measure.</strong> Read the hand's actual position x and velocity ẋ from the joint encoders and forward kinematics (<a href="#d3">Day 3</a>).
+@@ 37
+<strong>Virtual spring and damper.</strong> Compute the force they would produce:
+@@ 38
+<strong>Joints.</strong> Convert the hand force into joint torques with the Jacobian transpose (<a href="#d4">Day 4</a>), and add the torques that hold the arm up against gravity:
+@@ 39
+<strong>Motors.</strong> Send τ to joints that can produce a commanded torque accurately.
+@@ 40
+Nothing in the loop asks whether the hand is touching anything. Contact shows up by itself: the wall holds x back, the difference x<sub>d</sub> − x grows, and the force grows with it. At rest against a wall of stiffness k<sub>env</sub> whose surface is at x<sub>w</sub>, the virtual spring and the wall are two springs in series:
+@@ 41
+F = K·k<sub>env</sub> / (K + k<sub>env</sub>) × (x<sub>d</sub> − x<sub>w</sub>)
+@@ 42
+With the target 5 cm past a 10,000 N/m wall, K = 200 N/m gives 200 × 10,000 / 10,200 × 0.05 = 9.80 N. A stiff servo with K = 20,000 N/m gives 20,000 × 10,000 / 30,000 × 0.05 = 333.3 N for the same plan. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 43
+The same target behaviour can be reached from the other side. An <strong>admittance controller</strong> reads a force sensor at the wrist, computes how the virtual spring-damper-mass would move under that force, and commands that motion to an ordinary stiff position loop. It suits heavily geared industrial arms, which cannot produce clean torques but follow positions well. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> According to its abstract, Part I also shows that several impedances acting on the hand at once simply add, even when they are nonlinear. <a class="src" href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">Hogan 1985</a>
+@@ 44
+Try it: press Play to send the target through the wall. Then press "Stiff position" and compare the force trace. Change the approach speed and watch which number moves.
+@@ 45
+Notice: with K = 200 N/m and D = 40 N·s/m the hand first touches the wall at 0.407 s, peaks at 39.5 N at 0.431 s (the impact), bounces once and settles at 9.8 N, the value the series-spring formula predicts, with the wall pressed in by at most 3.95 mm. The stiff servo (K = 20,000 N/m, D = 400 N·s/m) peaks at 347.8 N and holds 333.3 N.
+@@ 46 attr
+Two plots of wall force against time from 0.3 to 1.3 seconds. Left, impedance control with K 200: a sharp spike to 39.5 newtons at contact, a brief return to zero, then an oscillation that dies away and settles at 9.8 newtons by about 1 second. Right, the stiff servo with K 20,000, on a scale eight times larger: the force climbs to a peak of 347.8 newtons and holds 333.3 newtons.
+@@ 47
+Impedance: K = 200 N/m
+@@ 48
+D = 40 N·s/m · wall force in N
+@@ 49
+peak 39.5 N
+@@ 50
+settles at 9.8 N
+@@ 51
+Stiff servo: K = 20,000 N/m
+@@ 52
+D = 400 N·s/m · wall force in N
+@@ 53
+peak 347.8 N
+@@ 54
+holds 333.3 N
+@@ 55
+The same plan, 5 cm into the wall at 0.25 m/s, under the two controllers (our simulation, the model inside the widget; the right-hand scale is eight times the left). Lowering K by a factor of 100 cuts the steady force by a factor of 34. The impact spike shrinks far less in proportion, because it is set by the hand's 2 kg and its speed, not by K. The ringing after it is the hand's mass bouncing on the stiff wall: D = 40 N·s/m is critical damping for the soft virtual spring, but only about 14% of critical for the wall.
+@@ 56
+The paper appeared as three parts in one journal issue: Part I, Theory (pages 1–7), Part II, Implementation (8–16) and Part III, Applications (17–24). <a class="src" href="https://api.crossref.org/works/10.1115/1.3140702">Crossref</a> We could not open the full texts, so this page quotes no numbers from them. The numbers here come from a one-dimensional simulation and show the behaviour the paper is about:
+@@ 57
+Controller
+@@ 58
+Steady force
+@@ 59
+Peak force
+@@ 60
+Wall pressed in
+@@ 61
+Impedance, K = 200 N/m
+@@ 62
+3.95 mm
+@@ 63
+Stiff position, K = 20,000 N/m
+@@ 64
+34.8 mm
+@@ 65
+A rough estimate of the impact is v√(m·k<sub>env</sub>) = 0.25 × √(2 × 10,000) = 35.4 N, close to the simulated 39.5 N, and K does not appear in it.
+@@ 66
+Impedance control gave one controller for free motion, for contact and for the moment in between, with no switch to flip when the hand touches down. It is the basis of today's compliant manipulation. Haptic devices use it to render virtual springs, dampers and masses to a human hand. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Collaborative arms expose it as a setting: the Franka Research 3 lets the user choose a Cartesian stiffness from 10 to 3000 N/m and 1 to 300 N·m/rad. <a class="src" href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">Franka 2026</a> Legged robots such as MIT's Mini Cheetah are built around backdrivable actuators so that their legs can control force quickly. <a class="src" href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">Katz 2019</a>
+@@ 67
+In this course, <a href="#d6">Day 6</a> derives the controller and its series-spring result, <a href="#d5">Day 5</a> explains why low-ratio, backdrivable gearing makes it possible, and <a href="#d7">Day 7</a> uses it where a gripper closes and sets an object down, the moments when millimetre errors would otherwise turn into large forces.
+@@ 68
+<strong>Stiff is hard to fake.</strong> A large virtual K combined with delay, encoder quantization and sensor noise turns oscillatory or unstable, so a soft robot cannot simply be told to act rigid. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 69
+<strong>It needs honest torque.</strong> The motors must deliver the commanded force. Friction in high-ratio gearboxes hides it, which is why the method favours torque-sensing or backdrivable joints. Admittance control avoids that but needs a force sensor and struggles to feel light. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 70
+<strong>Software cannot remove mass.</strong> The first instant of a collision is decided by the moving mass and its speed: 39.5 N at impact against 9.8 N at rest in the widget. Light links and slow approaches matter as much as the control law.
+@@ 71
+<strong>Someone has to choose K and D.</strong> The method says how to realise an impedance, not which one a task needs.
+@@ 72
+<strong>It is not a safety certificate.</strong> A compliant controller helps, but working next to people is governed by standards such as ISO 10218-1:2025 and ISO/TS 15066:2016, which limit forces and require certified safety functions. <a class="src" href="https://www.iso.org/standard/73933.html">ISO 10218-1:2025</a> <a class="src" href="https://www.iso.org/standard/62996.html">ISO/TS 15066:2016</a>
+@@ 73
+Hogan also did not invent force control: hybrid position/force control is four years older. The step here is to control the relation between force and motion.
+@@ 74
+ASME's pages for the three parts refused our tools, and we found no open copy, so the advice for Parts II and III is inferred from their titles. Only Part I's abstract, through an index of the publisher's text, and the bibliographic records were checked. <a class="src" href="https://doi.org/10.1115/1.3140702">ASME (DOI)</a>
+@@ 75
+Start with the four pages on impedance and admittance control in Lynch and Park (§11.7), free and in modern notation. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 76
+Part I: the abstract and the argument for why the manipulator must be the impedance. Skim the network formalism (a generalized Norton equivalent, borrowed from circuit theory).
+@@ 77
+Part II: look for the control law that realises a target impedance, and for what it demands of sensors and actuators.
+@@ 78
+Part III: read one application for intuition.
+@@ 79
+Notation traps. Impedance control is not force control: the force is an outcome, not a command. The virtual trajectory is not the path the hand will follow once it touches something. In Lynch and Park, impedance is defined from position to force, Z(s) = F(s)/X(s) = ms² + bs + k, and admittance is its inverse. Their bibliography prints the journal volume as 7; it is 107. <a class="src" href="https://api.crossref.org/works/10.1115/1.3140702">Crossref</a>
+@@ 80
+Q1. A hand under impedance control (K = 200 N/m) is told to go 5 cm past the surface of a 10,000 N/m wall. What force does it settle at?
+@@ 81
+Exactly 10 N
+@@ 82
+The virtual spring and the wall are in series: 200 × 10,000 / 10,200 × 0.05 = 9.80 N. Exactly 10 N would need a perfectly rigid wall; 500 N uses the wall's stiffness alone; 333 N is the stiff servo's answer.
+@@ 83
+Q2. Why should the robot, and not the environment, be the impedance?
+@@ 84
+Because robots are stiffer than anything they touch
+@@ 85
+Because objects with mass accept a force and answer with motion, so the robot must be the side that takes motion and answers with force
+@@ 86
+Because force sensors are more accurate than encoders
+@@ 87
+Because impedance controllers need no model of the arm
+@@ 88
+A mass is an admittance: you can push it with any force, and it decides how to move. Two admittances, or two impedances, cannot be joined consistently, so the robot takes the complementary role.
+@@ 89
+Q3. Dropping K from 20,000 to 200 N/m cuts the steady force from 333 N to 9.8 N, but the first impact still reaches 39.5 N. Why?
+@@ 90
+The impact depends mainly on the moving mass and the approach speed, roughly v√(m·k<sub>env</sub>) = 35 N, which the virtual spring does not change
+@@ 91
+The damper D adds 30 N at the moment of contact
+@@ 92
+The simulation's time step is too coarse
+@@ 93
+The wall is softer during the first milliseconds
+@@ 94
+At the instant of contact the hand's 2 kg is moving at 0.25 m/s and the stiff wall has to stop it. K only matters once the virtual spring has stretched. Halving the speed roughly halves the spike.
+@@ 95
+Q4. Which hardware suits impedance control without a force sensor?
+@@ 96
+A high-ratio gearbox with a stiff position servo
+@@ 97
+Any stepper motor
+@@ 98
+Low-friction, backdrivable or torque-sensing joints that deliver the torque they are asked for
+@@ 99
+Hydraulic cylinders with locked valves
+@@ 100
+The controller's output is a force, so the joints must produce commanded torques faithfully. A heavily geared, position-controlled arm is the natural home of admittance control, which measures force at the wrist and commands motion.
+@@ 101
+N. Hogan (1985). Impedance Control: An Approach to Manipulation. Part I, Theory; Part II, Implementation; Part III, Applications. <em>ASME Journal of Dynamic Systems, Measurement, and Control</em> 107(1):1–7, 8–16, 17–24. Crossref records: <a href="https://api.crossref.org/works/10.1115/1.3140702">Part I</a>, <a href="https://api.crossref.org/works/10.1115/1.3140713">Part II</a>, <a href="https://api.crossref.org/works/10.1115/1.3140701">Part III</a>; <a href="https://doi.org/10.1115/1.3140702">doi:10.1115/1.3140702</a> (paywalled; full texts not read).
+@@ 102
+Index entry reproducing the abstract of Part I. <a href="https://citedrive.com/en/discovery/impedance-control-an-approach-to-manipulation-part-itheory">citedrive.com</a> (accessed 2026-10-26).
+@@ 103
+K. M. Lynch &amp; F. C. Park (2017). <em>Modern Robotics</em>, §11.7. <a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Preprint PDF</a>.
+@@ 104
+M. H. Raibert &amp; J. J. Craig (1981). Hybrid Position/Force Control of Manipulators. <em>ASME J. Dyn. Syst. Meas. Control</em> 103(2):126–133. <a href="https://api.crossref.org/works/10.1115/1.3139652">Crossref record</a>.
+@@ 105
+Franka Robotics (2026). Datasheet Franka Research 3, release 2.6. <a href="https://franka.de/hubfs/Datasheet%20Franka%20Research%203_R02212_2.6_EN_July%202026.pdf?hsLang=en">PDF</a>.
+@@ 106
+B. Katz, J. Di Carlo &amp; S. Kim (2019). Mini Cheetah: A Platform for Pushing the Limits of Dynamic Quadruped Control. ICRA 2019, pp. 6295–6301. <a href="https://biomimetics.mit.edu/publications/b52a7629-93bf-454b-967e-dcc5786f2f58">MIT Biomimetic Robotics Lab listing</a> (abstract only).
+@@ 107
+ISO 10218-1:2025, Robotics: Safety requirements, Part 1: Industrial robots. <a href="https://www.iso.org/standard/73933.html">iso.org</a>. ISO/TS 15066:2016, Robots and robotic devices: Collaborative robots. <a href="https://www.iso.org/standard/62996.html">iso.org</a> (accessed 2026-10-26).

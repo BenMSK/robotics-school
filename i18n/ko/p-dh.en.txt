@@ -1,0 +1,194 @@
+@@ 1
+<span class="eyebrow">1955 · Denavit &amp; Hartenberg · Journal of Applied Mechanics 22(2)</span>
+@@ 2
+A Kinematic Notation for Lower-Pair Mechanisms Based on Matrices
+@@ 3
+Four numbers per joint, placed by fixed rules, turn any chain of joints into a product of 4×4 matrices: the DH table that robot arms still ship with.
+@@ 4
+Fix a coordinate frame on every joint axis by the same two rules, and each link is described by just four numbers (θ, d, a, α), so the whole mechanism becomes a product of 4×4 matrices that a person or a computer can multiply out. <a class="src" href="https://api.crossref.org/works/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a> <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 5
+You want to tell a friend over the phone how to build a copy of your toy robot arm. For every joint you say only four things: turn this much, go up this far, go out this far, tilt this much. Then you move on to the next joint and say four more. If your friend follows the list, the two arms match exactly. That list is the arm's recipe, and every robot arm maker still prints one.
+@@ 6
+In the 1950s, engineers described linkages with a symbolic notation due to Reuleaux. The paper's abstract opens with its flaw: the notation "did not recognize the necessary number of variables" needed to describe a mechanism. <a class="src" href="https://api.crossref.org/works/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a> The mechanisms in question are built from <strong>lower pairs</strong>: joints whose two parts touch over a surface, such as the revolute (hinge), prismatic (slider), screw, cylindrical, spherical and planar joints. <a href="#d3">Day 3</a>'s joint table lists most of them.
+@@ 7
+The underlying trouble is bookkeeping. The pose of one rigid body relative to another takes six numbers: three for position, three for orientation (<a href="#d2">Day 2</a>). A six-joint arm described with freely chosen frames needs 6 × 6 = 36 numbers, and two engineers who choose their frames differently get two different sets of 36. There was no shared, complete way to write a mechanism down and then calculate with it.
+@@ 8 attr
+Two joint axes that neither meet nor are parallel. Frame i minus 1 sits on the first axis. The offset d runs along the first axis up to the foot of the common normal, the angle theta turns about the first axis, the length a runs along the common normal to the second axis, and the twist alpha turns about the common normal until the first axis direction lines up with the second. The first two form a screw along z, the last two a screw along x.
+@@ 9
+One link = a screw along z, then a screw along x
+@@ 10
+joint i axis (zᵢ₋₁)
+@@ 11
+joint i+1 axis (zᵢ)
+@@ 12
+joint i
+@@ 13
+joint i+1
+@@ 14
+common normal
+@@ 15
+screw along zᵢ₋₁: turn by θ (the joint angle), slide by d (the offset)
+@@ 16
+screw along xᵢ: slide by a (the distance between the axes), turn by α (the twist)
+@@ 17
+Two joint axes in general position. The shortest segment between them, the common normal, meets both at right angles. Everything about the link is in four numbers: θ and d along the first axis, a and α along the normal. Drawn in the standard (classic) convention. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 18
+The idea is to stop choosing frames freely. Put each frame's z axis on a joint axis. Put its x axis along the <strong>common normal</strong>, the shortest segment between that joint axis and the previous one. Those two rules use up two of the six freedoms: the new x axis must be perpendicular to the previous z axis, and it must intersect it. Four numbers remain, and Lynch and Park note that Denavit and Hartenberg showed four is the minimum. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 19
+The second half of the idea is in the title: "based on matrices". Each link's four numbers fill one 4×4 homogeneous transform, and the mechanism is the product of those transforms. The abstract says the notation permits a complete description of a mechanism's kinematics by equations and its analysis by matrix algebra. <a class="src" href="https://api.crossref.org/works/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a>
+@@ 20
+The recipe below is the <strong>standard DH</strong> convention found in textbooks and in Universal Robots' tables. We could not open the 1955 text itself, so we do not claim its symbols match these line for line.
+@@ 21
+<strong>Axes.</strong> Number the links 0 (base) to n. Lay z<sub>i−1</sub> along the axis of joint i.
+@@ 22
+<strong>Common normals.</strong> Between each pair of consecutive axes, draw the common normal. Lay x<sub>i</sub> along it; the frame's origin o<sub>i</sub> is where it meets the next axis.
+@@ 23
+<strong>Read off four numbers per link.</strong> θ<sub>i</sub> and d<sub>i</sub> are the turn about and slide along z<sub>i−1</sub>. a<sub>i</sub> and α<sub>i</sub> are the slide along and turn about x<sub>i</sub>. For a revolute joint θ<sub>i</sub> is the motor angle and the other three are constants; for a prismatic joint d<sub>i</sub> is the variable.
+@@ 24
+<strong>One matrix per link.</strong> Compose the four elementary moves in that order (<a href="#d3">Day 3</a>'s stepper builds this product one move at a time):
+@@ 25
+A<sub>i</sub> = Rot<sub>z</sub>(θ<sub>i</sub>) · Trans<sub>z</sub>(d<sub>i</sub>) · Trans<sub>x</sub>(a<sub>i</sub>) · Rot<sub>x</sub>(α<sub>i</sub>)
+@@ 26
+<strong>Multiply.</strong> The pose of the last link in the base frame is T<sub>0n</sub> = A<sub>1</sub> A<sub>2</sub> ⋯ A<sub>n</sub>. That is forward kinematics.
+@@ 27
+One worked row. The UR5e's first link has a = 0, α = π/2 and d = 0.1625 m. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots 2018</a> With θ<sub>1</sub> = 0, so cθ = 1 and sθ = 0, and with cα = 0 and sα = 1:
+@@ 28
+Frame 1 sits 0.1625 m above the base and is tipped so that its z axis lies along the shoulder joint.
+@@ 29 attr
+The six rows of the UR5e's DH table drawn as six boxes, one matrix each. Row 1: a 0, alpha pi over 2, d 0.1625. Row 2: a minus 0.425, alpha 0, d 0. Row 3: a minus 0.3922, alpha 0, d 0. Row 4: a 0, alpha pi over 2, d 0.1333. Row 5: a 0, alpha minus pi over 2, d 0.0997. Row 6: a 0, alpha 0, d 0.0996. Their product is T 0 6; at the ready pose the flange is at minus 0.4919, minus 0.1333, 0.4879 metres.
+@@ 30
+The UR5e as a DH table: 18 fixed numbers and 6 joint angles
+@@ 31
+θ₁ moves
+@@ 32
+θ₂ moves
+@@ 33
+θ₃ moves
+@@ 34
+θ₄ moves
+@@ 35
+θ₅ moves
+@@ 36
+θ₆ moves
+@@ 37
+at "ready": flange at (−0.4919, −0.1333, 0.4879) m, tool z straight down
+@@ 38
+Lengths are in metres. Nine of the 18 constants are zero, which is typical: designers make axes parallel or intersecting on purpose. The wrist rows have a = 0, so the wrist's size is all in d<sub>4</sub>, d<sub>5</sub> and d<sub>6</sub>. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots 2018</a>
+@@ 39
+Try it: press <em>frame →</em> to walk the six rows one at a time and watch each frame appear on the arm. Then press "zero" and move one slider: only that row's θ changes.
+@@ 40
+Notice: at "ready", q = (0, −90°, 90°, −90°, −90°, 0), the product of the six matrices puts the flange at (−0.4919, −0.1333, 0.4879) m, 0.5096 m from the base axis, with the third column of R<sub>06</sub> equal to (0, 0, −1): the tool points straight down. At q = 0 the distance from the base axis is 0.8497 m.
+@@ 41
+This is a notation paper, so its result is a method, not a measurement. According to the abstract, the notation gives a complete kinematic description of lower-pair mechanisms, and the authors demonstrate the matrix analysis on two spatial mechanisms. <a class="src" href="https://api.crossref.org/works/10.1115/1.4011045">Denavit &amp; Hartenberg 1955</a>
+@@ 42
+A modern check that the method does what it claims: multiply the six UR5e matrices at q = 0 and the flange lands 0.8497 m from the base axis, against a datasheet reach of 850 mm. <a class="src" href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">UR5e datasheet 2024</a> And for the older UR5, the DH product at the pose (0, −90°, 0, 0, 90°, 0) gives a flange position of (−0.0947, −0.1091, 0.9887) m, while the product-of-exponentials method in Lynch and Park's textbook, which uses no link frames at all, gives (0.095, 0.109, 0.988) m in a base frame turned 180° about z. Two unrelated methods, one answer (the DH side is our computation). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 43
+DH parameters became the default language of robot kinematics. Lynch and Park write that "with very few exceptions most approaches are based on the Denavit–Hartenberg (D–H) parameters". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Seventy years on, manufacturers still publish a DH table for each arm: Universal Robots in the standard convention, Franka in Craig's modified one. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots 2018</a> <a class="src" href="https://frankarobotics.github.io/docs/robot_specifications.html">Franka Robotics</a> Universal Robots also calibrates each arm and stores its own corrected parameters before shipping. <a class="src" href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Universal Robots</a> Crossref lists 3,397 works citing the paper (as of Oct 2026). <a class="src" href="https://api.crossref.org/works/10.1115/1.4011045">Crossref</a>
+@@ 44
+In this course the table is the input to everything that follows. <a href="#d3">Day 3</a> multiplies it out for forward kinematics, <a href="#d4">Day 4</a> differentiates the same product to get the Jacobian and solve inverse kinematics, and <a href="#d5">Day 5</a> hangs masses on the same frames.
+@@ 45 attr
+Left: two exactly parallel joint axes 0.425 metres apart, with a equal to 0.425 metres and d equal to zero. Right: the second axis tilted by 0.1 degrees, drawn with a broken scale; the axes now meet 243.5 metres away, so a becomes zero and d becomes 243.5 metres.
+@@ 46
+Exactly parallel
+@@ 47
+UR5e joints 2 and 3
+@@ 48
+Second axis tilted by 0.1°
+@@ 49
+axes meet: a = 0
+@@ 50
+0.425 m apart here
+@@ 51
+not to scale
+@@ 52
+The parallel-axes trap. A 0.1° tilt makes the two axes intersect 0.425 m × cot 0.1° = 243.5 m away, so the table jumps from (a, d) = (0.425, 0) to (0, 243.5). The arm has barely changed; its DH numbers have changed completely (our computation).
+@@ 53
+<strong>Nearly parallel axes are ill-conditioned.</strong> Exactly parallel axes have infinitely many common normals; nearly parallel ones have a single normal whose position "can vary wildly with small changes in the axes' orientation". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Universal Robots says the same of its own tables: "The standard DH is singular when describing parallel joints", which is why calibrated tables contain big numbers for small corrections. <a class="src" href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">Universal Robots 2018</a> Hayati (1983) studied estimating these parameters and is credited in the calibration literature with a fix for near-parallel axes. <a class="src" href="https://api.crossref.org/works?query.bibliographic=Robot+arm+geometric+link+parameter+estimation+Hayati+1983&amp;rows=3">Hayati 1983</a>
+@@ 54
+<strong>Two conventions that do not mix.</strong> Standard DH puts frame i at the far end of link i. The <strong>modified DH</strong> convention of Craig's 1986 textbook puts it at the near end and multiplies in the order Rot<sub>x</sub> · Trans<sub>x</sub> · Rot<sub>z</sub> · Trans<sub>z</sub>. The same arm gets a different table in each, and a table read in the wrong convention gives a wrong robot. <a class="src" href="https://en.wikipedia.org/wiki/Denavit%E2%80%93Hartenberg_parameters">Wikipedia</a> <a class="src" href="https://ci.nii.ac.jp/ncid/BA00617070">Craig 1986</a>
+@@ 55
+<strong>Frames cannot go where you like.</strong> The four numbers are enough only because of the placement rules. A frame offset sideways along y from the previous one cannot be written as a DH row at all. <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> Tool, camera and base frames usually need an extra fixed transform.
+@@ 56
+<strong>"a" is not the length of the metal.</strong> It is the length of the common normal, and it "does not necessarily correspond to the actual length of the physical link". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 57
+<strong>There is a frame-free alternative.</strong> Brockett's product of exponentials describes each joint by its screw axis in the base frame and needs no link frames. Lynch and Park's verdict is that, with it, "there is little practical or other reason to use the D–H parameters". <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a> <a class="src" href="https://api.crossref.org/works/10.1007/bfb0031048">Brockett</a> Robot datasheets have not followed yet.
+@@ 58
+We found no freely readable copy. The DOI leads to ASME's digital collection, which is paywalled and refused our tools; only the citation, the opening of the abstract and the citation count on Crossref were checked. <a class="src" href="https://doi.org/10.1115/1.4011045">ASME (DOI)</a> If you have library access, the paper is seven pages (215–221). A plan for about an hour:
+@@ 59
+Read the abstract and introduction for the motivation: what Reuleaux's notation could not express.
+@@ 60
+Find where the four parameters are defined and sketch them yourself on two skew lines, as in the first figure above.
+@@ 61
+Write out the 4×4 matrix from the definitions and compare it with A<sub>i</sub> above.
+@@ 62
+Work one of the two spatial-mechanism examples, or redo the UR5e table with the widget.
+@@ 63
+Notation traps. Expect symbols and frame placement to differ from modern texts, so translate before comparing. Whenever you meet a DH table anywhere, find out first whether it is standard or modified. And if you only want to learn the method, Appendix C of Lynch and Park is free and uses consistent notation (in the modified form). <a class="src" href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Lynch &amp; Park 2017</a>
+@@ 64
+Q1. A rigid-body pose needs six numbers. Why does a DH row need only four?
+@@ 65
+Because robot joints have one degree of freedom each
+@@ 66
+Because two of the six are always zero for industrial arms
+@@ 67
+Because the frame-placement rules (x along the common normal, perpendicular to and meeting the previous z) use up two freedoms
+@@ 68
+Because homogeneous matrices only store four independent entries
+@@ 69
+The saving comes from where the frames are allowed to sit, not from the joint type: a DH row describes a fixed link shape (three constants) plus one joint variable. That is also the limitation: a frame that breaks the rules cannot be written as a DH row.
+@@ 70
+Q2. In the standard convention, in which order are the four elementary moves multiplied?
+@@ 71
+Rot<sub>z</sub>(θ) · Trans<sub>z</sub>(d) · Trans<sub>x</sub>(a) · Rot<sub>x</sub>(α)
+@@ 72
+Rot<sub>x</sub>(α) · Trans<sub>x</sub>(a) · Rot<sub>z</sub>(θ) · Trans<sub>z</sub>(d)
+@@ 73
+Trans<sub>x</sub>(a) · Rot<sub>z</sub>(θ) · Trans<sub>z</sub>(d) · Rot<sub>x</sub>(α)
+@@ 74
+Rot<sub>z</sub>(θ) · Rot<sub>x</sub>(α) · Trans<sub>z</sub>(d) · Trans<sub>x</sub>(a)
+@@ 75
+Standard DH is a screw along z followed by a screw along x. The second option is the modified (Craig) order, which is correct only with modified-convention tables such as Franka's.
+@@ 76
+Q3. Two parallel joint axes are 0.425 m apart. A calibration finds one of them tilted by 0.1° toward the other. Roughly what happens to d in the DH row?
+@@ 77
+It changes by about 0.7 mm (0.425 m × sin 0.1°)
+@@ 78
+It stays 0; only α changes
+@@ 79
+It becomes about 2.4 m
+@@ 80
+It jumps to about 243.5 m
+@@ 81
+Tilted axes intersect at 0.425 × cot 0.1° = 243.5 m, and DH measures d to that intersection. The sine answer is how far the arm actually moves, which is the point: a tiny physical change produces a huge parameter change.
+@@ 82
+Q4. The UR5e's three wrist rows all have a = 0. What does that tell you?
+@@ 83
+The wrist links have no physical length
+@@ 84
+The common normals between those consecutive axes have zero length; the wrist's offsets are in d<sub>4</sub>, d<sub>5</sub>, d<sub>6</sub>
+@@ 85
+The table is in the modified convention
+@@ 86
+The wrist joints are prismatic
+@@ 87
+a is the distance between consecutive joint axes, not the length of a casting. The wrist has real size, 0.1333, 0.0997 and 0.0996 m, but it appears as offsets along the axes.
+@@ 88
+J. Denavit &amp; R. S. Hartenberg (1955). A Kinematic Notation for Lower-Pair Mechanisms Based on Matrices. <em>Journal of Applied Mechanics</em> 22(2):215–221. <a href="https://doi.org/10.1115/1.4011045">doi:10.1115/1.4011045</a> (paywalled; not read). Citation, abstract opening and citation count from the <a href="https://api.crossref.org/works/10.1115/1.4011045">Crossref record</a> (accessed 2026-10-26).
+@@ 89
+K. M. Lynch &amp; F. C. Park (2017). <em>Modern Robotics: Mechanics, Planning, and Control</em>, §4.1, §4.5 and Appendix C. <a href="https://hades.mech.northwestern.edu/images/7/7f/MR.pdf">Preprint PDF</a>.
+@@ 90
+Universal Robots (2018). DH Parameters for calculations of kinematics and dynamics. <a href="https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/">universal-robots.com</a> (accessed 2026-10-26).
+@@ 91
+Universal Robots. Robot motion: DH parameters (developer page). <a href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">universal-robots.com</a> (accessed 2026-10-26).
+@@ 92
+Universal Robots (2024). UR5e Technical Specification. <a href="https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf">Datasheet PDF</a>.
+@@ 93
+Franka Robotics. Control Interface Specification and Robot Limits. <a href="https://frankarobotics.github.io/docs/robot_specifications.html">frankarobotics.github.io</a> (accessed 2026-10-26).
+@@ 94
+Wikipedia. Denavit–Hartenberg parameters (used only for the order of the classic and modified products). <a href="https://en.wikipedia.org/wiki/Denavit%E2%80%93Hartenberg_parameters">en.wikipedia.org</a> (accessed 2026-10-26).
+@@ 95
+J. J. Craig (1986). <em>Introduction to Robotics: Mechanics &amp; Control</em>. Addison-Wesley. <a href="https://ci.nii.ac.jp/ncid/BA00617070">Library record</a>.
+@@ 96
+S. Hayati (1983). Robot arm geometric link parameter estimation. 22nd IEEE Conference on Decision and Control, pp. 1477–1483. <a href="https://api.crossref.org/works?query.bibliographic=Robot+arm+geometric+link+parameter+estimation+Hayati+1983&amp;rows=3">Crossref search record</a> (bibliographic data only).
+@@ 97
+R. W. Brockett. Robotic manipulators and the product of exponentials formula. In <em>Mathematical Theory of Networks and Systems</em>, Springer LNCIS, pp. 120–129. <a href="https://api.crossref.org/works/10.1007/bfb0031048">Crossref record</a>.
