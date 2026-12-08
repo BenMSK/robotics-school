@@ -120,3 +120,7 @@ English page:
 - `img/papers/p-rrtstar-f1.png` and `-f2.png` are about 240 KB, above the 200 KB target; compressing further changed the path colour.
 - About 150 bolded sub-terms have no glossary entry of their own. Many are folded into a parent definition so search still finds them (SO(3)/SE(3), UKF, ICC, CVAE, anti-windup, disparity); some are absent (axis–angle, Lagrangian, harmonic drive, mAP, Gauss–Newton, RRT-Connect, mecanum).
 - Phone widths below about 500 px were checked only through headless Edge's minimum window; check on a real phone.
+
+## License
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (`LICENSE`): free to view, share and adapt for non-commercial purposes with attribution; adaptations must use the same license. Commercial use is not permitted. Third-party material (papers, figures, quoted text) keeps its original copyright and license.
